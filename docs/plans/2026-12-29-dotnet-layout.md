@@ -56,7 +56,7 @@ Core has only Contracts/ (interfaces), Models/ (Settings, RunOptions, shared rec
 - [ ] Done: all tests pass with only usings edited
 
 ### Unit 5: Extract the Analysis component
-Status: pending
+Status: in progress
 Review: model=sonnet prompt=f4d5ddb7c7da
 Sonnet review folded in: OnnxRuntimeException wrapped in a Core exception, contracts named, Cli wired in the same unit, test split stated.
 Depends: 4
