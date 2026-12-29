@@ -46,6 +46,8 @@ Core has only Contracts/ (interfaces), Models/ (Settings, RunOptions, shared rec
 
 ### Unit 5: Extract the Analysis component
 Status: pending
+Review: model=sonnet prompt=f4d5ddb7c7da
+Sonnet review folded in: OnnxRuntimeException wrapped in a Core exception, contracts named, Cli wired in the same unit, test split stated.
 
 New src/MediaProcessing.Analysis and tests/MediaProcessing.Analysis.Tests: detectors, image analyzer, caption writer, LLM, ONNX model store and manifest, LLamaSharp and OnnxRuntime packages, embedded models.json and places365.txt. Core/Contracts gets the analyzer and caption interfaces and ModelUnavailableException; model failures (OnnxRuntimeException) are wrapped in a Core exception so the pipeline behaves as before. Cli references and wires it in this unit. AiSettingsTests stays in Core tests.
 - [ ] Failing tests: component projects reference Core only; Core references no component and no LLamaSharp or OnnxRuntime
