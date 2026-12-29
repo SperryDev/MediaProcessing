@@ -12,4 +12,4 @@ Open work from the PsScripts superpowers plans and specs is tracked in [open-ite
 
 The PowerShell-specific code paths in these docs still refer to the PsScripts module. Read those references as PsScripts paths until they are rewritten for this repo.
 
-Retired Copilot workflow files are in [../archive/copilot/README.md](../archive/copilot/README.md). They are reference only.
+Retired Copilot workflow files are kept outside the repo in `D:\MediaProcessing\Archive\copilot`. They are reference only.
