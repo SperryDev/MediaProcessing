@@ -18,7 +18,8 @@ public static partial class MediaSource
     {
         ArgumentNullException.ThrowIfNull(tags);
         ArgumentNullException.ThrowIfNull(fileName);
-        return FromNameAndCapture(tags, fileName) ?? FromSoftware(tags) ?? FromCamera(tags) ?? Unknown;
+        return FromNameAndCapture(tags, fileName) ?? FromSoftware(tags) ?? FromDescription(tags)
+            ?? FromEditorExport(tags) ?? FromMake(tags) ?? Unknown;
     }
 
     /// <summary>True for video exports of the CapCut editor, which TikTok uses too.</summary>
@@ -52,12 +53,6 @@ public static partial class MediaSource
         }
 
         if (software is null) { return null; }
-        if (IsEditorExport(software))
-        {
-            var source = EditorSource().Match(software).Groups[1].Value;
-            return source is "" or "0" ? "CapCut" : "TikTok";
-        }
-
         if (software == "Facebook") { return "Facebook"; }
         if (Has(software, "iPhoto")) { return "iPhoto"; }
         if (Has(software, "Picsart")) { return "Picsart"; }
@@ -69,12 +64,23 @@ public static partial class MediaSource
         return Starts(software, "Capture NX") || Starts(software, "NIKON") ? "Nikon" : null;
     }
 
-    private static string? FromCamera(MediaTags tags)
+    private static string? FromDescription(MediaTags tags) => tags.Find("ImageDescription") switch
     {
-        var description = tags.Find("ImageDescription");
-        if (description == "KONICA MINOLTA DIGITAL CAMERA") { return "Konica"; }
-        if (description == "OLYMPUS DIGITAL CAMERA") { return "Olympus"; }
+        "KONICA MINOLTA DIGITAL CAMERA" => "Konica",
+        "OLYMPUS DIGITAL CAMERA" => "Olympus",
+        _ => null,
+    };
 
+    private static string? FromEditorExport(MediaTags tags)
+    {
+        var software = tags.Find("Software");
+        if (!IsEditorExport(software)) { return null; }
+        var source = EditorSource().Match(software!).Groups[1].Value;
+        return source is "" or "0" ? "CapCut" : "TikTok";
+    }
+
+    private static string? FromMake(MediaTags tags)
+    {
         var make = tags.Find("Make") ?? "";
         if (make == "Apple") { return "Apple"; }
         if (Starts(make, "NIKON")) { return "Nikon"; }

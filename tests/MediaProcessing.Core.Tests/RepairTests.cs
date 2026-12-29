@@ -77,7 +77,7 @@ public sealed class RepairTests : IDisposable
     [Fact]
     public void Repair_prefers_tags_then_the_name_then_the_sentinel()
     {
-        var tagged = DatePlan.For(Tags(("CreateDate", "2020:01:02 03:04:05")), "20210615.jpg");
+        var tagged = DatePlan.For(Tags(("DateTimeOriginal", "2020:01:02 03:04:05")), "20210615.jpg");
         var named = DatePlan.For(Tags(), "20210615.jpg");
         var undated = DatePlan.For(Tags(), "a.jpg");
 

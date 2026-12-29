@@ -27,13 +27,9 @@ public sealed partial record DatePlan(CaptureDate Date, DateOrigin Origin)
 
     public static DatePlan For(MediaTags tags, string fileName)
     {
-        if (CaptureDate.Best(tags, Path.GetExtension(fileName)) is { } tagged)
-        {
-            return new DatePlan(tagged, DateOrigin.Tags);
-        }
-
-        return FromName(fileName) is { } named
-            ? new DatePlan(new CaptureDate(named, null), DateOrigin.FileName)
+        var named = FromName(fileName) is { } local ? new CaptureDate(local, null) : null;
+        return CaptureDate.Best(tags, Path.GetExtension(fileName), named) is { } date
+            ? new DatePlan(date, ReferenceEquals(date, named) ? DateOrigin.FileName : DateOrigin.Tags)
             : new DatePlan(new CaptureDate(Sentinel, null), DateOrigin.Unknown);
     }
 }

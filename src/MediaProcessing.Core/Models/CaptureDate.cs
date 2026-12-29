@@ -66,8 +66,11 @@ public sealed partial record CaptureDate(DateTime Local, TimeSpan? Offset)
         return text[0] == '-' ? -offset : offset;
     }
 
-    /// <summary>The most trustworthy capture date among the tags of a file.</summary>
-    public static CaptureDate? Best(MediaTags tags, string extension)
+    /// <summary>
+    /// The most trustworthy capture date among the tags of a file. A date taken from the file name stands in for a
+    /// missing DateTimeOriginal, so it ranks above CreateDate.
+    /// </summary>
+    public static CaptureDate? Best(MediaTags tags, string extension, CaptureDate? named = null)
     {
         ArgumentNullException.ThrowIfNull(tags);
         ArgumentNullException.ThrowIfNull(extension);
@@ -90,7 +93,7 @@ public sealed partial record CaptureDate(DateTime Local, TimeSpan? Offset)
 
         var isVideo = VideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
         string[] order = isVideo
-            ? ["MediaCreateDate", "DateTimeOriginal", "CreateDate", "DateCreated"]
+            ? ["MediaCreateDate", "TrackCreateDate", "DateTimeOriginal", "CreateDate", "DateCreated"]
             : ["DateTimeOriginal", "CreateDate", "MediaCreateDate", "DateCreated"];
         foreach (var name in order)
         {
@@ -100,9 +103,14 @@ public sealed partial record CaptureDate(DateTime Local, TimeSpan? Offset)
                     ? date with { Offset = ParseOffset(tags.Find("OffsetTimeOriginal")) }
                     : date;
             }
+
+            if (name == "DateTimeOriginal" && named is not null)
+            {
+                return named;
+            }
         }
 
-        return null;
+        return named;
     }
 
     /// <summary>The same instant in another zone. A date without an offset is returned unchanged.</summary>
