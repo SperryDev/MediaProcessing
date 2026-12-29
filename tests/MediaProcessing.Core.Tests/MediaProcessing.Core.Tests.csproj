@@ -16,11 +16,9 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <None Include="..\fixtures\**\*.json" Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MediaProcessing.Cli\MediaProcessing.Cli.csproj" />
     <ProjectReference Include="..\..\src\MediaProcessing.Core\MediaProcessing.Core.csproj" />
   </ItemGroup>
 

@@ -9,5 +9,6 @@
   </Folder>
   <Folder Name="/Cli/">
     <Project Path="src/MediaProcessing.Cli/MediaProcessing.Cli.csproj" />
+    <Project Path="tests/MediaProcessing.Cli.Tests/MediaProcessing.Cli.Tests.csproj" />
   </Folder>
 </Solution>

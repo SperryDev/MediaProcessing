@@ -23,27 +23,15 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
         using var downloads = new HttpClientHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All };
         var settings = LoadSettings();
         var last = "";
-        var models = Path.Combine(AppFolder, "models");
         using var modelClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-        var store = new ModelStore(
-            ModelManifest.Shipped(), settings.ModelFolder ?? models, FileNames(settings),
-            settings.NetworkLookups ? modelClient : null);
-        using var captions = new LlmEnricher(
-            async token => LlamaModel.Load(await store.ResolveAsync("llm", token).ConfigureAwait(false)),
-            error.WriteLine, LlmLimits.Default);
-        // Art and scene have no download, so without a path they are simply not asked for.
-        var wanted = settings.Ai.Where(a => a is not ("art" or "scene") || settings.ModelPaths.ContainsKey(a)).ToList();
-        using var analyzer = new ImageAnalyzer(
-            runner, wanted,
-            async (name, token) => OnnxModel.Load(
-                await store.ResolveAsync(name == "face" ? "face-detection" : name, token).ConfigureAwait(false),
-                OnnxModel.DirectMl, error.WriteLine),
+        using var ai = new AiServices(
+            settings, runner, Path.Combine(AppFolder, "models"), settings.NetworkLookups ? modelClient : null,
             error.WriteLine);
         var services = new PipelineServices(runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner))
         {
             Downloads = downloads,
-            Analyzer = wanted.Count > 0 ? analyzer : null,
-            Captions = settings.Ai.Contains("llm") ? captions : null,
+            Analyzer = ai.Analyzer,
+            Captions = ai.Captions,
             OnStep = step =>
             {
                 if (step != last)
@@ -129,9 +117,6 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
 
     private static string AppFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MediaProcessing");
-
-    private static Dictionary<string, string> FileNames(Settings settings) => settings.ModelPaths.ToDictionary(
-        p => p.Key == "face" ? "face-detection" : p.Key, p => p.Value);
 
     private static string DefenderPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Windows Defender", "MpCmdRun.exe");

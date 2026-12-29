@@ -1,4 +1,4 @@
-namespace MediaProcessing.Core.Tests.Golden;
+namespace MediaProcessing.Cli.Tests.Golden;
 
 public sealed class GoldenComparerTests
 {

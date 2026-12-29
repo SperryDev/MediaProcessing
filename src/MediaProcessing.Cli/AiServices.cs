@@ -1,0 +1,46 @@
+using MediaProcessing.Core;
+using MediaProcessing.Core.Analysis;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Tools;
+
+namespace MediaProcessing.Cli;
+
+/// <summary>The analyzer and caption writer that the settings ask for.</summary>
+internal sealed class AiServices : IDisposable
+{
+    private readonly ImageAnalyzer _analyzer;
+    private readonly LlmEnricher _captions;
+
+    public AiServices(
+        Settings settings, IProcessRunner runner, string defaultModelFolder, HttpClient? download, Action<string> warn)
+    {
+        var store = new ModelStore(
+            ModelManifest.Shipped(), settings.ModelFolder ?? defaultModelFolder, FileNames(settings), download);
+        _captions = new LlmEnricher(
+            async token => LlamaModel.Load(await store.ResolveAsync("llm", token).ConfigureAwait(false)),
+            warn, LlmLimits.Default);
+        // Art and scene have no download, so without a path they are simply not asked for.
+        var wanted = settings.Ai.Where(a => a is not ("art" or "scene") || settings.ModelPaths.ContainsKey(a)).ToList();
+        _analyzer = new ImageAnalyzer(
+            runner, wanted,
+            async (name, token) => OnnxModel.Load(
+                await store.ResolveAsync(name == "face" ? "face-detection" : name, token).ConfigureAwait(false),
+                OnnxModel.DirectMl, warn),
+            warn);
+        Analyzer = wanted.Count > 0 ? _analyzer : null;
+        Captions = settings.Ai.Contains("llm") ? _captions : null;
+    }
+
+    public ImageAnalyzer? Analyzer { get; }
+
+    public LlmEnricher? Captions { get; }
+
+    public void Dispose()
+    {
+        _analyzer.Dispose();
+        _captions.Dispose();
+    }
+
+    private static Dictionary<string, string> FileNames(Settings settings) => settings.ModelPaths.ToDictionary(
+        p => p.Key == "face" ? "face-detection" : p.Key, p => p.Value);
+}

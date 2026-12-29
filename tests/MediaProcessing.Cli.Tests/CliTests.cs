@@ -1,7 +1,7 @@
 using MediaProcessing.Cli;
 using MediaProcessing.Core;
 
-namespace MediaProcessing.Core.Tests;
+namespace MediaProcessing.Cli.Tests;
 
 public sealed class CliTests
 {

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace MediaProcessing.Core.Tests.Golden;
+namespace MediaProcessing.Cli.Tests.Golden;
 
 public sealed record SnapshotFile(string Path, string ContentHash, IReadOnlyDictionary<string, string> Fields);
 

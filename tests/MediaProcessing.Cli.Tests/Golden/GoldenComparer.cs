@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace MediaProcessing.Core.Tests.Golden;
+namespace MediaProcessing.Cli.Tests.Golden;
 
 
 public sealed record Difference(string Path, string Field, string? Expected, string? Actual);

@@ -5,7 +5,7 @@ using MediaProcessing.Core.Metadata;
 using MediaProcessing.Core.Pipeline;
 using MediaProcessing.Core.Tools;
 
-namespace MediaProcessing.Core.Tests;
+namespace MediaProcessing.Cli.Tests;
 
 public sealed class PipelineTests : IDisposable
 {
