@@ -7,6 +7,10 @@ namespace MediaProcessing.Core.Services.Tools;
 public sealed class Ffmpeg(IProcessRunner runner, string fileName)
 {
     public const string SoftwareEncoder = "libx264";
+    /// <summary>Every known encoder, hardware first. AV1 only encodes on newer NVIDIA cards.</summary>
+    public static IReadOnlyList<string> Encoders { get; } =
+        ["av1_nvenc", "h264_nvenc", "hevc_nvenc", "h264_amf", "hevc_amf", "h264_qsv", "hevc_qsv", SoftwareEncoder];
+
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ConvertTimeout = TimeSpan.FromHours(2);
 

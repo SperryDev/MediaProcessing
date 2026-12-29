@@ -11,8 +11,10 @@ namespace MediaProcessing.Conversion;
 /// Converts staged copies. It never deletes or changes a source: a new file appears beside it, and only once
 /// it has been checked.
 /// </summary>
-public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exiftool, ConversionOptions options) : IMediaConverter
+public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exiftool, ConversionOptions options, VideoEncoderChoice? encoders = null)
+    : IMediaConverter
 {
+    private readonly VideoEncoderChoice _encoders = encoders ?? new VideoEncoderChoice(runner, options);
     // Consumer NVIDIA drivers refuse more concurrent encoding sessions than this.
     private const int HardwareSessions = 3;
     private static readonly TimeSpan ToolTimeout = TimeSpan.FromMinutes(10);
@@ -118,7 +120,8 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
     private async Task ConvertVideoAsync(string source, string output, CancellationToken cancellation)
     {
         var ffmpeg = new Ffmpeg(runner, options.Ffmpeg);
-        var hardware = options.Encoder.EndsWith("_nvenc", StringComparison.Ordinal);
+        var encoder = await _encoders.GetAsync(cancellation).ConfigureAwait(false);
+        var hardware = encoder.EndsWith("_nvenc", StringComparison.Ordinal);
         if (hardware)
         {
             await _sessions.WaitAsync(cancellation).ConfigureAwait(false);
@@ -126,7 +129,7 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
 
         try
         {
-            await ffmpeg.ConvertAsync(source, output, options.Encoder, cancellation).ConfigureAwait(false);
+            await ffmpeg.ConvertAsync(source, output, encoder, cancellation).ConfigureAwait(false);
         }
         finally
         {

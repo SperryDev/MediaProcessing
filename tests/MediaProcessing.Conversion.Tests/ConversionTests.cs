@@ -173,7 +173,8 @@ public sealed class ConversionTests : IDisposable
                 Interlocked.Decrement(ref _running);
             }
 
-            return new ToolResult(1, "", "no");
+            // Test encodes succeed, so the encoder under test is chosen; real conversions fail.
+            return new ToolResult(arguments.Contains("lavfi") ? 0 : 1, "", "no");
         }
     }
 
@@ -183,7 +184,7 @@ public sealed class ConversionTests : IDisposable
     public async Task Hardware_encoding_sessions_are_capped(string encoder, int most)
     {
         var runner = new CountingRunner();
-        var converter = new MediaConverter(runner, _exiftool, new ConversionOptions(Encoder: encoder, Parallel: 6));
+        var converter = new MediaConverter(runner, _exiftool, new ConversionOptions(Encoders: [encoder], Parallel: 6));
         var sources = Enumerable.Range(0, 8).Select(i => _temp.File($"v{i}.mov")).ToList();
 
         var results = await converter.ConvertAllAsync(

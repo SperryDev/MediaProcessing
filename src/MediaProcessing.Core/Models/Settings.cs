@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Core.Models;
 
@@ -13,6 +14,9 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     public IReadOnlyDictionary<string, string> ModelPaths { get; init; } = new Dictionary<string, string>();
 
     public string? ModelFolder { get; init; }
+
+    /// <summary>Video encoders in the order to try. The first that can encode on this machine is used.</summary>
+    public IReadOnlyList<string> VideoEncoderPreference { get; init; } = Ffmpeg.Encoders;
 
     public static Settings Default { get; } = new(OriginalsPolicy.DeleteAfterVerify, TempRoot: null, NetworkLookups: true);
 
@@ -37,6 +41,7 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
                 "ai" => settings with { Ai = ReadAi(property) },
                 "modelPaths" => settings with { ModelPaths = ReadPaths(property) },
                 "modelFolder" => settings with { ModelFolder = ReadString(property) },
+                "videoEncoderPreference" => settings with { VideoEncoderPreference = ReadEncoders(property) },
                 _ => throw new FormatException($"Unknown setting '{property.Name}'."),
             };
         }
@@ -62,7 +67,11 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
 
     private static readonly string[] Analyses = ["nsfw", "face", "scene", "art", "outfit", "blur", "llm"];
 
-    private static List<string> ReadAi(JsonProperty property)
+    private static List<string> ReadAi(JsonProperty property) => ReadChoices(property, Analyses);
+
+    private static List<string> ReadEncoders(JsonProperty property) => ReadChoices(property, Ffmpeg.Encoders);
+
+    private static List<string> ReadChoices(JsonProperty property, IReadOnlyList<string> choices)
     {
         if (property.Value.ValueKind != JsonValueKind.Array)
         {
@@ -70,9 +79,9 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
         }
 
         return [.. property.Value.EnumerateArray().Select(v =>
-            v.ValueKind == JsonValueKind.String && Analyses.Contains(v.GetString())
+            v.ValueKind == JsonValueKind.String && choices.Contains(v.GetString())
                 ? v.GetString()!
-                : throw Invalid(property, $"the choices are {string.Join(", ", Analyses)}"))];
+                : throw Invalid(property, $"the choices are {string.Join(", ", choices)}"))];
     }
 
     private static Dictionary<string, string> ReadPaths(JsonProperty property) =>

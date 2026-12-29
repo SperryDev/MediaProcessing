@@ -52,6 +52,7 @@ The default is to delete each original after its copy is verified. Use `--origin
 | `outputLayout` | `PhotoPrism`, `Flat`, `Lightroom`, `GooglePhotos`, `MicrosoftPhotos`, `ByMode`, `None` | `PhotoPrism` |
 | `ai` | Any of `nsfw`, `face`, `scene`, `art`, `outfit`, `blur`, `llm` | `nsfw`, `art`, `blur`, `llm` |
 | `modelPaths` | Model files by name; required for `art` and `scene` | none |
+| `videoEncoderPreference` | Encoders to try in order: `av1_nvenc`, `h264_nvenc`, `hevc_nvenc`, `h264_amf`, `hevc_amf`, `h264_qsv`, `hevc_qsv`, `libx264` | that order |
 | `modelFolder` | Downloaded models | `%LOCALAPPDATA%\MediaProcessing\models` |
 
 Models and their licences: [docs/models.md](docs/models.md). NudeNet is AGPL-3.0 and the outfit model is

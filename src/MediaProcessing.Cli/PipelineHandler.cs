@@ -29,7 +29,7 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
         var services = new PipelineServices(runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner))
         {
             Importers = ExportImporters.All(),
-            CreateConverter = () => new MediaConverter(runner, exiftool, new ConversionOptions()),
+            CreateConverter = ConversionServices.Converters(settings, runner, exiftool),
             CreateThumbnailer = () => new Thumbnailer(runner, exiftool),
             Downloads = downloads,
             Analyzer = ai.Analyzer,
