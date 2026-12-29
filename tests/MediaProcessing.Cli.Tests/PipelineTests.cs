@@ -26,10 +26,12 @@ public sealed class PipelineTests : IDisposable
 
     private GalleryPipeline Pipeline(
         Func<string, CancellationToken, Task<bool>>? scan = null, Action<string>? onStep = null,
-        OutputLayout layout = OutputLayout.None, MediaProcessing.Core.Contracts.IImageAnalyzer? analyzer = null) =>
+        OutputLayout layout = OutputLayout.None, MediaProcessing.Core.Contracts.IImageAnalyzer? analyzer = null,
+        bool? answer = null, bool removeZipsUnattended = false) =>
         new(new PipelineServices(
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), scan ?? ((_, _) => Task.FromResult(true)))
         {
+            AskAboutZips = (_, _) => answer,
             Analyzer = analyzer,
             Importers = ExportImporters.All(),
             CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
@@ -39,7 +41,12 @@ public sealed class PipelineTests : IDisposable
                 _steps.Add(step);
                 onStep?.Invoke(step);
             },
-        }, Settings.Default with { TempRoot = Path.Combine(_temp.Path, "tmp"), OutputLayout = layout });
+        }, Settings.Default with
+        {
+            TempRoot = Path.Combine(_temp.Path, "tmp"),
+            OutputLayout = layout,
+            RemoveZipsUnattended = removeZipsUnattended,
+        });
 
     private RunOptions Options(StepKind? step = null, OriginalsPolicy? originals = null, bool dryRun = false) =>
         new(Source, Dest, PipelineKind.Gallery, step, null, null, originals, Perf: false, dryRun);
@@ -252,13 +259,50 @@ public sealed class PipelineTests : IDisposable
 
         File.Delete(picture);
 
-        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+        var summary = await Pipeline(answer: true).RunAsync(Options(), CancellationToken.None);
 
         Assert.Empty(summary.Errors);
         Assert.Single(Delivered(@"galleries\trip"));
         // The same picture in the second archive is a duplicate, so that archive is not fully delivered and stays.
         Assert.Equal((1, 1), (summary.Delivered, summary.Duplicates));
         Assert.Equal(["work.zip"], Directory.GetFiles(Source).Select(Path.GetFileName));
+    }
+
+    [Theory]
+    [InlineData(null, false, true)]
+    [InlineData(null, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    public async Task A_delivered_zip_is_removed_only_when_allowed(bool? answer, bool unattended, bool kept)
+    {
+        var picture = Picture("a.jpg");
+        var zip = Path.Combine(Source, "trip.zip");
+        using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(archive, picture, "a.jpg");
+        }
+
+        File.Delete(picture);
+
+        await Pipeline(answer: answer, removeZipsUnattended: unattended).RunAsync(Options(), CancellationToken.None);
+
+        Assert.Equal(kept, File.Exists(zip));
+    }
+
+    [Theory]
+    [InlineData("y", true)]
+    [InlineData("Yes", true)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Only_a_yes_removes_zips(string? reply, bool expected)
+    {
+        var output = new StringWriter();
+
+        var answer = PipelineHandler.Confirm(
+            new StringReader(reply is null ? "" : reply + "\n"), output, ["trip.zip"], OriginalsPolicy.DeleteAfterVerify);
+
+        Assert.Equal(expected, answer);
+        Assert.Contains("trip.zip", output.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]

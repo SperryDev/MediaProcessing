@@ -18,6 +18,9 @@ public sealed record PipelineServices(
 
     public required Func<IThumbnailer> CreateThumbnailer { get; init; }
 
+    /// <summary>Asks whether delivered zips may be removed. Null means there is nobody to ask.</summary>
+    public Func<IReadOnlyList<string>, OriginalsPolicy, bool?> AskAboutZips { get; init; } = (_, _) => null;
+
     /// <summary>Image analysis; null leaves it out.</summary>
     public IImageAnalyzer? Analyzer { get; init; }
 

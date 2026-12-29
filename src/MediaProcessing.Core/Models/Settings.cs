@@ -18,6 +18,9 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     /// <summary>Video encoders in the order to try. The first that can encode on this machine is used.</summary>
     public IReadOnlyList<string> VideoEncoderPreference { get; init; } = Ffmpeg.Encoders;
 
+    /// <summary>Whether delivered zips are removed when there is nobody to ask.</summary>
+    public bool RemoveZipsUnattended { get; init; }
+
     /// <summary>Quality of converted pictures, 1 to 100.</summary>
     public int JpegQuality { get; init; } = 90;
 
@@ -45,6 +48,7 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
                 "modelPaths" => settings with { ModelPaths = ReadPaths(property) },
                 "modelFolder" => settings with { ModelFolder = ReadString(property) },
                 "videoEncoderPreference" => settings with { VideoEncoderPreference = ReadEncoders(property) },
+                "removeZipsUnattended" => settings with { RemoveZipsUnattended = ReadBool(property) },
                 "jpegQuality" => settings with { JpegQuality = ReadQuality(property) },
                 _ => throw new FormatException($"Unknown setting '{property.Name}'."),
             };

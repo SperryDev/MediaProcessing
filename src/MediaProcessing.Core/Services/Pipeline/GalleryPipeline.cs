@@ -152,7 +152,14 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         if (policy != OriginalsPolicy.Keep)
         {
             var accounted = run.Outcomes.Where(o => o.AllStepsSucceeded && o.Committed).Select(o => o.Source).ToList();
-            foreach (var (zip, result) in archives.Where(a => a.Result.CanRemoveArchive(accounted)))
+            var delivered = archives.Where(a => a.Result.CanRemoveArchive(accounted)).Select(a => a.Zip).ToList();
+            // A zip is often the only copy of an export, so it goes only on a yes.
+            if (delivered.Count > 0 && !(services.AskAboutZips(delivered, policy) ?? settings.RemoveZipsUnattended))
+            {
+                delivered.Clear();
+            }
+
+            foreach (var zip in delivered)
             {
                 if (policy == OriginalsPolicy.MoveAside)
                 {

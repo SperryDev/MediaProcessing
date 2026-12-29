@@ -53,6 +53,7 @@ The default is to delete each original after its copy is verified. Use `--origin
 | `ai` | Any of `nsfw`, `face`, `scene`, `art`, `outfit`, `blur`, `llm` | `nsfw`, `art`, `blur`, `llm` |
 | `modelPaths` | Model files by name; required for `art` and `scene` | none |
 | `videoEncoderPreference` | Encoders to try in order: `av1_nvenc`, `h264_nvenc`, `hevc_nvenc`, `h264_amf`, `hevc_amf`, `h264_qsv`, `hevc_qsv`, `libx264` | that order |
+| `removeZipsUnattended` | Whether delivered source zips are removed when there is nobody to ask. At a console the run asks first | `false` |
 | `jpegQuality` | Quality of converted pictures, 1 to 100 | 90 |
 | `modelFolder` | Downloaded models | `%LOCALAPPDATA%\MediaProcessing\models` |
 

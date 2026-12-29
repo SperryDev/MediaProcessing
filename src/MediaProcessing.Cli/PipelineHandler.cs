@@ -12,8 +12,24 @@ using MediaProcessing.Exports;
 namespace MediaProcessing.Cli;
 
 /// <summary>Carries out the commands.</summary>
-internal sealed class PipelineHandler(TextWriter output, TextWriter error, CancellationToken cancellation) : ICliHandler
+internal sealed class PipelineHandler(
+    TextWriter output, TextWriter error, CancellationToken cancellation, TextReader? input = null) : ICliHandler
 {
+    internal static bool Confirm(
+        TextReader input, TextWriter output, IReadOnlyList<string> zips, OriginalsPolicy policy)
+    {
+        foreach (var zip in zips)
+        {
+            output.WriteLine(zip);
+        }
+
+        var action = policy == OriginalsPolicy.MoveAside ? "Move" : "Delete";
+        output.Write($"{action} the {zips.Count} delivered zip file(s) above? [y/N] ");
+        var reply = input.ReadLine()?.Trim();
+        return reply is not null && (reply.Equals("y", StringComparison.OrdinalIgnoreCase)
+            || reply.Equals("yes", StringComparison.OrdinalIgnoreCase));
+    }
+
     public int Run(RunOptions options)
     {
         var runner = new ProcessRunner();
@@ -43,6 +59,7 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
             CreateConverter = ConversionServices.Converters(settings, runner, exiftool),
             CreateThumbnailer = () => new Thumbnailer(runner, exiftool),
             Downloads = downloads,
+            AskAboutZips = (zips, policy) => input is null ? null : Confirm(input, output, zips, policy),
             Analyzer = ai.Analyzer,
             Captions = ai.Captions,
             OnStep = step =>
