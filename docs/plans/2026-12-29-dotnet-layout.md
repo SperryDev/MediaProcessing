@@ -77,6 +77,8 @@ New src/MediaProcessing.Exports (Instagram, Snapchat, TikTok importers and the i
 
 ### Unit 8: Packaging project
 Status: pending
+Review: model=sonnet prompt=8ebc7fe87b1f
+Sonnet review folded in: dependencies declared (user decision), exact DLL set, fresh pack folder, consumer smoke test.
 
 src/MediaProcessing has no code. It references Core, Analysis, Conversion and Exports with PrivateAssets=all and copies their DLLs into lib/net10.0 with a custom pack target; third-party dependencies are declared in the package (user decision, differs from the spec's SuppressDependenciesWhenPacking). IncludeBuildOutput=false. Cli is the program and is not in the package.
 - [ ] Failing test: pack to a fresh temp folder; lib/net10.0 holds exactly the four DLLs; the nuspec lists every third-party dependency and no MediaProcessing project
