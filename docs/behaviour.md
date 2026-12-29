@@ -1,5 +1,7 @@
 # Behaviour of the PowerShell module
 
+Source paths in this file and in `behaviour/` refer to the module, which is kept outside this repository.
+
 The rules the C# version is checked against. Each rule in the files below is tagged `keep`, `change` or `bug`.
 
 - [Core steps](behaviour/core-steps.md)

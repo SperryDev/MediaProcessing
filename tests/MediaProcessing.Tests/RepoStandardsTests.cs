@@ -4,7 +4,7 @@ namespace MediaProcessing.Tests;
 
 public sealed class RepoStandardsTests
 {
-    private static readonly string Root = FindRoot();
+    private static readonly string Root = RepoRoot.Path;
 
     private static readonly List<string> Projects =
     [
@@ -57,15 +57,4 @@ public sealed class RepoStandardsTests
             XDocument.Parse("""<Solution><Folder Name="/src/" /><Folder Name="/Core/" /></Solution>""")).Count());
 
     private static XDocument Load(string path) => XDocument.Load(Path.Combine(Root, path));
-
-    private static string FindRoot()
-    {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "MediaProcessing.slnx")))
-        {
-            folder = folder.Parent;
-        }
-
-        return folder?.FullName ?? throw new InvalidOperationException("The solution file was not found.");
-    }
 }

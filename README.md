@@ -1,7 +1,7 @@
 # MediaProcessing (C#)
 
-The rewrite of the PowerShell module in `powershell/`. The module stays as the fallback until this version has been
-tried on a real library.
+The rewrite of the earlier PowerShell module. The module is not part of this repository; keep it as the fallback until
+this version has been tried on a real library.
 
 ## Build and install
 
