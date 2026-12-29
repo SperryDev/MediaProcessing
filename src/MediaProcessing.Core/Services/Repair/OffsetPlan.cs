@@ -42,6 +42,15 @@ public static class OffsetPlan
             ?? (homeTimeZone is not null && SourcesThatDropTheZone.Contains(source) ? Format(homeTimeZone, local) : null);
     }
 
+    /// <summary>True when the offset can only come from the home zone: no GPS, offset tag or neighbour.</summary>
+    public static bool IsGuess(MediaTags tags, string? neighbour)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        return neighbour is null
+            && OffsetTags.All(n => CaptureDate.ParseOffset(tags.Find(n)) is null)
+            && (Coordinate(tags, "GPSLatitude", 'S') is null || Coordinate(tags, "GPSLongitude", 'W') is null);
+    }
+
     /// <summary>
     /// For each file without an offset, that of the nearest file by name in the same folder that has one.
     /// </summary>

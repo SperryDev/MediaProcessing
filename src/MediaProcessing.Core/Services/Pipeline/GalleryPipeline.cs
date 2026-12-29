@@ -551,6 +551,61 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             file.Pending.Set("OffsetTime", offset);
             file.Pending.Set("OffsetTimeDigitized", offset);
             file.Date = plan.Date with { Offset = CaptureDate.ParseOffset(offset) };
+            if (OffsetPlan.IsGuess(file.Tags, neighbour))
+            {
+                file.Pending.AddKeyword("pipeline:tz-uncertain");
+            }
+        }
+
+        if (!file.IsVideo)
+        {
+            References(file);
+        }
+
+        if (plan.Origin != DateOrigin.Unknown)
+        {
+            Baseline(file);
+        }
+
+        if (file.Pending.Values.Count > 0)
+        {
+            Enricher.Rights(file.Tags, file.Pending);
+        }
+    }
+
+    // XMP copies of the capture date, for readers that do not look at EXIF or QuickTime.
+    private static void Baseline(Staged file)
+    {
+        if (file.Date is not { } date)
+        {
+            return;
+        }
+
+        var iso = date.Local.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture)
+            + (date.Offset is { } o
+                ? (o < TimeSpan.Zero ? "-" : "+") + o.ToString(@"hh\:mm", CultureInfo.InvariantCulture)
+                : "");
+        foreach (var field in new[] { "CreateDate", "DateCreated" })
+        {
+            if (!file.Tags.All.Keys.Any(k => k.StartsWith("XMP", StringComparison.Ordinal)
+                && k.EndsWith(":" + field, StringComparison.Ordinal)))
+            {
+                file.Pending.Set("XMP:" + field, iso);
+            }
+        }
+    }
+
+    // Coordinates held only as signed values (XMP) are copied to EXIF as absolute values with N/S or E/W.
+    private static void References(Staged file)
+    {
+        foreach (var (name, positive, negative) in new[] { ("GPSLatitude", "N", "S"), ("GPSLongitude", "E", "W") })
+        {
+            if (!file.Tags.All.ContainsKey("GPS:" + name)
+                && double.TryParse(file.Tags.Find(name), CultureInfo.InvariantCulture, out var value))
+            {
+                file.Pending.Set("GPS:" + name, Math.Abs(value).ToString(CultureInfo.InvariantCulture));
+                file.Pending.Set("GPS:" + name + "Ref", value < 0 ? negative : positive);
+            }
         }
     }
 

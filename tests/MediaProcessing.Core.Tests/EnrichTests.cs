@@ -19,6 +19,15 @@ public sealed class EnrichTests
     }
 
     [Fact]
+    public void Artist_and_copyright_reach_exif_and_a_missing_altitude_ref_is_added()
+    {
+        var values = Enrich(Tags(("Artist", "Ann"), ("Copyright", "(c) Ann"), ("GPSAltitude", "-12.5"))).Values;
+
+        Assert.Equal(("Ann", "(c) Ann", "1"),
+            (values["EXIF:Artist"], values["EXIF:Copyright"], values["EXIF:GPSAltitudeRef#"]));
+    }
+
+    [Fact]
     public void Rights_are_always_added() =>
         Assert.Equal("DMI-PROHIBITED-GENAIMLTRAINING", Enrich(Tags()).Values["XMP-plus:DataMining#"]);
 

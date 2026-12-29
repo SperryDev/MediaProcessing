@@ -119,6 +119,32 @@ public sealed class PipelineTests : IDisposable
         Assert.Equal(expected, _steps.Distinct());
     }
 
+    [Fact]
+    public async Task Repair_writes_baseline_dates_rights_and_signed_coordinates_as_references()
+    {
+        var source = Picture("a.jpg");
+        _exiftool.Execute(["-overwrite_original", "-XMP:GPSLatitude=-33.5", "-XMP:GPSLongitude=-70.5", source]);
+
+        await Pipeline().RunAsync(Options(StepKind.Repair), CancellationToken.None);
+
+        var tags = new MediaProcessing.Core.Services.Metadata.ExifToolMetadataReader(_exiftool).Read(Path.Combine(Dest, "library", Delivered().Single()));
+        Assert.StartsWith("2021:06:15 10:00:00", tags.All.GetValueOrDefault("XMP-xmp:CreateDate"));
+        Assert.Equal(("S", "W"), (tags.All.GetValueOrDefault("GPS:GPSLatitudeRef"), tags.All.GetValueOrDefault("GPS:GPSLongitudeRef")));
+        Assert.Equal("Private - All rights reserved", tags.Find("UsageTerms"));
+    }
+
+    [Fact]
+    public async Task The_xmp_sidecar_takes_the_first_description()
+    {
+        var source = Picture("a.jpg");
+        _exiftool.Execute(["-overwrite_original", "-EXIF:ImageDescription=A day out", source]);
+
+        await Pipeline(layout: OutputLayout.Flat).RunAsync(Options(), CancellationToken.None);
+
+        var sidecar = Directory.GetFiles(Path.Combine(Dest, "library"), "*.xmp").Single();
+        Assert.Contains("<dc:description>", File.ReadAllText(sidecar));
+    }
+
     [Theory]
     [InlineData(StepKind.Repair)]
     [InlineData(StepKind.Rename)]

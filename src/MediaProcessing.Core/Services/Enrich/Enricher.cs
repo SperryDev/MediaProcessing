@@ -80,10 +80,33 @@ public static partial class Enricher
         Location(input.Place, Put);
         Dates(input, Put);
         CameraDetails(input, source, Put, Keyword);
-        Put("XMP-plus:DataMining#", "DMI-PROHIBITED-GENAIMLTRAINING");
-        Put("XMP-xmpRights:Marked", "True");
-        Put("XMP-plus:ImageFileConstraints#", "IF-MMD");
-        Put("XMP-xmpRights:UsageTerms", "Private - All rights reserved");
+        if (!input.IsVideo && tags.Find("GPSAltitudeRef") is null
+            && double.TryParse(tags.Find("GPSAltitude"), CultureInfo.InvariantCulture, out var altitude))
+        {
+            pending.Set("EXIF:GPSAltitudeRef#", altitude >= 0 ? "0" : "1");
+        }
+
+        Rights(tags, pending);
+    }
+
+    /// <summary>Queues the rights fields every metadata write carries, where the file does not have them.</summary>
+    public static void Rights(MediaTags tags, PendingMetadata pending)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        ArgumentNullException.ThrowIfNull(pending);
+        foreach (var (field, value) in new[]
+        {
+            ("XMP-plus:DataMining#", "DMI-PROHIBITED-GENAIMLTRAINING"),
+            ("XMP-xmpRights:Marked", "True"),
+            ("XMP-plus:ImageFileConstraints#", "IF-MMD"),
+            ("XMP-xmpRights:UsageTerms", "Private - All rights reserved"),
+        })
+        {
+            if (tags.Find(field[(field.IndexOf(':') + 1)..].TrimEnd('#')) != value)
+            {
+                pending.Set(field, value);
+            }
+        }
     }
 
     private static void Identity(MediaTags tags, string source, Action<string, string?> put, PendingMetadata pending)
@@ -97,10 +120,19 @@ public static partial class Enricher
 
             put("XMP:Rights", copyright);
             put("IPTC:CopyrightNotice", copyright);
+            // A lookup by name would find the value being copied, so the EXIF group is checked by itself.
+            if (!tags.All.ContainsKey("IFD0:Copyright"))
+            {
+                pending.Set("EXIF:Copyright", copyright);
+            }
         }
 
         put("XMP:Creator", tags.Find("Artist"));
         put("IPTC:By-line", tags.Find("Artist"));
+        if (tags.Find("Artist") is { Length: > 0 } artist && !tags.All.ContainsKey("IFD0:Artist"))
+        {
+            pending.Set("EXIF:Artist", artist);
+        }
         if (source == "Instagram")
         {
             InstagramComment(tags.Find("UserComment") ?? tags.Find("Description"), put, pending);

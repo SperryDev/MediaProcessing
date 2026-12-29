@@ -27,6 +27,8 @@ public static class MetadataFields
         "IPTC:By-line",
         "EXIF:Artist",
         "EXIF:Copyright",
+        "EXIF:GPSAltitudeRef#",
+        "GPS:GPSLatitude", "GPS:GPSLatitudeRef", "GPS:GPSLongitude", "GPS:GPSLongitudeRef",
         "IPTC:CopyrightNotice",
         "XMP:Rights",
         "XMP:Source",

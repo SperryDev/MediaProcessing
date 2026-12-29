@@ -11,6 +11,7 @@ namespace MediaProcessing.Core.Services.Output;
 public sealed class SidecarWriter(ExifToolSession exiftool)
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private static readonly string[] DescriptionTags = ["Description", "ImageDescription", "Caption-Abstract"];
 
     public static bool WritesXmp(OutputLayout layout) =>
         layout is OutputLayout.PhotoPrism or OutputLayout.Flat or OutputLayout.Lightroom;
@@ -45,12 +46,17 @@ public sealed class SidecarWriter(ExifToolSession exiftool)
             return;
         }
 
-        var reply = exiftool.Execute(["-tagsFromFile", media, "-all:all", path]);
+        var description = Description(new ExifToolMetadataReader(exiftool).Read(media));
+        string[] extra = description is null ? [] : ["-XMP-dc:Description=" + description];
+        var reply = exiftool.Execute(["-tagsFromFile", media, "-all:all", .. extra, path]);
         if (!File.Exists(path))
         {
             throw new ToolFailedException($"exiftool could not write '{path}': {reply.Errors}");
         }
     }
+
+    private static string? Description(MediaTags tags) =>
+        DescriptionTags.Select(tags.Find).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 
     private void WriteJson(string media)
     {
@@ -64,7 +70,7 @@ public sealed class SidecarWriter(ExifToolSession exiftool)
         var json = new Dictionary<string, object>
         {
             ["title"] = Path.GetFileName(media),
-            ["description"] = tags.Find("Description") ?? tags.Find("ImageDescription") ?? tags.Find("Caption-Abstract") ?? "",
+            ["description"] = Description(tags) ?? "",
         };
         if (CaptureDate.Best(tags, Path.GetExtension(media)) is { } date)
         {
