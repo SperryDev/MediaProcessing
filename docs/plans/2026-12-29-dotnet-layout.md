@@ -27,6 +27,8 @@ To D:\MediaProcessing\Archive: powershell/, .github/agents, .github/prompts, .gi
 
 ### Unit 3: Safety nets before moving code
 Status: pending
+Review: model=sonnet prompt=9434cc1f7a1a
+Added from the Sonnet review: untested ONNX error catch, AI wiring and conversion calls get tests before code moves.
 
 Tests only, plus the smallest extraction needed to test the wiring. Files: tests/MediaProcessing.Cli.Tests/ (new, takes CLI, golden and end-to-end pipeline tests, with fixtures and their None copy item), src/MediaProcessing.Cli/PipelineHandler.cs. TempFolder is shared by linked Compile Include; DiagnosticsTests is split.
 - [ ] Add tests: a model that throws OnnxRuntimeException still delivers the file and records the error; default settings compose a non-null analyzer and caption writer (extract a composition method); a pipeline run converts a video and embeds a thumbnail
