@@ -6,6 +6,8 @@ Change: Sonnet review of the first draft, plus user answers: move Copilot files 
 
 ### Unit 1: Baseline, solution by component and standards tests
 Status: pending
+Review: model=sonnet prompt=16e36b5a3ec8
+Sonnet review of the first draft; folded into this text: slnx rewrite moved here (was in a later unit, so tests could not pass); rules data-driven with negative cases; raw XML; baseline capture added.
 
 Org.Product is MediaProcessing. Files: tests/MediaProcessing.Tests/ (new), src/MediaProcessing/ (empty packaging csproj), MediaProcessing.slnx, every csproj, Directory.Build.props (keeps TreatWarningsAsErrors), .gitignore.
 Baseline, before any code moves, saved outside the repo in F:\scratch\layout-baseline: publish the current Cli win-x64 and record its file list; run a generated fixture with fixed settings and save an Export-Snapshot.ps1 output; one real-model run if the models are present; record the test count (362).
