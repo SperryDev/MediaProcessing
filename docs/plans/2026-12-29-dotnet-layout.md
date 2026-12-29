@@ -21,9 +21,10 @@ Baseline, before any code moves, saved outside the repo in F:\scratch\layout-bas
 - [ ] Done: all tests pass; baseline files exist
 
 ### Unit 2: Move the PowerShell module and Copilot files out of the repo
-Status: in progress
+Status: done
 Review: model=sonnet prompt=1af510bacb21
 Sonnet review folded in: Copilot files moved too (user decision); copy and verify before git rm; link test excludes plans; module fallback text updated.
+Commit: 5f14a06
 Depends: 1
 
 To D:\MediaProcessing\Archive: powershell/, .github/agents, .github/prompts, .github/copilot-*.md, .github/PROTECTED_FILES.md (user decisions). Files: tools/Invoke-Capture.ps1 (module path becomes a required parameter), README.md (module fallback is now the Archive), CLAUDE.md, docs/, .gitignore (drop powershell/ lines), D:\MediaProcessing\CLAUDE.md (lists Archive/; outside git).
