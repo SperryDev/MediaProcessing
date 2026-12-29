@@ -1,7 +1,7 @@
 using System.Text.Json;
 using MediaProcessing.Core.Exports;
 
-namespace MediaProcessing.Core.Models;
+namespace MediaProcessing.Analysis;
 
 /// <summary>
 /// The models that may be downloaded. The list ships with the program, so the expected hashes never come from the

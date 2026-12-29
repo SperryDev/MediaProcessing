@@ -84,6 +84,35 @@ public static class RepoRules
         }
     }
 
+    /// <summary>Core stands alone; a component knows Core only. The program and the package may know all.</summary>
+    public static IEnumerable<string> References(string path, XDocument project)
+    {
+        var name = Name(path);
+        if (!path.StartsWith("src/", StringComparison.Ordinal) || name == Product || name == $"{Product}.Cli")
+        {
+            yield break;
+        }
+
+        var core = $"{Product}.Core";
+        foreach (var target in Includes(project, "ProjectReference").Select(t => Name(t.Replace('\\', '/'))))
+        {
+            if (name == core || target != core)
+            {
+                yield return $"{path}: must not reference {target}";
+            }
+        }
+
+        foreach (var package in Includes(project, "PackageReference")
+            .Where(p => name == core && (p.StartsWith("LLamaSharp", StringComparison.Ordinal)
+                || p.StartsWith("Microsoft.ML.", StringComparison.Ordinal))))
+        {
+            yield return $"{path}: the AI package {package} belongs to Analysis";
+        }
+    }
+
+    private static IEnumerable<string> Includes(XDocument project, string item) =>
+        project.Descendants(item).Select(e => (string)e.Attribute("Include")!);
+
     private static string Name(string path) => Path.GetFileNameWithoutExtension(path);
 
     private static string? Property(XDocument project, string name) =>

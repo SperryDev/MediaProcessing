@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using MediaProcessing.Analysis;
 using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Core.Tests;

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Core.Services.Diagnostics;

@@ -1,7 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
+using MediaProcessing.Core.Exports;
 
-namespace MediaProcessing.Core.Analysis;
+namespace MediaProcessing.Analysis;
 
 public interface ILanguageModel : IDisposable
 {

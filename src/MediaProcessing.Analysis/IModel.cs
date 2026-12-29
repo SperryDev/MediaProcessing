@@ -1,7 +1,7 @@
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
-namespace MediaProcessing.Core.Models;
+namespace MediaProcessing.Analysis;
 
 /// <summary>A model with one image input. Runs on the GPU through DirectML when asked, else on the CPU.</summary>
 public interface IModel : IDisposable

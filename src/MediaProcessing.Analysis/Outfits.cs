@@ -1,7 +1,6 @@
 using System.Globalization;
-using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Core.Analysis;
+namespace MediaProcessing.Analysis;
 
 public static class Outfits
 {

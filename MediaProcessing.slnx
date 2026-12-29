@@ -7,6 +7,10 @@
     <Project Path="src/MediaProcessing.Core/MediaProcessing.Core.csproj" />
     <Project Path="tests/MediaProcessing.Core.Tests/MediaProcessing.Core.Tests.csproj" />
   </Folder>
+  <Folder Name="/Analysis/">
+    <Project Path="src/MediaProcessing.Analysis/MediaProcessing.Analysis.csproj" />
+    <Project Path="tests/MediaProcessing.Analysis.Tests/MediaProcessing.Analysis.Tests.csproj" />
+  </Folder>
   <Folder Name="/Cli/">
     <Project Path="src/MediaProcessing.Cli/MediaProcessing.Cli.csproj" />
     <Project Path="tests/MediaProcessing.Cli.Tests/MediaProcessing.Cli.Tests.csproj" />

@@ -1,5 +1,4 @@
 using System.Globalization;
-using MediaProcessing.Core.Analysis;
 using MediaProcessing.Core.Conversion;
 using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
@@ -339,7 +338,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
                     await analyzer.AnalyzeAsync(file.Path, file.IsVideo, file.Tags, file.Pending, frames, cancellation)
                         .ConfigureAwait(false);
                 }
-                catch (Exception ex) when (ex is ToolFailedException or Microsoft.ML.OnnxRuntime.OnnxRuntimeException or FormatException)
+                catch (Exception ex) when (ex is ToolFailedException or AnalysisFailedException or FormatException)
                 {
                     // Analysis only adds keywords, so the file is still delivered.
                     run.Errors.Add(file.Source, "analysis", ex);

@@ -1,10 +1,11 @@
 using System.Diagnostics;
 using System.Text.Json;
+using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Metadata;
 
-namespace MediaProcessing.Core.Analysis;
+namespace MediaProcessing.Analysis;
 
 /// <summary>
 /// Writes a caption from facts already known about a file: date, place, scene and people. The model sees no
@@ -12,7 +13,7 @@ namespace MediaProcessing.Core.Analysis;
 /// is unusable nothing is written.
 /// </summary>
 public sealed class LlmEnricher(
-    Func<CancellationToken, Task<ILanguageModel>> load, Action<string> warn, LlmLimits limits) : IDisposable
+    Func<CancellationToken, Task<ILanguageModel>> load, Action<string> warn, LlmLimits limits) : ICaptionWriter, IDisposable
 {
     private readonly Stopwatch _spent = new();
     private ILanguageModel? _model;

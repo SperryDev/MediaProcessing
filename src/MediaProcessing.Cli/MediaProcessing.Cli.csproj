@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\MediaProcessing.Analysis\MediaProcessing.Analysis.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\MediaProcessing.Core\MediaProcessing.Core.csproj" />
   </ItemGroup>
 

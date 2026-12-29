@@ -1,4 +1,4 @@
-using MediaProcessing.Core.Analysis;
+using MediaProcessing.Analysis;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Enrich;
 using MediaProcessing.Core.Services.Metadata;

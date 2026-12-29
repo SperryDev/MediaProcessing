@@ -2,9 +2,9 @@ namespace MediaProcessing.Tests;
 
 public sealed class SourceLayoutTests
 {
-    // The last three leave Core when their component project takes them.
+    // The last ones leave Core when their component project takes them.
     private static readonly string[] CoreFolders =
-        ["Contracts", "Models", "Services", "Extensions", "Analysis", "Conversion", "Exports"];
+        ["Contracts", "Models", "Services", "Extensions", "Conversion", "Exports"];
 
     private static readonly List<string> Sources =
     [

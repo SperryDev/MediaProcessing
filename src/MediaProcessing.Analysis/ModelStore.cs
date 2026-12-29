@@ -1,7 +1,8 @@
 using System.Net;
 using System.Security.Cryptography;
+using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Core.Models;
+namespace MediaProcessing.Analysis;
 
 /// <summary>
 /// Finds a model: a path the user set, else a verified copy in the model folder, else a download. A file gets its

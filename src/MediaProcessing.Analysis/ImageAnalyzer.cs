@@ -5,7 +5,7 @@ using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Metadata;
 
-namespace MediaProcessing.Core.Analysis;
+namespace MediaProcessing.Analysis;
 
 /// <summary>
 /// Runs the chosen analyses on one file. An analysis whose model is missing is reported once and left out; it
@@ -14,7 +14,7 @@ namespace MediaProcessing.Core.Analysis;
 /// <param name="load">Loads a model by name; throws <see cref="ModelUnavailableException"/> when it cannot.</param>
 public sealed class ImageAnalyzer(
     IProcessRunner runner, IReadOnlyList<string> enabled,
-    Func<string, CancellationToken, Task<IModel>> load, Action<string> warn) : IDisposable
+    Func<string, CancellationToken, Task<IModel>> load, Action<string> warn) : IImageAnalyzer, IDisposable
 {
     private const double SharpEnough = 60;
     private const double Hopeless = 15;
@@ -31,6 +31,20 @@ public sealed class ImageAnalyzer(
     {
         ArgumentNullException.ThrowIfNull(tags);
         ArgumentNullException.ThrowIfNull(pending);
+        try
+        {
+            await RunModelsAsync(path, isVideo, tags, pending, workFolder, cancellation).ConfigureAwait(false);
+        }
+        catch (Microsoft.ML.OnnxRuntime.OnnxRuntimeException ex)
+        {
+            throw new AnalysisFailedException(ex.Message, ex);
+        }
+    }
+
+    private async Task RunModelsAsync(
+        string path, bool isVideo, MediaTags tags, PendingMetadata pending, string workFolder,
+        CancellationToken cancellation)
+    {
         Directory.CreateDirectory(workFolder);
         if (isVideo)
         {

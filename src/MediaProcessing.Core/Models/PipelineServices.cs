@@ -1,5 +1,4 @@
 using System.Globalization;
-using MediaProcessing.Core.Analysis;
 using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Services.Geo;
 using MediaProcessing.Core.Services.Tools;
@@ -15,10 +14,10 @@ public sealed record PipelineServices(
 
     /// <summary>Told the name of each step as it starts.</summary>
     /// <summary>Image analysis; null leaves it out.</summary>
-    public ImageAnalyzer? Analyzer { get; init; }
+    public IImageAnalyzer? Analyzer { get; init; }
 
     /// <summary>Caption writing; null leaves it out.</summary>
-    public LlmEnricher? Captions { get; init; }
+    public ICaptionWriter? Captions { get; init; }
 
     public Action<string> OnStep { get; init; } = _ => { };
 

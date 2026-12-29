@@ -1,7 +1,6 @@
 using System.Globalization;
-using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Core.Analysis;
+namespace MediaProcessing.Analysis;
 
 /// <summary>Turns model outputs into decisions. No files, no models: numbers in, answers out.</summary>
 public static class Nsfw

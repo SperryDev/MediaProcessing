@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Exports;
 using MetadataExtractor;
 using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.QuickTime;

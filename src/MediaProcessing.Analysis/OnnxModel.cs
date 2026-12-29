@@ -1,7 +1,8 @@
+using MediaProcessing.Core.Models;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
-namespace MediaProcessing.Core.Models;
+namespace MediaProcessing.Analysis;
 
 public sealed class OnnxModel : IModel
 {

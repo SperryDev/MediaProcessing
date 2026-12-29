@@ -5,7 +5,7 @@ using LLama.Native;
 using LLama.Sampling;
 using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Core.Analysis;
+namespace MediaProcessing.Analysis;
 
 /// <summary>A GGUF chat model run by llama.cpp, on the GPU through Vulkan when it can.</summary>
 public sealed class LlamaModel : ILanguageModel

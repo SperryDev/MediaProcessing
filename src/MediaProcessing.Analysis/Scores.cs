@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace MediaProcessing.Core.Analysis;
+namespace MediaProcessing.Analysis;
 
 public static class Scores
 {

@@ -1,4 +1,4 @@
-using MediaProcessing.Core.Analysis;
+using MediaProcessing.Analysis;
 using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Models;
 

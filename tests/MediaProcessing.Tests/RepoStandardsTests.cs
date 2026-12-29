@@ -56,5 +56,23 @@ public sealed class RepoStandardsTests
             [],
             XDocument.Parse("""<Solution><Folder Name="/src/" /><Folder Name="/Core/" /></Solution>""")).Count());
 
+    [Fact]
+    public void Components_reference_Core_only() =>
+        Assert.Empty(Projects.SelectMany(p => RepoRules.References(p, Load(p))));
+
+    [Fact]
+    public void The_references_rule_reports_component_links_and_AI_packages_in_Core()
+    {
+        var project = XDocument.Parse("""
+            <Project><ItemGroup>
+              <ProjectReference Include="..\MediaProcessing.Exports\MediaProcessing.Exports.csproj" />
+              <PackageReference Include="LLamaSharp" />
+            </ItemGroup></Project>
+            """);
+
+        Assert.Equal(2, RepoRules.References("src/MediaProcessing.Core/MediaProcessing.Core.csproj", project).Count());
+        Assert.Single(RepoRules.References("src/MediaProcessing.Analysis/MediaProcessing.Analysis.csproj", project));
+    }
+
     private static XDocument Load(string path) => XDocument.Load(Path.Combine(Root, path));
 }
