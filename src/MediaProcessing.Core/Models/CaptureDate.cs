@@ -11,7 +11,7 @@ public sealed partial record CaptureDate(DateTime Local, TimeSpan? Offset)
     private static readonly DateTime NoDateSentinel = new(2003, 7, 4);
     private static readonly string[] VideoExtensions = [".mov", ".mp4", ".m4v", ".avi", ".3gp", ".mkv"];
 
-    [GeneratedRegex(@"^\s*[""']?(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?")]
+    [GeneratedRegex(@"^\s*[""']?(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d+)?\s*(Z|UTC|[+-]\d{2}:?\d{2})?")]
     private static partial Regex Pattern();
 
     public static CaptureDate? Parse(string? text)
@@ -46,7 +46,7 @@ public sealed partial record CaptureDate(DateTime Local, TimeSpan? Offset)
 
     public static TimeSpan? ParseOffset(string? text)
     {
-        if (text == "Z")
+        if (text is "Z" or "UTC")
         {
             return TimeSpan.Zero;
         }

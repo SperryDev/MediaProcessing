@@ -12,14 +12,17 @@ public static class OffsetPlan
     private static readonly string[] SourcesThatDropTheZone =
         ["Instagram", "TikTok", "Facebook", "Snapchat", "Ring", "Chime", "CapCut"];
 
-    /// <summary>The offset to write, or null when one exists already or none can be trusted.</summary>
+    /// <summary>
+    /// The offset to write to all three offset tags, or null when they already agree or none can be trusted.
+    /// GPS wins, then the offsets the file has, then the nearest neighbour, then the home zone for the source.
+    /// </summary>
     public static string? Missing(
-        MediaTags tags, DateTime local, string source, IReadOnlyCollection<string> neighbours, string? homeTimeZone)
+        MediaTags tags, DateTime local, string source, string? neighbour, string? homeTimeZone)
     {
         ArgumentNullException.ThrowIfNull(tags);
-        ArgumentNullException.ThrowIfNull(neighbours);
-        if (OffsetTags
-            .Any(n => CaptureDate.ParseOffset(tags.Find(n)) is not null))
+        var present = OffsetTags.Select(tags.Find).Where(v => CaptureDate.ParseOffset(v) is not null)
+            .Select(v => v!).ToList();
+        if (present.Count == OffsetTags.Length && present.Distinct().Count() == 1)
         {
             return null;
         }
@@ -29,12 +32,39 @@ public static class OffsetPlan
             return Format(TimeZoneLookup.GetTimeZone(latitude, longitude).Result, local);
         }
 
-        if (neighbours.Count > 0)
+        var counts = present.GroupBy(v => v).OrderByDescending(g => g.Count()).ToList();
+        if (present.Count == 1 || (counts.Count > 0 && counts[0].Count() >= 2))
         {
-            return neighbours.Distinct().Count() == 1 ? neighbours.First() : null;
+            return counts[0].Key;
         }
 
-        return homeTimeZone is not null && SourcesThatDropTheZone.Contains(source) ? Format(homeTimeZone, local) : null;
+        return neighbour
+            ?? (homeTimeZone is not null && SourcesThatDropTheZone.Contains(source) ? Format(homeTimeZone, local) : null);
+    }
+
+    /// <summary>
+    /// For each file without an offset, that of the nearest file by name in the same folder that has one.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Neighbours(IEnumerable<(string Path, MediaTags Tags)> files)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var folder in files.GroupBy(f => System.IO.Path.GetDirectoryName(f.Path), StringComparer.OrdinalIgnoreCase))
+        {
+            var sorted = folder.OrderBy(f => System.IO.Path.GetFileName(f.Path), StringComparer.OrdinalIgnoreCase)
+                .Select(f => (f.Path, Offset: f.Tags.Find("OffsetTimeOriginal")))
+                .ToList();
+            var donors = Enumerable.Range(0, sorted.Count)
+                .Where(i => CaptureDate.ParseOffset(sorted[i].Offset) is not null).ToList();
+            for (var i = 0; i < sorted.Count && donors.Count > 0; i++)
+            {
+                if (CaptureDate.ParseOffset(sorted[i].Offset) is null)
+                {
+                    map[sorted[i].Path] = sorted[donors.MinBy(d => Math.Abs(d - i))].Offset!;
+                }
+            }
+        }
+
+        return map;
     }
 
     public static double? Coordinate(MediaTags tags, string name, char negative)

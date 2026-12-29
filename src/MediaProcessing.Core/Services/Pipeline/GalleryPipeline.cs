@@ -310,7 +310,8 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         if (run.Does(StepKind.Repair))
         {
             services.OnStep("repair");
-            ForEach(run, files, "repair", Repair, cancellation);
+            var neighbours = OffsetPlan.Neighbours(files.Select(f => (f.Source, f.Tags)));
+            ForEach(run, files, "repair", f => Repair(f, neighbours.GetValueOrDefault(f.Source)), cancellation);
         }
 
         if (run.Does(StepKind.Rename) || run.Options.Step == StepKind.Screenshots)
@@ -524,7 +525,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         SafeFile.Move(path, run.Names.Reserve(folder, System.IO.Path.GetFileName(relative)));
     }
 
-    private void Repair(Staged file)
+    private void Repair(Staged file, string? neighbour)
     {
         var name = System.IO.Path.GetFileName(file.Path);
         var plan = DatePlan.For(file.Tags, name);
@@ -543,7 +544,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         }
 
         if (!file.IsVideo && plan.Origin != DateOrigin.Unknown
-            && OffsetPlan.Missing(file.Tags, plan.Date.Local, MediaSource.Detect(file.Tags, name), [], settings.HomeTimeZone)
+            && OffsetPlan.Missing(file.Tags, plan.Date.Local, MediaSource.Detect(file.Tags, name), neighbour, settings.HomeTimeZone)
                 is { } offset)
         {
             file.Pending.Set("OffsetTimeOriginal", offset);
