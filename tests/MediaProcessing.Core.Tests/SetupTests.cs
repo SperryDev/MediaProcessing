@@ -41,6 +41,21 @@ public sealed class SetupTests
             report.Select(r => (r.Name, r.State)));
     }
 
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("exiftool", true)]
+    [InlineData("magick", false)]
+    [InlineData("magick,ffmpeg", true)]
+    public void A_run_needs_exiftool_and_one_converter(string missing, bool blocked)
+    {
+        List<string> names = ["exiftool", "ffmpeg", "ffprobe", "magick"];
+        var checks = names
+            .Select(n => new ToolCheck(n, missing.Split(',').Contains(n) ? ToolState.Missing : ToolState.Ready, "", "1.0"))
+            .ToList();
+
+        Assert.Equal(blocked, Toolchain.Blocker(checks) is not null);
+    }
+
     [Fact]
     public async Task Install_asks_winget_only_for_what_is_wrong_with_pinned_versions()
     {

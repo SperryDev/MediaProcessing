@@ -26,10 +26,11 @@ public sealed class PipelineTests : IDisposable
 
     private GalleryPipeline Pipeline(
         Func<string, CancellationToken, Task<bool>>? scan = null, Action<string>? onStep = null,
-        OutputLayout layout = OutputLayout.None) =>
+        OutputLayout layout = OutputLayout.None, MediaProcessing.Core.Contracts.IImageAnalyzer? analyzer = null) =>
         new(new PipelineServices(
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), scan ?? ((_, _) => Task.FromResult(true)))
         {
+            Analyzer = analyzer,
             Importers = ExportImporters.All(),
             CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
             CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
@@ -143,6 +144,31 @@ public sealed class PipelineTests : IDisposable
 
         var sidecar = Directory.GetFiles(Path.Combine(Dest, "library"), "*.xmp").Single();
         Assert.Contains("<dc:description>", File.ReadAllText(sidecar));
+    }
+
+    private sealed class Condemns : MediaProcessing.Core.Contracts.IImageAnalyzer
+    {
+        public Task AnalyzeAsync(
+            string path, bool isVideo, MediaProcessing.Core.Services.Metadata.MediaTags tags,
+            MediaProcessing.Core.Services.Metadata.PendingMetadata pending, string workFolder,
+            CancellationToken cancellation)
+        {
+            pending.AddKeyword("pipeline:quality:unrecoverable-blur");
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task A_hopelessly_blurred_picture_is_delivered_to_rejects_and_reported()
+    {
+        Picture("a.jpg");
+
+        await Pipeline(analyzer: new Condemns()).RunAsync(Options(), CancellationToken.None);
+
+        Assert.Empty(Delivered());
+        Assert.Single(Delivered(Path.Combine("library", "Rejects")));
+        var report = Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "blur-rejects-*.md").Single();
+        Assert.Contains("Rejects", File.ReadAllText(report));
     }
 
     [Theory]

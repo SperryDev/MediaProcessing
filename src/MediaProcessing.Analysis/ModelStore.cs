@@ -10,8 +10,11 @@ namespace MediaProcessing.Analysis;
 /// </summary>
 public sealed class ModelStore(
     IReadOnlyList<ModelEntry> manifest, string folder, IReadOnlyDictionary<string, string> customPaths,
-    HttpClient? http)
+    HttpClient? http, TimeSpan? timeout = null)
 {
+    // The language model is several gigabytes; the others are small.
+    private TimeSpan Limit(string name) => timeout ?? TimeSpan.FromMinutes(name == "llm" ? 30 : 5);
+
     public async Task<string> ResolveAsync(string name, CancellationToken cancellation)
     {
         if (customPaths.TryGetValue(name, out var custom))
@@ -41,11 +44,14 @@ public sealed class ModelStore(
 
         Directory.CreateDirectory(folder);
         var part = target + ".part";
+        using var limited = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        limited.CancelAfter(Limit(name));
         try
         {
-            await DownloadAsync(entry.Url, part, cancellation).ConfigureAwait(false);
+            await DownloadAsync(entry.Url, part, limited.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException
+            || (ex is OperationCanceledException && !cancellation.IsCancellationRequested))
         {
             throw new ModelUnavailableException($"Model '{name}' could not be downloaded: {ex.Message}", ex);
         }

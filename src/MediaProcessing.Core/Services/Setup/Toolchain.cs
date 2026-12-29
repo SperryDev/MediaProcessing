@@ -44,6 +44,21 @@ public static partial class Toolchain
         return checks;
     }
 
+    /// <summary>Why no run can start, or null. ExifTool is required, and one of ImageMagick and ffmpeg.</summary>
+    public static string? Blocker(IReadOnlyList<ToolCheck> checks)
+    {
+        ArgumentNullException.ThrowIfNull(checks);
+        bool Missing(string name) => checks.Any(c => c.Name == name && c.State == ToolState.Missing);
+        if (Missing("exiftool"))
+        {
+            return "ExifTool is not installed. Run the install command.";
+        }
+
+        return Missing("magick") && Missing("ffmpeg")
+            ? "Neither ImageMagick nor ffmpeg is installed. Run the install command."
+            : null;
+    }
+
     /// <summary>Installs what is missing or old. winget raises its own elevation prompt where one is needed.</summary>
     /// <returns>The packages that could not be installed.</returns>
     public static async Task<IReadOnlyList<string>> InstallAsync(

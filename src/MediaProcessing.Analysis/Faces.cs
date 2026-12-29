@@ -8,7 +8,7 @@ public static class Faces
     private static readonly int[] Strides = [8, 16, 32];
 
     /// <summary>Decodes YuNet's outputs for a picture placed at the top left of a square of <see cref="Size"/>.</summary>
-    public static IReadOnlyList<Region> Decode(IReadOnlyList<Tensor> outputs, int width, int height, float threshold = 0.6f)
+    public static IReadOnlyList<Region> Decode(IReadOnlyList<Tensor> outputs, int width, int height, float threshold = 0.5f)
     {
         ArgumentNullException.ThrowIfNull(outputs);
         var scale = (double)Size / Math.Max(width, height);

@@ -30,6 +30,25 @@ public sealed class ModelStoreTests : IDisposable
                 return new HttpResponseMessage(status) { Content = new ByteArrayContent(body ?? Bytes) };
             })));
 
+    private sealed class Silent : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return new HttpResponseMessage();
+        }
+    }
+
+    [Fact]
+    public async Task A_download_that_never_answers_is_given_up()
+    {
+        var store = new ModelStore(
+            [new ModelEntry("m", "m.onnx", new Uri("https://example.test/m.onnx"), "00", "MIT")],
+            _temp.Path, new Dictionary<string, string>(), new HttpClient(new Silent()), TimeSpan.FromMilliseconds(100));
+
+        await Assert.ThrowsAsync<ModelUnavailableException>(() => Resolve(store));
+    }
+
     private static Task<string> Resolve(ModelStore store) => store.ResolveAsync("m", CancellationToken.None);
 
     [Fact]

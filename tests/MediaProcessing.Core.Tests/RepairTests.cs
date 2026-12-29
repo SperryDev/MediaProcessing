@@ -178,7 +178,8 @@ public sealed class RepairTests : IDisposable
         Assert.Equal(2, server.Requests.Count);
         Assert.Contains("lat=34.5&lon=-118.25", server.Requests[0].RequestUri!.Query);
         Assert.Equal("MediaProcessing/1.0", server.Requests[0].Headers.UserAgent.ToString());
-        Assert.Contains(waits, w => w > TimeSpan.FromSeconds(1));
+        // The wait is 1.1 s less the time the first request took, so it is only bounded.
+        Assert.Contains(waits, w => w > TimeSpan.Zero && w <= TimeSpan.FromSeconds(1.1));
     }
 
     [Fact]

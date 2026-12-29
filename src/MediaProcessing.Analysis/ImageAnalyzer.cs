@@ -20,6 +20,8 @@ public sealed class ImageAnalyzer(
     private static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
     private static readonly string[] Previews = ["PreviewJXL", "PreviewImage", "JpgFromRaw"];
     private static readonly double[] FramePoints = [0.1, 0.5, 0.9];
+    private static readonly string[] IntendedBlur =
+        ["pipeline:quality:filter-effects", "pipeline:quality:intentional-blur"];
     private static readonly float[] Mean = [0.485f, 0.456f, 0.406f];
     private static readonly float[] Deviation = [0.229f, 0.224f, 0.225f];
     private readonly Dictionary<string, IModel?> _models = [];
@@ -82,13 +84,13 @@ public sealed class ImageAnalyzer(
 
         var art = await ArtAsync(picture, group, tags, pending, workFolder, cancellation).ConfigureAwait(false);
 
-        if (!flagged && !art && faces is not { Count: 0 }
+        if (!flagged && !art && faces is { Count: > 0 }
             && await ModelAsync("outfit", cancellation).ConfigureAwait(false) is { } clothes)
         {
             var input = await PixelsAsync(picture, 512, letterbox: false, workFolder, cancellation).ConfigureAwait(false);
             var output = clothes.Run(Normalized(input), [1, 3, 512, 512])[0];
             var (score, flags) = Outfits.Classify(
-                output, height > width, faces is { Count: > 0 } ? faces[0].Y : null, System.IO.Path.GetFileName(path));
+                output, height > width, faces[0].Y, System.IO.Path.GetFileName(path));
             if (score >= 0.45)
             {
                 pending.AddKeyword("outfit");
@@ -100,7 +102,8 @@ public sealed class ImageAnalyzer(
             }
         }
 
-        if (enabled.Contains("blur"))
+        var keywords = (tags.Find("Keywords") ?? tags.Find("Subject") ?? "").Split("; ");
+        if (enabled.Contains("blur") && !keywords.Any(k => IntendedBlur.Contains(k)))
         {
             await BlurAsync(picture, pending, cancellation).ConfigureAwait(false);
         }

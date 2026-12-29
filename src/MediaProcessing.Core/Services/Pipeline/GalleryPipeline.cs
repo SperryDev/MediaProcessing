@@ -36,6 +36,8 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         public string Folder { get; init; } = "";
         public List<string> Companions { get; } = [];
         public bool Failed { get; set; }
+        /// <summary>Hopelessly blurred, so it is delivered to the Rejects folder.</summary>
+        public bool Rejected => Pending.Keywords.Contains("pipeline:quality:unrecoverable-blur");
         public bool IsVideo => Videos.Contains(System.IO.Path.GetExtension(Path), StringComparer.OrdinalIgnoreCase);
     }
 
@@ -718,12 +720,18 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         var fingerprinter = new MediaFingerprinter(services.Runner);
         var journal = new RenameJournal(System.IO.Path.Combine(run.Options.Destination, ".mediaprocessing", "renames.jsonl"));
         var sidecars = new SidecarWriter(services.ExifTool);
+        var rejects = new List<string>();
         ForEach(run, files, "deliver", file =>
         {
             var size = new FileInfo(file.Path).Length;
             var hash = hasher.Fingerprint(file.Path).ContentHash;
             var fingerprint = fingerprinter.Fingerprint(file.Path);
             var folder = FolderFor(file, target);
+            if (file.Rejected)
+            {
+                folder = System.IO.Path.Combine(folder, "Rejects");
+            }
+
             var delivered = run.Names.Reserve(folder, System.IO.Path.GetFileName(file.Path));
             SafeFile.Move(file.Path, delivered);
             if (file.NewName is { } newName)
@@ -761,6 +769,25 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             run.Store.CompleteStep(file.Source, run.Marker);
             run.Outcomes.Add(new SourceOutcome(file.Source, delivered, size, hash, AllStepsSucceeded: true, Committed: true));
             run.Delivered++;
+            if (file.Rejected)
+            {
+                rejects.Add(delivered);
+            }
         }, cancellation);
+        ReportRejects(run, rejects);
+    }
+
+    private static void ReportRejects(Run run, List<string> rejects)
+    {
+        if (rejects.Count == 0)
+        {
+            return;
+        }
+
+        var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var path = System.IO.Path.Combine(run.Options.Destination, ".mediaprocessing", $"blur-rejects-{stamp}.md");
+        // Appended, because an export run delivers once per gallery.
+        File.AppendAllLines(path, rejects.Select(r =>
+            "- " + System.IO.Path.GetRelativePath(run.Options.Destination, r).Replace('\\', '/')));
     }
 }

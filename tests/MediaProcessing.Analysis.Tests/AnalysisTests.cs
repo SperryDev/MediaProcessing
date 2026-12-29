@@ -143,6 +143,49 @@ public sealed class AnalysisTests : IDisposable
     }
 
     [Theory]
+    [InlineData(0.55f, 1)]
+    [InlineData(0.45f, 0)]
+    public void A_face_needs_a_score_of_a_half(float score, int expected)
+    {
+        static Tensor Zeros(int cells, int each) => new(new float[cells * each], [1, cells, each]);
+        var outputs = new[]
+        {
+            Zeros(6400, 1), Zeros(1600, 1), Zeros(400, 1), Zeros(6400, 1), Zeros(1600, 1), Zeros(400, 1),
+            Zeros(6400, 4), Zeros(1600, 4), Zeros(400, 4),
+        };
+        outputs[1].Data[0] = outputs[4].Data[0] = score;
+
+        Assert.Equal(expected, Faces.Decode(outputs, 640, 640).Count);
+    }
+
+    [Fact]
+    public async Task No_outfit_is_judged_without_a_face()
+    {
+        var clothes = Binary(0, 0);
+
+        await Analyze(Picture("a.jpg"), new() { ["outfit"] = clothes });
+
+        Assert.Equal(0, clothes.Runs);
+    }
+
+    [Theory]
+    [InlineData("pipeline:quality:intentional-blur")]
+    [InlineData("pipeline:quality:filter-effects")]
+    public async Task Blur_that_was_meant_is_not_judged(string keyword)
+    {
+        using var analyzer = new ImageAnalyzer(
+            _runner, ["blur"], (_, _) => throw new ModelUnavailableException("No file."), _warnings.Add);
+        var pending = new PendingMetadata();
+
+        await analyzer.AnalyzeAsync(
+            Picture("flat.png", "-size", "64x64", "xc:gray"), false,
+            new MediaTags(new Dictionary<string, string> { ["XMP:Subject"] = "a; " + keyword }), pending,
+            Path.Combine(_temp.Path, "work"), CancellationToken.None);
+
+        Assert.Empty(pending.Keywords);
+    }
+
+    [Theory]
     [InlineData("beach", false)]
     [InlineData("art_gallery", true)]
     public async Task The_scene_decides_whether_art_is_looked_for(string place, bool looked)

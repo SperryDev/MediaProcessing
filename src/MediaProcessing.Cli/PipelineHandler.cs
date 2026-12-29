@@ -17,6 +17,17 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
     public int Run(RunOptions options)
     {
         var runner = new ProcessRunner();
+        var tools = Toolchain.CheckAsync(runner, cancellation).GetAwaiter().GetResult();
+        if (Toolchain.Blocker(tools) is { } blocker)
+        {
+            throw new FatalRunException(blocker);
+        }
+
+        foreach (var tool in tools.Where(t => t.State == ToolState.Missing))
+        {
+            error.WriteLine($"{tool.Name} is not installed; what needs it is left out.");
+        }
+
         using var exiftool = new ExifToolSession();
         using var http = new HttpClient();
         using var downloads = new HttpClientHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All };

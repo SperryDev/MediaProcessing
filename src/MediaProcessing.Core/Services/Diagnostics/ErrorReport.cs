@@ -21,6 +21,9 @@ public sealed class ErrorReport
     public void Write(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        File.WriteAllText(path, JsonSerializer.Serialize(_entries, Options));
+        // Moved into place, so a reader never sees half a report.
+        var part = path + ".part";
+        File.WriteAllText(part, JsonSerializer.Serialize(_entries, Options));
+        File.Move(part, path, overwrite: true);
     }
 }
