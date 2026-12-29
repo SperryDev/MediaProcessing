@@ -32,6 +32,8 @@ public sealed class PackageTests : IDisposable
         var needed = Components
             .Select(c => XDocument.Load(Path.Combine(RepoRoot.Path, "src", c, c + ".csproj")))
             .SelectMany(p => p.Descendants("PackageReference"))
+            // Build-time packages (PrivateAssets=all, such as analyzers) are not dependencies of the package.
+            .Where(e => e.Element("PrivateAssets")?.Value != "all")
             .Select(e => e.Attribute("Include")!.Value).Distinct().Order(StringComparer.Ordinal);
         Assert.Equal(needed, declared);
     }
