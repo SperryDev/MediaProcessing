@@ -44,9 +44,10 @@ Tests only, plus the smallest extraction needed to test the wiring. Files: tests
 - [ ] Done: all tests pass; total count is 362 plus the new ones
 
 ### Unit 4: Core layout and one public type per file
-Status: in progress
+Status: done
 Review: model=sonnet prompt=ab22c3655d18
 Sonnet review folded in: all areas placed, namespace table written first, stronger type test, namespace change stated for approval.
+Commit: e331ce2
 Depends: 3
 
 Core has only Contracts/ (interfaces), Models/ (Settings, RunOptions, shared records), Services/<area>/ (Dedup, Diagnostics, Enrich, Geo, Input, Metadata, Output, Pipeline, Rename, Repair, Setup, Storage, Tools) and Extensions/ when it has content. Public namespaces become MediaProcessing.Core.Contracts, .Core.Models and .Core.Services.<area> (approving the plan approves this). Metadata, Input, Tools, Storage and Diagnostics stay in Core because several components use them. Areas that move to components later (Analysis, AI Models, Conversion, Exports) keep their place until their unit.
