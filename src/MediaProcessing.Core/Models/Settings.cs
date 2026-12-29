@@ -18,6 +18,8 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     /// <summary>Video encoders in the order to try. The first that can encode on this machine is used.</summary>
     public IReadOnlyList<string> VideoEncoderPreference { get; init; } = Ffmpeg.Encoders;
 
+    public AiThresholds AiThresholds { get; init; } = new();
+
     /// <summary>Whether delivered zips are removed when there is nobody to ask.</summary>
     public bool RemoveZipsUnattended { get; init; }
 
@@ -48,6 +50,7 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
                 "modelPaths" => settings with { ModelPaths = ReadPaths(property) },
                 "modelFolder" => settings with { ModelFolder = ReadString(property) },
                 "videoEncoderPreference" => settings with { VideoEncoderPreference = ReadEncoders(property) },
+                "aiThresholds" => settings with { AiThresholds = ReadThresholds(property) },
                 "removeZipsUnattended" => settings with { RemoveZipsUnattended = ReadBool(property) },
                 "jpegQuality" => settings with { JpegQuality = ReadQuality(property) },
                 _ => throw new FormatException($"Unknown setting '{property.Name}'."),
@@ -96,6 +99,35 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
         property.Value.ValueKind == JsonValueKind.Object
             ? property.Value.EnumerateObject().ToDictionary(p => p.Name, p => ReadString(p))
             : throw Invalid(property, "an object expected");
+
+    private static AiThresholds ReadThresholds(JsonProperty property)
+    {
+        if (property.Value.ValueKind != JsonValueKind.Object)
+        {
+            throw Invalid(property, "an object expected");
+        }
+
+        var thresholds = new AiThresholds();
+        foreach (var entry in property.Value.EnumerateObject())
+        {
+            var value = entry.Value.ValueKind == JsonValueKind.Number && entry.Value.GetDouble() is >= 0 and <= 1
+                ? entry.Value.GetDouble()
+                : throw Invalid(entry, "a number from 0 to 1 expected");
+            thresholds = entry.Name switch
+            {
+                "explicit" => thresholds with { Explicit = value },
+                "topless" => thresholds with { Topless = value },
+                "nudeBeach" => thresholds with { NudeBeach = value },
+                "suggestive" => thresholds with { Suggestive = value },
+                "art" => thresholds with { Art = value },
+                "artBorderline" => thresholds with { ArtBorderline = value },
+                "outfit" => thresholds with { Outfit = value },
+                _ => throw new FormatException($"Unknown threshold '{entry.Name}'."),
+            };
+        }
+
+        return thresholds;
+    }
 
     private static int ReadQuality(JsonProperty property) =>
         property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out var value) && value is >= 1 and <= 100

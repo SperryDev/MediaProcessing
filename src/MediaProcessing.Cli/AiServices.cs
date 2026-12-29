@@ -25,7 +25,7 @@ internal sealed class AiServices : IDisposable
             async (name, token) => OnnxModel.Load(
                 await store.ResolveAsync(name == "face" ? "face-detection" : name, token).ConfigureAwait(false),
                 OnnxModel.DirectMl, warn),
-            warn);
+            warn, settings.AiThresholds);
         Analyzer = wanted.Count > 0 ? _analyzer : null;
         Captions = settings.Ai.Contains("llm") ? _captions : null;
     }

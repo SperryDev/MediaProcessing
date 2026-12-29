@@ -13,8 +13,10 @@ namespace MediaProcessing.Analysis;
 /// <param name="load">Loads a model by name; throws <see cref="ModelUnavailableException"/> when it cannot.</param>
 public sealed class ImageAnalyzer(
     IProcessRunner runner, IReadOnlyList<string> enabled,
-    Func<string, CancellationToken, Task<IModel>> load, Action<string> warn) : IImageAnalyzer, IDisposable
+    Func<string, CancellationToken, Task<IModel>> load, Action<string> warn, AiThresholds? thresholds = null)
+    : IImageAnalyzer, IDisposable
 {
+    private readonly AiThresholds _needed = thresholds ?? new();
     private const double SharpEnough = 60;
     private const double Hopeless = 15;
     private static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
@@ -91,7 +93,7 @@ public sealed class ImageAnalyzer(
             var output = clothes.Run(Normalized(input), [1, 3, 512, 512])[0];
             var (score, flags) = Outfits.Classify(
                 output, height > width, faces[0].Y, System.IO.Path.GetFileName(path));
-            if (score >= 0.45)
+            if (score >= _needed.Outfit)
             {
                 pending.AddKeyword("outfit");
                 pending.AddKeyword("ootd");
@@ -155,7 +157,7 @@ public sealed class ImageAnalyzer(
             }
         }
 
-        var (scene, labels) = Nsfw.Classify(scores);
+        var (scene, labels) = Nsfw.Classify(scores, _needed);
         foreach (var keyword in Nsfw.Keywords(scene, labels))
         {
             pending.AddKeyword(keyword);
@@ -194,12 +196,12 @@ public sealed class ImageAnalyzer(
 
         var input = await PixelsAsync(path, 224, letterbox: false, work, cancellation).ConfigureAwait(false);
         var score = Scores.Softmax(model.Run(Normalized(input), [1, 3, 224, 224])[0].Data)[1];
-        if (score < 0.45f)
+        if (score < (float)_needed.ArtBorderline)
         {
             return false;
         }
 
-        if (score < 0.6f)
+        if (score < (float)_needed.Art)
         {
             pending.AddKeyword("art:borderline");
             return false;

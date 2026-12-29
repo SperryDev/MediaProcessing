@@ -24,6 +24,7 @@ public sealed class CommandLineExitTests
         public int UndoRename(string destination) => throw exception;
         public int RestoreDuplicates(string destination) => throw exception;
         public int Rescan(string destination) => throw exception;
+        public int SyncDates(string destination) => throw exception;
         public int Doctor() => throw exception;
         public int Install() => throw exception;
     }

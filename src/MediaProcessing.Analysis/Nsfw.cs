@@ -1,4 +1,5 @@
 using System.Globalization;
+using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Analysis;
 
@@ -17,8 +18,6 @@ public static class Nsfw
     private static readonly string[] Topless = ["FEMALE_BREAST_EXPOSED"];
     private static readonly string[] Context = ["FEET_EXPOSED", "FACE_FEMALE", "FACE_MALE"];
     private static readonly string[] Suggestive = ["FEMALE_BREAST_COVERED", "BELLY_EXPOSED", "BUTTOCKS_EXPOSED"];
-    private const float Explicitness = 0.5f;
-    private const float Suggestiveness = 0.65f;
 
     /// <summary>The best score of each label in a [1, 4 + labels, boxes] output.</summary>
     public static IReadOnlyDictionary<string, float> Scores(Tensor output)
@@ -30,26 +29,28 @@ public static class Nsfw
     }
 
     /// <returns>explicit, topless, nude_beach, suggestive or safe, and the labels that decided it.</returns>
-    public static (string Scene, IReadOnlyList<string> Labels) Classify(IReadOnlyDictionary<string, float> scores)
+    public static (string Scene, IReadOnlyList<string> Labels) Classify(
+        IReadOnlyDictionary<string, float> scores, AiThresholds? thresholds = null)
     {
         ArgumentNullException.ThrowIfNull(scores);
-        List<string> Over(string[] labels, float threshold) =>
-            [.. labels.Where(l => scores.TryGetValue(l, out var s) && s >= threshold)];
+        var needed = thresholds ?? new AiThresholds();
+        List<string> Over(string[] labels, double threshold) =>
+            [.. labels.Where(l => scores.TryGetValue(l, out var s) && s >= (float)threshold)];
 
-        if (Over(Explicit, Explicitness) is { Count: > 0 } exposed)
+        if (Over(Explicit, needed.Explicit) is { Count: > 0 } exposed)
         {
             return ("explicit", exposed);
         }
 
-        if (Over(Topless, Explicitness) is { Count: > 0 } topless)
+        if (Over(Topless, needed.Topless) is { Count: > 0 } topless)
         {
-            var context = Over(Context, Explicitness);
-            return context.Count > 0 && Over(["BELLY_EXPOSED"], Explicitness).Count > 0
+            var context = Over(Context, needed.NudeBeach);
+            return context.Count > 0 && Over(["BELLY_EXPOSED"], needed.NudeBeach).Count > 0
                 ? ("nude_beach", [.. topless, "BELLY_EXPOSED", .. context])
                 : ("topless", topless);
         }
 
-        return Over(Suggestive, Suggestiveness) is { Count: > 0 } hints ? ("suggestive", hints) : ("safe", []);
+        return Over(Suggestive, needed.Suggestive) is { Count: > 0 } hints ? ("suggestive", hints) : ("safe", []);
     }
 
     public static IReadOnlyList<string> Keywords(string scene, IReadOnlyList<string> labels)

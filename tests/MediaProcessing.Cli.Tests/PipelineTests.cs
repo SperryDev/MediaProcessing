@@ -268,6 +268,20 @@ public sealed class PipelineTests : IDisposable
         Assert.Equal(["work.zip"], Directory.GetFiles(Source).Select(Path.GetFileName));
     }
 
+    [Fact]
+    public void Sync_dates_covers_every_picture_under_the_folder()
+    {
+        var picture = Picture("a.jpg");
+        var deep = Path.Combine(Dest, "library", "old", "b.jpg");
+        Directory.CreateDirectory(Path.GetDirectoryName(deep)!);
+        File.Move(picture, deep);
+        _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=2019:03:02 08:00:00", "-OffsetTimeOriginal=+00:00", deep]);
+
+        new PipelineHandler(new StringWriter(), new StringWriter(), CancellationToken.None).SyncDates(Dest);
+
+        Assert.Equal(new DateTime(2019, 3, 2, 8, 0, 0, DateTimeKind.Utc), File.GetLastWriteTimeUtc(deep));
+    }
+
     [Theory]
     [InlineData(null, false, true)]
     [InlineData(null, true, false)]

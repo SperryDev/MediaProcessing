@@ -66,6 +66,20 @@ public sealed class AnalysisTests : IDisposable
     private static Fake Binary(float notArt, float art) => new((_, _) => [new Tensor([notArt, art], [1, 2])]);
 
     [Theory]
+    [InlineData("""{"explicit":0.9}""", "safe")]
+    [InlineData("""{"explicit":0.3}""", "explicit")]
+    [InlineData("{}", "explicit")]
+    public void The_settings_decide_how_sure_a_finding_must_be(string thresholds, string scene)
+    {
+        var settings = Settings.Parse($$"""{"aiThresholds":{{thresholds}}}""");
+
+        var (found, _) = Nsfw.Classify(
+            new Dictionary<string, float> { ["ANUS_EXPOSED"] = 0.6f }, settings.AiThresholds);
+
+        Assert.Equal(scene, found);
+    }
+
+    [Theory]
     [InlineData(4, 0.5f, "NSFW:Explicit")]
     [InlineData(3, 0.5f, "NSFW:Topless")]
     [InlineData(16, 0.65f, "NSFW:Suggestive")]

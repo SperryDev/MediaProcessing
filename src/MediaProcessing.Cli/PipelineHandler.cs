@@ -2,6 +2,8 @@ using MediaProcessing.Conversion;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Dedup;
 using MediaProcessing.Core.Services.Geo;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Repair;
 using MediaProcessing.Core.Services.Pipeline;
 using MediaProcessing.Core.Services.Rename;
 using MediaProcessing.Core.Services.Setup;
@@ -103,6 +105,25 @@ internal sealed class PipelineHandler(
         using var store = LibraryStore.Open(destination);
         var count = store.Rescan(new MediaFingerprinter(new ProcessRunner()));
         output.WriteLine($"Recorded {count} files.");
+        return ExitCodes.Success;
+    }
+
+    public int SyncDates(string destination)
+    {
+        using var exiftool = new ExifToolSession();
+        var reader = new ExifToolMetadataReader(exiftool);
+        var count = 0;
+        foreach (var file in InputScan.Scan(destination).Media)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (CaptureDate.Best(reader.Read(file), Path.GetExtension(file)) is { } date)
+            {
+                DateSync.Apply(file, date);
+                count++;
+            }
+        }
+
+        output.WriteLine($"Set the dates of {count} files.");
         return ExitCodes.Success;
     }
 

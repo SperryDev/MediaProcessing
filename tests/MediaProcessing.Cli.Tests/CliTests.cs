@@ -15,6 +15,7 @@ public sealed class CliTests
         public int UndoRename(string destination) => Record("undo-rename", destination);
         public int RestoreDuplicates(string destination) => Record("restore-duplicates", destination);
         public int Rescan(string destination) => Record("rescan", destination);
+        public int SyncDates(string destination) => Record("sync-dates", destination);
         public int Doctor() { Command = "doctor"; return ExitCodes.Success; }
         public int Install() { Command = "install"; return ExitCodes.Success; }
 
@@ -106,6 +107,7 @@ public sealed class CliTests
     [InlineData("undo-rename")]
     [InlineData("restore-duplicates")]
     [InlineData("rescan")]
+    [InlineData("sync-dates")]
     public void Destination_commands_reach_the_handler(string command)
     {
         var (code, handler) = Invoke(command, "--dest", "out");

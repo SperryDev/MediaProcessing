@@ -9,6 +9,7 @@ public interface ICliHandler
     int UndoRename(string destination);
     int RestoreDuplicates(string destination);
     int Rescan(string destination);
+    int SyncDates(string destination);
     int Doctor();
     int Install();
 }

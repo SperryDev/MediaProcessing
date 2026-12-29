@@ -108,6 +108,8 @@ public static class CliApp
             result => handler.RestoreDuplicates(result.GetValue(destination)!));
         AddCommand(root, "rescan", "Rebuild the library store from the output folder.",
             result => handler.Rescan(result.GetValue(destination)!));
+        AddCommand(root, "sync-dates", "Set file dates from capture dates, for everything in the output folder.",
+            result => handler.SyncDates(result.GetValue(destination)!));
         AddCommand(root, "doctor", "Check the external tools.", _ => handler.Doctor());
         AddCommand(root, "install", "Install missing external tools.", _ => handler.Install());
 
