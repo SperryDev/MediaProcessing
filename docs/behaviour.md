@@ -31,7 +31,7 @@ comparison first shows it.
 
 ```powershell
 pwsh -File tools/New-Fixtures.ps1 -OutputRoot F:\scratch\golden\fx
-pwsh -File tools/Invoke-Capture.ps1 -FixturePath F:\scratch\golden\fx\gallery -WorkPath F:\scratch\golden\run
+pwsh -File tools/Invoke-Capture.ps1 -FixturePath F:\scratch\golden\fx\gallery -WorkPath F:\scratch\golden\run -ModulePath <module>\src
 pwsh -File tools/Export-Snapshot.ps1 -Path F:\scratch\golden\run\dest -SnapshotPath dest.json
 ```
 
