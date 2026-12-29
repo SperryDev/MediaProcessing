@@ -21,7 +21,7 @@ Baseline, before any code moves, saved outside the repo in F:\scratch\layout-bas
 - [ ] Done: all tests pass; baseline files exist
 
 ### Unit 2: Move the PowerShell module and Copilot files out of the repo
-Status: pending
+Status: in progress
 Review: model=sonnet prompt=1af510bacb21
 Sonnet review folded in: Copilot files moved too (user decision); copy and verify before git rm; link test excludes plans; module fallback text updated.
 Depends: 1
