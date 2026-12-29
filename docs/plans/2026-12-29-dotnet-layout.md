@@ -33,9 +33,10 @@ To D:\MediaProcessing\Archive: powershell/, .github/agents, .github/prompts, .gi
 - [ ] Done: tests pass; Archive holds every moved file
 
 ### Unit 3: Safety nets before moving code
-Status: in progress
+Status: done
 Review: model=sonnet prompt=9434cc1f7a1a
 Added from the Sonnet review: untested ONNX error catch, AI wiring and conversion calls get tests before code moves.
+Commit: 2ae6ffd
 Depends: 2
 
 Tests only, plus the smallest extraction needed to test the wiring. Files: tests/MediaProcessing.Cli.Tests/ (new, takes CLI, golden and end-to-end pipeline tests, with fixtures and their None copy item), src/MediaProcessing.Cli/PipelineHandler.cs. TempFolder is shared by linked Compile Include; DiagnosticsTests is split.
