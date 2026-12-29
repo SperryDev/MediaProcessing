@@ -1,4 +1,3 @@
-using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Core.Tests;

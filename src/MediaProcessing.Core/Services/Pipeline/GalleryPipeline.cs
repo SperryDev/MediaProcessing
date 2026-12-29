@@ -1,6 +1,5 @@
 using System.Globalization;
 using MediaProcessing.Core.Contracts;
-using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Dedup;
 using MediaProcessing.Core.Services.Diagnostics;
@@ -178,20 +177,14 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
     private async Task<IReadOnlyList<ImportPlan>> ImportAsync(
         RunOptions options, string source, string temp, string done, CancellationToken cancellation)
     {
-        switch (options.Pipeline)
-        {
-            case PipelineKind.Snapchat:
-                return SnapchatImport.Prepare(source, options.GalleryPath, temp);
-            case PipelineKind.Instagram:
-                return InstagramImport.Prepare(source, temp);
-            default:
-                var handler = services.Downloads
-                    ?? throw new FatalRunException("No download handler was provided for TikTok.");
-                var cache = System.IO.Path.Combine(options.Destination, ".mediaprocessing", "tiktok");
-                var known = File.Exists(done) ? File.ReadAllLines(done).ToHashSet(StringComparer.Ordinal) : [];
-                return [await new TikTokImport(handler, services.Wait)
-                    .PrepareAsync(source, cache, known, cancellation).ConfigureAwait(false)];
-        }
+        var importer = services.Importers.FirstOrDefault(i => i.Kind == options.Pipeline)
+            ?? throw new FatalRunException($"No importer was provided for {options.Pipeline}.");
+        var cache = System.IO.Path.Combine(
+            options.Destination, ".mediaprocessing", options.Pipeline.ToString().ToLowerInvariant());
+        var known = File.Exists(done) ? File.ReadAllLines(done).ToHashSet(StringComparer.Ordinal) : [];
+        var request = new ImportRequest(
+            source, options.GalleryPath, temp, cache, known, services.Downloads, services.Wait);
+        return await importer.ImportAsync(request, cancellation).ConfigureAwait(false);
     }
 
     private MediaTags Read(string path) => new ExifToolMetadataReader(services.ExifTool).Read(path);

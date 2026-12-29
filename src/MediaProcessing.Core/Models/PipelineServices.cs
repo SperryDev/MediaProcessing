@@ -12,6 +12,8 @@ public sealed record PipelineServices(
 {
     public long ChunkBytes { get; init; } = 2L * 1024 * 1024 * 1024;
 
+    public required IReadOnlyList<IExportImporter> Importers { get; init; }
+
     public required Func<IMediaConverter> CreateConverter { get; init; }
 
     public required Func<IThumbnailer> CreateThumbnailer { get; init; }

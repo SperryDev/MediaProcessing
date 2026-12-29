@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using MediaProcessing.Core.Contracts;
-using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Input;
 using MediaProcessing.Core.Services.Rename;

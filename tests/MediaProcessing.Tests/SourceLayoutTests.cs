@@ -4,7 +4,7 @@ public sealed class SourceLayoutTests
 {
     // The last ones leave Core when their component project takes them.
     private static readonly string[] CoreFolders =
-        ["Contracts", "Models", "Services", "Extensions", "Exports"];
+        ["Contracts", "Models", "Services", "Extensions"];
 
     private static readonly List<string> Sources =
     [
@@ -37,7 +37,7 @@ public sealed class SourceLayoutTests
     [Fact]
     public void Component_types_are_not_in_Core()
     {
-        string[] moved = ["MediaConverter", "Thumbnailer"];
+        string[] moved = ["MediaConverter", "Thumbnailer", "InstagramImport", "SnapchatImport", "TikTokImport"];
 
         var found = Sources.Where(path => path.StartsWith("src/MediaProcessing.Core/", StringComparison.Ordinal))
             .SelectMany(path => SourceRules.TopLevelTypes(File.ReadAllText(Path.Combine(RepoRoot.Path, path))))

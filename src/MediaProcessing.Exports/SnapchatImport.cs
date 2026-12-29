@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Input;
 
-namespace MediaProcessing.Core.Exports;
+namespace MediaProcessing.Exports;
 
 /// <summary>A Snapchat data export: a folder, or zips extracted into run-owned temp.</summary>
 public static partial class SnapchatImport

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Core.Exports;
+namespace MediaProcessing.Exports;
 
 internal static class Json
 {

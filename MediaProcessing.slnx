@@ -19,4 +19,8 @@
     <Project Path="src/MediaProcessing.Conversion/MediaProcessing.Conversion.csproj" />
     <Project Path="tests/MediaProcessing.Conversion.Tests/MediaProcessing.Conversion.Tests.csproj" />
   </Folder>
+  <Folder Name="/Exports/">
+    <Project Path="src/MediaProcessing.Exports/MediaProcessing.Exports.csproj" />
+    <Project Path="tests/MediaProcessing.Exports.Tests/MediaProcessing.Exports.Tests.csproj" />
+  </Folder>
 </Solution>

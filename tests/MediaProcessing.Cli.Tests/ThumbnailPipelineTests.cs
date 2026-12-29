@@ -3,6 +3,7 @@ using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Geo;
 using MediaProcessing.Core.Services.Pipeline;
 using MediaProcessing.Core.Services.Tools;
+using MediaProcessing.Exports;
 
 namespace MediaProcessing.Cli.Tests;
 
@@ -30,6 +31,7 @@ public sealed class ThumbnailPipelineTests : IDisposable
         var services = new PipelineServices(
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), (_, _) => Task.FromResult(true))
         {
+            Importers = ExportImporters.All(),
             CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
             CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
         };

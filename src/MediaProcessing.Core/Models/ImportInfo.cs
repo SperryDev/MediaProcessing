@@ -1,9 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
-using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Metadata;
 
-namespace MediaProcessing.Core.Exports;
+namespace MediaProcessing.Core.Models;
 
 /// <summary>What an export says about one media file. Anything the file already records wins over it.</summary>
 public sealed record ImportInfo

@@ -1,5 +1,4 @@
 using MediaProcessing.Conversion;
-using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Dedup;
 using MediaProcessing.Core.Services.Geo;
@@ -8,6 +7,7 @@ using MediaProcessing.Core.Services.Rename;
 using MediaProcessing.Core.Services.Setup;
 using MediaProcessing.Core.Services.Storage;
 using MediaProcessing.Core.Services.Tools;
+using MediaProcessing.Exports;
 
 namespace MediaProcessing.Cli;
 
@@ -28,6 +28,7 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
             error.WriteLine);
         var services = new PipelineServices(runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner))
         {
+            Importers = ExportImporters.All(),
             CreateConverter = () => new MediaConverter(runner, exiftool, new ConversionOptions()),
             CreateThumbnailer = () => new Thumbnailer(runner, exiftool),
             Downloads = downloads,

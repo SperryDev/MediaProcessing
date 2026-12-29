@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Input;
 
-namespace MediaProcessing.Core.Exports;
+namespace MediaProcessing.Exports;
 
 /// <summary>Instagram data exports. Several zips of one user are one export; each user is kept apart.</summary>
 public static partial class InstagramImport

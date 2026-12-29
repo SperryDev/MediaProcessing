@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Core.Exports;
+namespace MediaProcessing.Exports;
 
 /// <summary>
 /// Downloads what a TikTok export lists. A file gets its final name only when it arrived complete; a partial

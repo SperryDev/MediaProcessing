@@ -5,6 +5,7 @@ using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Geo;
 using MediaProcessing.Core.Services.Pipeline;
 using MediaProcessing.Core.Services.Tools;
+using MediaProcessing.Exports;
 using OnnxRuntimeException = Microsoft.ML.OnnxRuntime.OnnxRuntimeException;
 
 namespace MediaProcessing.Cli.Tests;
@@ -36,6 +37,7 @@ public sealed class AnalysisFailureTests : IDisposable
         var services = new PipelineServices(
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), (_, _) => Task.FromResult(true))
         {
+            Importers = ExportImporters.All(),
             CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
             CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
             Analyzer = analyzer,
