@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build-test:
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,4 +19,31 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: choco install exiftool ffmpeg imagemagick -y --no-progress
-      - run: dotnet test MediaProcessing.slnx -c Release
+      - run: dotnet restore MediaProcessing.slnx
+      - run: dotnet build MediaProcessing.slnx -c Release --no-restore
+      - run: dotnet test MediaProcessing.slnx -c Release --no-build
+      - run: dotnet pack src/MediaProcessing -c Release --no-build -o artifacts/package
+      - run: dotnet publish src/MediaProcessing.Cli -c Release -r win-x64 --self-contained -o artifacts/cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: artifacts/package/*.nupkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-win-x64
+          path: artifacts/cli
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget-package
+      - run: dotnet nuget push "*.nupkg" --source https://nuget.pkg.github.com/SperryDev/index.json --api-key ${{ secrets.GITHUB_TOKEN }} --skip-duplicate

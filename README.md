@@ -1,13 +1,27 @@
-# MediaProcessing (C#)
+# MediaProcessing
 
-The rewrite of the earlier PowerShell module. The module is not part of this repository; keep it as the fallback until
+Sorts, converts, renames and describes photos and videos, and imports Snapchat, Instagram and TikTok data exports.
+It is the rewrite of an earlier PowerShell module, which is not part of this repository; keep it as the fallback until
 this version has been tried on a real library.
 
-## Build and install
+## Package
 
-```powershell
-dotnet test MediaProcessing.slnx
-```
+One NuGet package, `MediaProcessing`, holds the libraries. The command-line program is separate.
+
+| Assembly | Holds |
+|---|---|
+| `MediaProcessing.Core` | Pipeline, contracts, models, metadata, duplicates, renaming, repair, output |
+| `MediaProcessing.Analysis` | Image analysis and captions with local models |
+| `MediaProcessing.Conversion` | Format conversion and thumbnails |
+| `MediaProcessing.Exports` | Snapchat, Instagram and TikTok export importers |
+
+## How it works
+
+Files are copied to a work folder and checked; duplicates are set aside; dates and names are repaired; the optional
+analysis adds descriptions; formats are converted; and each result is verified after delivery. Originals are touched
+only after that check. Core runs the pipeline through contracts, and the program supplies the other components.
+
+## Install
 
 ```powershell
 dotnet publish src/MediaProcessing.Cli -c Release -r win-x64 --self-contained -o <folder>
@@ -44,3 +58,28 @@ Models and their licences: [docs/models.md](docs/models.md). NudeNet is AGPL-3.0
 non-commercial.
 
 See also [docs/behaviour.md](docs/behaviour.md) and [docs/open-items.md](docs/open-items.md).
+
+## Build and test
+
+```powershell
+dotnet build MediaProcessing.slnx
+```
+
+```powershell
+dotnet test MediaProcessing.slnx
+```
+
+The tests need ExifTool, FFmpeg and ImageMagick.
+
+## Branches
+
+Work branches merge into `wip`, `wip` into `dev`, and `dev` into `main` by pull request. `main` is the released code.
+
+## Publishing
+
+CI builds, tests and packs every pull request. A push to `main` also publishes the package to GitHub Packages. The
+version comes from `version.json`.
+
+## Licence
+
+AGPL-3.0. See [LICENSE](LICENSE).
