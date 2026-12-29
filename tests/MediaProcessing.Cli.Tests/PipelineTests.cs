@@ -287,6 +287,47 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_broken_archive_is_reported_and_the_next_one_is_still_processed()
+    {
+        var picture = Picture("a.jpg");
+        using (var zip = System.IO.Compression.ZipFile.Open(
+            Path.Combine(Source, "b.zip"), System.IO.Compression.ZipArchiveMode.Create))
+        {
+            System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, picture, "a.jpg");
+        }
+
+        File.Delete(picture);
+        File.WriteAllText(Path.Combine(Source, "a.zip"), "not a zip");
+
+        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.NotEmpty(summary.Errors);
+        Assert.Equal(1, summary.Delivered);
+    }
+
+    [Fact]
+    public async Task An_empty_source_counts_nothing()
+    {
+        Directory.CreateDirectory(Source);
+
+        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Equal((0, 0, 0), (summary.Delivered, summary.Duplicates, summary.Corrupt));
+        Assert.Empty(summary.Errors);
+    }
+
+    [Fact]
+    public async Task A_corrupt_file_gets_no_sidecar()
+    {
+        Picture("a.jpg");
+        File.WriteAllText(Path.Combine(Source, "broken.jpg"), "junk");
+
+        await Pipeline(layout: OutputLayout.Flat).RunAsync(Options(), CancellationToken.None);
+
+        Assert.Single(Directory.GetFiles(Dest, "*.xmp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
     public void Sync_dates_covers_every_picture_under_the_folder()
     {
         var picture = Picture("a.jpg");

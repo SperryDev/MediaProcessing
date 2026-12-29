@@ -65,6 +65,20 @@ public sealed class BackfillTests
     }
 
     [Fact]
+    public void A_copied_creator_is_written_to_both_fields()
+    {
+        var items = new[]
+        {
+            new SessionItem("", "a", new MediaTags(new Dictionary<string, string> { ["Creator"] = "Ann" }), null, new()),
+            new SessionItem("", "b", new MediaTags(new Dictionary<string, string>()), null, new()),
+        };
+
+        SessionBackfill.Apply(items);
+
+        Assert.Equal(["Ann", "Ann"], [items[1].Pending.Values["XMP:Creator"], items[1].Pending.Values["IPTC:By-line"]]);
+    }
+
+    [Fact]
     public void Far_apart_neighbours_place_nothing()
     {
         var items = new[] { Item("a", 0, "50"), Item("b", 10), Item("c", 20, "51") };

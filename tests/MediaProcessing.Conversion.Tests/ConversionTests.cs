@@ -265,6 +265,96 @@ public sealed class ConversionTests : IDisposable
         Assert.Equal("mine", File.ReadAllText(used["4.nef"]));
     }
 
+    [Theory]
+    [InlineData("cr2")]
+    [InlineData("cr3")]
+    [InlineData("nef")]
+    [InlineData("arw")]
+    [InlineData("raf")]
+    [InlineData("orf")]
+    [InlineData("rw2")]
+    [InlineData("pef")]
+    [InlineData("srw")]
+    public async Task A_proprietary_raw_file_is_developed_into_a_dng_beside_it(string extension)
+    {
+        var runner = new Refusing();
+        var source = _temp.File("shot." + extension, "x");
+
+        await new MediaConverter(
+            runner, _exiftool, new ConversionOptions { ProfileFolder = Path.Combine(_temp.Path, "profiles") })
+            .ConvertAsync(source, MediaTagsOf.Empty, CancellationToken.None);
+
+        var arguments = Assert.Single(runner.Calls).Arguments;
+        Assert.Equal(Path.ChangeExtension(source, ".dng"), arguments[arguments.IndexOf("-o") + 1]);
+    }
+
+    [Fact]
+    public async Task A_native_dng_is_left_alone()
+    {
+        var runner = new Refusing();
+
+        var result = await new MediaConverter(runner, _exiftool, new ConversionOptions())
+            .ConvertAsync(_temp.File("shot.dng", "x"), MediaTagsOf.Empty, CancellationToken.None);
+
+        Assert.Equal(ConversionOutcome.Unchanged, result.Outcome);
+        Assert.Empty(runner.Calls);
+    }
+
+    [Theory]
+    [InlineData("a.png")]
+    [InlineData("a.dng")]
+    [InlineData("a.bmp")]
+    public async Task A_type_without_previews_is_not_touched(string name)
+    {
+        var runner = new Refusing();
+
+        Assert.True(await new Thumbnailer(runner, _exiftool).EmbedAsync(_temp.File(name, "x"), CancellationToken.None));
+
+        Assert.Empty(runner.Calls);
+    }
+
+    [Fact]
+    public async Task A_still_preview_is_only_ever_shrunk_and_is_in_sRGB()
+    {
+        var runner = new Refusing();
+
+        await new Thumbnailer(runner, _exiftool, maxSize: 300, quality: 70)
+            .EmbedAsync(_temp.File("a.jpg", "x"), CancellationToken.None);
+
+        var arguments = string.Join(' ', Assert.Single(runner.Calls).Arguments);
+        Assert.Contains("-thumbnail 300x300> -quality 70 -colorspace sRGB", arguments, StringComparison.Ordinal);
+    }
+
+    /// <summary>Writes the frame, then reports failure.</summary>
+    private sealed class FailsAfterWriting(string frame) : IProcessRunner
+    {
+        public int Grabs { get; private set; }
+
+        public Task<ToolResult> RunAsync(
+            string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
+        {
+            if (fileName != "ffmpeg")
+            {
+                return Task.FromResult(new ToolResult(0, "10", ""));
+            }
+
+            Grabs++;
+            File.Copy(frame, arguments[^1], overwrite: true);
+            return Task.FromResult(new ToolResult(1, "", "complaint"));
+        }
+    }
+
+    [Fact]
+    public async Task A_frame_is_used_even_when_ffmpeg_reports_failure()
+    {
+        var runner = new FailsAfterWriting(Make("frame.jpg", "-size", "64x64", "xc:green"));
+        var source = (await Convert(Converter(), Video("a.mov"))).Delivered;
+
+        Assert.True(await new Thumbnailer(runner, _exiftool).EmbedAsync(source, CancellationToken.None));
+
+        Assert.Equal(1, runner.Grabs);
+    }
+
     [Fact]
     public async Task A_video_keeps_its_artwork()
     {

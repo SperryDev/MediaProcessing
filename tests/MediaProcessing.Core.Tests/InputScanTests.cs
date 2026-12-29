@@ -24,6 +24,14 @@ public sealed class InputScanTests : IDisposable
         Assert.Equal(["notes.txt"], input.Others.Select(Path.GetFileName));
     }
 
+    [Fact]
+    public void Archives_are_found_in_subfolders()
+    {
+        _temp.File(@"a\b\deep.ZIP");
+
+        Assert.Equal(["deep.ZIP"], InputScan.Scan(_temp.Path).Archives.Select(Path.GetFileName));
+    }
+
     [Theory]
     [InlineData(2, null, "trip,work")]
     [InlineData(1, null, "")]

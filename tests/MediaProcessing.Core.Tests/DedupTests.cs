@@ -136,6 +136,31 @@ public sealed class DedupTests : IDisposable
     }
 
     [Fact]
+    public void Pictures_of_the_same_shape_but_different_tones_are_both_kept()
+    {
+        var original = Picture("a.jpg");
+        var toned = CopyOf(original, "b.jpg", "-level", "0%,45%");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, toned]);
+
+        Assert.Empty(result.Moved);
+    }
+
+    [Fact]
+    public void A_file_moved_as_a_duplicate_is_not_kept_for_the_batch()
+    {
+        var original = Picture("a.jpg");
+        var copy = CopyOf(original, "b.jpg");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, copy]);
+
+        var moved = Assert.Single(result.Moved);
+        Assert.DoesNotContain(moved.From, result.Kept);
+    }
+
+    [Fact]
     public void Exact_and_near_duplicates_move_and_can_be_restored()
     {
         var original = Picture("a.jpg");
