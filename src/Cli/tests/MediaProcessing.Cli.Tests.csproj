@@ -22,13 +22,13 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="MediaProcessing.Core.Tests" />
-    <Compile Include="..\MediaProcessing.Core.Tests\TempFolder.cs" Link="TempFolder.cs" />
-    <None Include="..\fixtures\**\*.json" Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\..\Core\tests\TempFolder.cs" Link="TempFolder.cs" />
+    <None Include="fixtures\**\*.json" Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MediaProcessing.Cli\MediaProcessing.Cli.csproj" />
-    <ProjectReference Include="..\..\src\MediaProcessing.Core\MediaProcessing.Core.csproj" />
+    <ProjectReference Include="..\src\MediaProcessing.Cli.csproj" />
+    <ProjectReference Include="..\..\Core\src\MediaProcessing.Core.csproj" />
   </ItemGroup>
 
 </Project>
