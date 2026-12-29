@@ -1,6 +1,7 @@
 # Reorganize MediaProcessing into the standard .NET layout
 State: draft
 Change: Sonnet review of the first draft, plus user answers: move Copilot files to Archive, declare package dependencies, AGPL-3.0.
+Concurrency: d66c218c3fdd
 
 ## Units
 
@@ -8,6 +9,7 @@ Change: Sonnet review of the first draft, plus user answers: move Copilot files 
 Status: pending
 Review: model=sonnet prompt=16e36b5a3ec8
 Sonnet review of the first draft; folded into this text: slnx rewrite moved here (was in a later unit, so tests could not pass); rules data-driven with negative cases; raw XML; baseline capture added.
+Depends: none
 
 Org.Product is MediaProcessing. Files: tests/MediaProcessing.Tests/ (new), src/MediaProcessing/ (empty packaging csproj), MediaProcessing.slnx, every csproj, Directory.Build.props (keeps TreatWarningsAsErrors), .gitignore.
 Baseline, before any code moves, saved outside the repo in F:\scratch\layout-baseline: publish the current Cli win-x64 and record its file list; run a generated fixture with fixed settings and save an Export-Snapshot.ps1 output; one real-model run if the models are present; record the test count (362).
@@ -19,6 +21,7 @@ Baseline, before any code moves, saved outside the repo in F:\scratch\layout-bas
 Status: pending
 Review: model=sonnet prompt=1af510bacb21
 Sonnet review folded in: Copilot files moved too (user decision); copy and verify before git rm; link test excludes plans; module fallback text updated.
+Depends: 1
 
 To D:\MediaProcessing\Archive: powershell/, .github/agents, .github/prompts, .github/copilot-*.md, .github/PROTECTED_FILES.md (user decisions). Files: tools/Invoke-Capture.ps1 (module path becomes a required parameter), README.md (module fallback is now the Archive), CLAUDE.md, docs/, .gitignore (drop powershell/ lines), D:\MediaProcessing\CLAUDE.md (lists Archive/; outside git).
 - [ ] Failing test: no tracked file under powershell/ or the moved .github paths, and no Markdown path link to them (docs/plans excluded)
@@ -29,6 +32,7 @@ To D:\MediaProcessing\Archive: powershell/, .github/agents, .github/prompts, .gi
 Status: pending
 Review: model=sonnet prompt=9434cc1f7a1a
 Added from the Sonnet review: untested ONNX error catch, AI wiring and conversion calls get tests before code moves.
+Depends: 2
 
 Tests only, plus the smallest extraction needed to test the wiring. Files: tests/MediaProcessing.Cli.Tests/ (new, takes CLI, golden and end-to-end pipeline tests, with fixtures and their None copy item), src/MediaProcessing.Cli/PipelineHandler.cs. TempFolder is shared by linked Compile Include; DiagnosticsTests is split.
 - [ ] Add tests: a model that throws OnnxRuntimeException still delivers the file and records the error; default settings compose a non-null analyzer and caption writer (extract a composition method); a pipeline run converts a video and embeds a thumbnail
@@ -38,6 +42,7 @@ Tests only, plus the smallest extraction needed to test the wiring. Files: tests
 Status: pending
 Review: model=sonnet prompt=ab22c3655d18
 Sonnet review folded in: all areas placed, namespace table written first, stronger type test, namespace change stated for approval.
+Depends: 3
 
 Core has only Contracts/ (interfaces), Models/ (Settings, RunOptions, shared records), Services/<area>/ (Dedup, Diagnostics, Enrich, Geo, Input, Metadata, Output, Pipeline, Rename, Repair, Setup, Storage, Tools) and Extensions/ when it has content. Public namespaces become MediaProcessing.Core.Contracts, .Core.Models and .Core.Services.<area> (approving the plan approves this). Metadata, Input, Tools, Storage and Diagnostics stay in Core because several components use them. Areas that move to components later (Analysis, AI Models, Conversion, Exports) keep their place until their unit.
 - [ ] Failing test (reflection or Roslyn, counting record, record struct, enum, delegate and nested public types as allowed only inside their owner; with a negative case): one top-level public type per file under src
@@ -48,6 +53,7 @@ Core has only Contracts/ (interfaces), Models/ (Settings, RunOptions, shared rec
 Status: pending
 Review: model=sonnet prompt=f4d5ddb7c7da
 Sonnet review folded in: OnnxRuntimeException wrapped in a Core exception, contracts named, Cli wired in the same unit, test split stated.
+Depends: 4
 
 New src/MediaProcessing.Analysis and tests/MediaProcessing.Analysis.Tests: detectors, image analyzer, caption writer, LLM, ONNX model store and manifest, LLamaSharp and OnnxRuntime packages, embedded models.json and places365.txt. Core/Contracts gets the analyzer and caption interfaces and ModelUnavailableException; model failures (OnnxRuntimeException) are wrapped in a Core exception so the pipeline behaves as before. Cli references and wires it in this unit. AiSettingsTests stays in Core tests.
 - [ ] Failing tests: component projects reference Core only; Core references no component and no LLamaSharp or OnnxRuntime
@@ -58,6 +64,7 @@ New src/MediaProcessing.Analysis and tests/MediaProcessing.Analysis.Tests: detec
 Status: pending
 Review: model=sonnet prompt=64af993f9453
 Sonnet review folded in: shared records stay in Core, required factories keep per-chunk lifetime, banned type names listed.
+Depends: 5
 
 New src/MediaProcessing.Conversion (MediaConverter, Thumbnailer) and tests project. ConversionOptions, ConversionResult and ConversionOutcome stay in Core/Models; Core/Contracts gets the converter and thumbnailer interfaces; PipelineServices takes required factories that keep the per-chunk lifetime. Cli wires it.
 - [ ] Failing test: Core has no type named MediaConverter or Thumbnailer
@@ -68,6 +75,7 @@ New src/MediaProcessing.Conversion (MediaConverter, Thumbnailer) and tests proje
 Status: pending
 Review: model=sonnet prompt=acd34929d5ed
 Sonnet review folded in: Json helper moves with Exports, one contract for three importer signatures, baseline comparison of output and native files.
+Depends: 6
 
 New src/MediaProcessing.Exports (Instagram, Snapchat, TikTok importers and the internal Json helper) and tests project. ImportInfo, ImportPlan and ImportItem stay in Core/Models. One contract in Core/Contracts covers the three differing signatures (input: source folder, gallery, download handler, wait, cache, known set; async), and PipelineServices requires it. Cli wires it.
 - [ ] Failing test: Core has no importer type; default composition supplies all three importers
@@ -79,6 +87,7 @@ New src/MediaProcessing.Exports (Instagram, Snapchat, TikTok importers and the i
 Status: pending
 Review: model=sonnet prompt=8ebc7fe87b1f
 Sonnet review folded in: dependencies declared (user decision), exact DLL set, fresh pack folder, consumer smoke test.
+Depends: 7
 
 src/MediaProcessing has no code. It references Core, Analysis, Conversion and Exports with PrivateAssets=all and copies their DLLs into lib/net10.0 with a custom pack target; third-party dependencies are declared in the package (user decision, differs from the spec's SuppressDependenciesWhenPacking). IncludeBuildOutput=false. Cli is the program and is not in the package.
 - [ ] Failing test: pack to a fresh temp folder; lib/net10.0 holds exactly the four DLLs; the nuspec lists every third-party dependency and no MediaProcessing project
@@ -89,6 +98,7 @@ src/MediaProcessing has no code. It references Core, Analysis, Conversion and Ex
 Status: pending
 Review: model=sonnet prompt=2d3fa2b0e8c2
 Sonnet review folded in: packages write permission, choco step kept, YAML parsed; AGPL-3.0 licence added (user decision).
+Depends: 8
 
 Files: .github/workflows/ci.yml, README.md (also the package readme), LICENSE (AGPL-3.0, standard text from the SPDX list; downloading it needs the user's yes), package licence expression, docs/.
 - [ ] Failing test parsing ci.yml per step and order: pull_request and pushes to main; fetch-depth 0; keeps the choco install of exiftool, ffmpeg, imagemagick; restore, build Release, test, pack, upload package and published win-x64 Cli; publish to GitHub Packages with packages: write, only on main pushes, with --skip-duplicate
@@ -99,6 +109,7 @@ Files: .github/workflows/ci.yml, README.md (also the package readme), LICENSE (A
 Status: pending
 Review: model=sonnet prompt=f97f50151bec
 Sonnet review folded in: history scan, merge before push, protection after first CI run, explicit approvals.
+Depends: 9
 
 Needs the user: commit author for the public repo (Richard@SperryFamily.net is on the existing commits), explicit yes for the first push, and for changing repository settings. SperryDev/MediaProcessing exists, is public and empty.
 - [ ] Scan all history, not just the tree, for personal data (powershell/ stays in history unless rewritten: offer a single fresh commit, with a git bundle backup first)
