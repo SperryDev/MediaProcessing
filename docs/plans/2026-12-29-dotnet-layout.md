@@ -117,7 +117,7 @@ Files: .github/workflows/ci.yml, README.md (also the package readme), LICENSE (A
 - [ ] Done: build, tests and pack succeed locally
 
 ### Unit 10: Publish, branches and protection
-Status: in progress
+Status: held
 Review: model=sonnet prompt=f97f50151bec
 Sonnet review folded in: history scan, merge before push, protection after first CI run, explicit approvals.
 Depends: 9
