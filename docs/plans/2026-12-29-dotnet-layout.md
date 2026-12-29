@@ -93,7 +93,7 @@ New src/MediaProcessing.Exports (Instagram, Snapchat, TikTok importers and the i
 - [ ] Done: all tests pass; differences from the baseline are none or explained
 
 ### Unit 8: Packaging project
-Status: pending
+Status: in progress
 Review: model=sonnet prompt=8ebc7fe87b1f
 Sonnet review folded in: dependencies declared (user decision), exact DLL set, fresh pack folder, consumer smoke test.
 Depends: 7
