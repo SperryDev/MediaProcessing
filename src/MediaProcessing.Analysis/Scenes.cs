@@ -19,7 +19,7 @@ public static class Scenes
         ("indoor-domestic", ["bedroom", "bathroom", "living_room", "kitchen", "dining_room", "childs_room", "dorm_room", "home_office", "closet"]),
         ("indoor-work", ["office", "conference_room", "classroom", "hospital_room", "locker_room"]),
         ("outdoor-nature", ["beach", "mountain", "forest_path", "field/cultivated", "desert/sand", "lake/natural", "waterfall", "canyon", "sky", "snowfield", "swamp", "rainforest"]),
-        ("outdoor-urban", ["street", "downtown", "shopping_mall/indoor", "parking_lot", "plaza", "alley", "bridge", "tower", "construction_site", "stadium/outdoor"]),
+        ("outdoor-urban", ["street", "downtown", "shopping_mall/indoor", "parking_lot", "plaza", "alley", "bridge", "tower", "construction_site", "stadium/football", "stadium/baseball"]),
         ("food-object", ["restaurant", "food_court", "bakery/shop", "coffee_shop", "bar", "cafeteria"]),
         ("vehicle", ["airport_terminal", "train_station/platform", "gas_station", "garage/indoor", "highway", "cockpit"]),
     }.SelectMany(g => g.Places.Select(p => (p, g.Group))).ToDictionary(p => p.p, p => p.Group);
