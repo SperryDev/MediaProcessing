@@ -1,7 +1,8 @@
 using MediaProcessing.Core.Analysis;
-using MediaProcessing.Core.Metadata;
+using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Models;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Core.Tests;
 

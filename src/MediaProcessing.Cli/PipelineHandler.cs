@@ -1,14 +1,12 @@
-using MediaProcessing.Core;
-using MediaProcessing.Core.Analysis;
+using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
-using MediaProcessing.Core.Dedup;
-using MediaProcessing.Core.Diagnostics;
-using MediaProcessing.Core.Geo;
-using MediaProcessing.Core.Pipeline;
-using MediaProcessing.Core.Rename;
-using MediaProcessing.Core.Setup;
-using MediaProcessing.Core.Storage;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Services.Dedup;
+using MediaProcessing.Core.Services.Geo;
+using MediaProcessing.Core.Services.Pipeline;
+using MediaProcessing.Core.Services.Rename;
+using MediaProcessing.Core.Services.Setup;
+using MediaProcessing.Core.Services.Storage;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Cli;
 

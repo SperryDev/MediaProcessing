@@ -1,5 +1,6 @@
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Output;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Output;
 
 namespace MediaProcessing.Core.Tests;
 

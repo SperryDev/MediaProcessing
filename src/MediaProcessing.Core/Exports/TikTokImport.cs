@@ -3,7 +3,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using MediaProcessing.Core.Diagnostics;
+using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Core.Exports;
 

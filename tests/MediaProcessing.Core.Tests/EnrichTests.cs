@@ -1,7 +1,8 @@
 using System.Text;
-using MediaProcessing.Core.Enrich;
-using MediaProcessing.Core.Geo;
-using MediaProcessing.Core.Metadata;
+using MediaProcessing.Core.Exports;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Enrich;
+using MediaProcessing.Core.Services.Metadata;
 
 namespace MediaProcessing.Core.Tests;
 

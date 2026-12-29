@@ -1,18 +1,11 @@
 using System.Globalization;
-using MediaProcessing.Core.Input;
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Input;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Core.Conversion;
-
-public enum ConversionOutcome { Converted, Unchanged, Skipped, Failed }
-
-/// <summary><see cref="Delivered"/> is the file to hand on: the new one, or the source when nothing replaced it.</summary>
-public sealed record ConversionResult(string Source, string Delivered, ConversionOutcome Outcome, string? Reason = null);
-
-public sealed record ConversionOptions(
-    string Encoder = Ffmpeg.SoftwareEncoder, int Parallel = 4, int Quality = 90, string Ffmpeg = "ffmpeg",
-    string Ffprobe = "ffprobe", string Magick = "magick", string RawTherapee = "rawtherapee-cli");
 
 /// <summary>
 /// Converts staged copies. It never deletes or changes a source: a new file appears beside it, and only once

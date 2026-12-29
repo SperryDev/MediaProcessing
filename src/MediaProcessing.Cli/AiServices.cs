@@ -1,7 +1,6 @@
-using MediaProcessing.Core;
 using MediaProcessing.Core.Analysis;
+using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Models;
-using MediaProcessing.Core.Tools;
 
 namespace MediaProcessing.Cli;
 

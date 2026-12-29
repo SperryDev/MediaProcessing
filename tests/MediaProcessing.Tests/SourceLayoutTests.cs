@@ -1,0 +1,49 @@
+namespace MediaProcessing.Tests;
+
+public sealed class SourceLayoutTests
+{
+    // The last three leave Core when their component project takes them.
+    private static readonly string[] CoreFolders =
+        ["Contracts", "Models", "Services", "Extensions", "Analysis", "Conversion", "Exports"];
+
+    private static readonly List<string> Sources =
+    [
+        .. Directory.EnumerateFiles(Path.Combine(RepoRoot.Path, "src"), "*.cs", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(RepoRoot.Path, file).Replace('\\', '/'))
+            .Where(path => !path.Split('/').Any(part => part is "bin" or "obj")),
+    ];
+
+    [Fact]
+    public void Each_source_file_declares_at_most_one_type()
+    {
+        Assert.NotEmpty(Sources);
+
+        var crowded = Sources.Where(
+            path => SourceRules.TopLevelTypes(File.ReadAllText(Path.Combine(RepoRoot.Path, path))).Count > 1);
+
+        Assert.Empty(crowded);
+    }
+
+    [Fact]
+    public void Core_source_is_only_in_the_layout_folders()
+    {
+        var strays = Sources.Select(path => path.Split('/'))
+            .Where(parts => parts[1] == "MediaProcessing.Core" && (parts.Length < 4 || !CoreFolders.Contains(parts[2])))
+            .Select(parts => string.Join('/', parts));
+
+        Assert.Empty(strays);
+    }
+
+    [Fact]
+    public void The_type_rule_counts_every_kind_of_type_but_not_nested_ones() =>
+        Assert.Equal(
+            ["A", "B", "C", "D", "E"],
+            SourceRules.TopLevelTypes("""
+                namespace N;
+                public record A;
+                internal readonly record struct B;
+                public enum C { None }
+                public delegate void D();
+                public static class E { public sealed record Nested; }
+                """));
+}

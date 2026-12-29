@@ -1,19 +1,10 @@
 using System.Diagnostics;
 using System.Text.Json;
-using MediaProcessing.Core.Metadata;
+using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Metadata;
 
 namespace MediaProcessing.Core.Analysis;
-
-public interface ILanguageModel : IDisposable
-{
-    Task<string> CompleteAsync(string prompt, CancellationToken cancellation);
-}
-
-public sealed record LlmLimits(double MinimumConfidence, TimeSpan PerFile, TimeSpan PerRun)
-{
-    public static LlmLimits Default { get; } = new(0.7, TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(30));
-}
 
 /// <summary>
 /// Writes a caption from facts already known about a file: date, place, scene and people. The model sees no

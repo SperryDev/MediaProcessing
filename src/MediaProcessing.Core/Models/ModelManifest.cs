@@ -1,8 +1,7 @@
 using System.Text.Json;
+using MediaProcessing.Core.Exports;
 
 namespace MediaProcessing.Core.Models;
-
-public sealed record ModelEntry(string Name, string File, Uri Url, string Sha256, string Licence);
 
 /// <summary>
 /// The models that may be downloaded. The list ships with the program, so the expected hashes never come from the

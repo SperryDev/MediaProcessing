@@ -1,5 +1,6 @@
 using System.Globalization;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Core.Conversion;
 

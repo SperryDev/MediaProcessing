@@ -1,7 +1,7 @@
-using MediaProcessing.Core.Geo;
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Pipeline;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Geo;
+using MediaProcessing.Core.Services.Pipeline;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Cli.Tests;
 

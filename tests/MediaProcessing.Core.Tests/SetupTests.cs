@@ -1,5 +1,6 @@
-using MediaProcessing.Core.Setup;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Setup;
 
 namespace MediaProcessing.Core.Tests;
 

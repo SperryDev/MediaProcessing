@@ -2,7 +2,8 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using MediaProcessing.Core.Input;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Input;
 
 namespace MediaProcessing.Core.Exports;
 
@@ -151,7 +152,7 @@ public static partial class InstagramImport
             Utc = seconds is { } s ? DateTimeOffset.FromUnixTimeSeconds(s) : null,
             LocalStamp = DateNames
                 .Select(n => Json.Text(exif, n))
-                .FirstOrDefault(v => Metadata.CaptureDate.Parse(v) is not null),
+                .FirstOrDefault(v => CaptureDate.Parse(v) is not null),
             Latitude = nowhere ? null : latitude,
             Longitude = nowhere ? null : longitude,
         };

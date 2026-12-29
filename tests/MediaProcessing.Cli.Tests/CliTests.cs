@@ -1,5 +1,6 @@
 using MediaProcessing.Cli;
-using MediaProcessing.Core;
+using MediaProcessing.Core.Analysis;
+using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Cli.Tests;
 

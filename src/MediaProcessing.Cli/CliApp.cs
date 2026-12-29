@@ -1,7 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
-using MediaProcessing.Core;
-using MediaProcessing.Core.Diagnostics;
+using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Cli;
 

@@ -1,3 +1,5 @@
+using MediaProcessing.Core.Exports;
+
 namespace MediaProcessing.Cli.Tests.Golden;
 
 public sealed class SnapshotTests

@@ -16,7 +16,6 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <Using Include="MediaProcessing.Core" />
     <Using Include="MediaProcessing.Core.Tests" />
     <Compile Include="..\MediaProcessing.Core.Tests\TempFolder.cs" Link="TempFolder.cs" />
     <None Include="..\fixtures\**\*.json" Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

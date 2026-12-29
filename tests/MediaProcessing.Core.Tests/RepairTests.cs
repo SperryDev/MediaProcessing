@@ -1,8 +1,8 @@
 using System.Net;
-using MediaProcessing.Core.Diagnostics;
-using MediaProcessing.Core.Geo;
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Repair;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Geo;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Repair;
 
 namespace MediaProcessing.Core.Tests;
 

@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using MediaProcessing.Core.Diagnostics;
-using MediaProcessing.Core.Input;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Input;
 
 namespace MediaProcessing.Core.Exports;
 

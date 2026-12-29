@@ -3,8 +3,6 @@ using System.Security.Cryptography;
 
 namespace MediaProcessing.Core.Models;
 
-public sealed class ModelUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
-
 /// <summary>
 /// Finds a model: a path the user set, else a verified copy in the model folder, else a download. A file gets its
 /// final name only after its hash matches; an interrupted download continues where it stopped.

@@ -1,4 +1,5 @@
-using MediaProcessing.Core.Diagnostics;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace MediaProcessing.Core.Tests;

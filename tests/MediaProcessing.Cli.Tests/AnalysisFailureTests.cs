@@ -1,10 +1,9 @@
 using System.Reflection;
 using MediaProcessing.Core.Analysis;
-using MediaProcessing.Core.Geo;
-using MediaProcessing.Core.Metadata;
 using MediaProcessing.Core.Models;
-using MediaProcessing.Core.Pipeline;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Services.Geo;
+using MediaProcessing.Core.Services.Pipeline;
+using MediaProcessing.Core.Services.Tools;
 using OnnxRuntimeException = Microsoft.ML.OnnxRuntime.OnnxRuntimeException;
 
 namespace MediaProcessing.Cli.Tests;

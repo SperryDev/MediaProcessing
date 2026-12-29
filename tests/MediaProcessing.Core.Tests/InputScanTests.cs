@@ -1,4 +1,4 @@
-using MediaProcessing.Core.Input;
+using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Core.Tests;
 

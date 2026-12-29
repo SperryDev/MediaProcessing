@@ -1,5 +1,6 @@
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Rename;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Rename;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -71,7 +72,7 @@ public sealed class RenameTests : IDisposable
         Assert.Equal(["IMG_2021-06-15_001 (1).JPG"], Targets([added]));
     }
 
-    private (RenameJournal Journal, IReadOnlyList<Storage.PlannedMove> Plan) Planned()
+    private (RenameJournal Journal, IReadOnlyList<PlannedMove> Plan) Planned()
     {
         var item = Item("a.jpg", Taken);
         _temp.File("a.xmp", "side");

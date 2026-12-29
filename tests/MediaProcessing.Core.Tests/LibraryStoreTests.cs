@@ -1,5 +1,7 @@
 using System.Diagnostics;
-using MediaProcessing.Core.Storage;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Storage;
 
 namespace MediaProcessing.Core.Tests;
 
