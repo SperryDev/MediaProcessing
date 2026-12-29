@@ -44,7 +44,7 @@ Tests only, plus the smallest extraction needed to test the wiring. Files: tests
 - [ ] Done: all tests pass; total count is 362 plus the new ones
 
 ### Unit 4: Core layout and one public type per file
-Status: pending
+Status: in progress
 Review: model=sonnet prompt=ab22c3655d18
 Sonnet review folded in: all areas placed, namespace table written first, stronger type test, namespace change stated for approval.
 Depends: 3
