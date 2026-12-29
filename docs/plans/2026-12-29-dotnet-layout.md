@@ -68,7 +68,7 @@ New src/MediaProcessing.Analysis and tests/MediaProcessing.Analysis.Tests: detec
 - [ ] Done: all tests pass, including the composition and failing-model tests
 
 ### Unit 6: Extract the Conversion component
-Status: pending
+Status: in progress
 Review: model=sonnet prompt=64af993f9453
 Sonnet review folded in: shared records stay in Core, required factories keep per-chunk lifetime, banned type names listed.
 Depends: 5
