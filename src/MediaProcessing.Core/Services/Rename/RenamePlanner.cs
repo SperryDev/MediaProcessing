@@ -29,13 +29,14 @@ public static partial class RenamePlanner
             var (item, date, prefix, digits, group) = candidate;
             var folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(item.Path))!;
             var day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var key = $"{folder}|{group}|{day}";
+            var number = numbers.GetValueOrDefault(key);
             if (AlreadyNamed(item, prefix, day, digits))
             {
+                numbers[key] = number + 1;
                 continue;
             }
 
-            var key = $"{folder}|{group}|{day}";
-            var number = numbers.GetValueOrDefault(key);
             string stem;
             do
             {
@@ -80,7 +81,8 @@ public static partial class RenamePlanner
         var source = MediaSource.Detect(item.Tags, name);
         var prefix = FilePrefix.For(
             isVideo, extension, source, item.Tags.Find("Make") ?? "", item.Tags.Find("Software"),
-            mode == "standard" ? null : mode, item.IsArt, item.IsArt ? source : null);
+            mode == "standard" ? null : mode, item.IsArt,
+            source is "Snapchat" or "TikTok" or "Instagram" ? source : null);
         if (item.InstagramBatch is { Length: > 0 } batch && !item.IsArt)
         {
             var clean = NotNameCharacters().Replace(batch.Trim().ToUpperInvariant(), "_").Trim('_');

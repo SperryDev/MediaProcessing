@@ -69,8 +69,15 @@ public sealed class RenameTests : IDisposable
 
         var added = Item("new.jpg", Taken);
 
-        Assert.Equal(["IMG_2021-06-15_001 (1).JPG"], Targets([added]));
+        Assert.Equal(["IMG_2021-06-15_002.JPG"], Targets([first, added]));
     }
+
+    [Theory]
+    [InlineData("Instagram", "INSTAGRAM-Art__2021-06-15_001.JPG")]
+    [InlineData("Photoshop", "ART__2021-06-15_001.JPG")]
+    public void Only_social_sources_name_the_art_prefix(string software, string expected) =>
+        Assert.Equal([expected],
+            Targets([Item("a.jpg", Taken, ("Software", software)) with { IsArt = true }]));
 
     private (RenameJournal Journal, IReadOnlyList<PlannedMove> Plan) Planned()
     {
