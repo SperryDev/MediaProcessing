@@ -1,6 +1,8 @@
 # Reorganize MediaProcessing into the standard .NET layout
-State: approved
+State: implementing
 Change: Sonnet review of the first draft, plus user answers: move Copilot files to Archive, declare package dependencies, AGPL-3.0.
+Branch: feature/dotnet-layout
+Worktree: D:\MediaProcessing\MediaProcessing-wt\dotnet-layout
 Concurrency: d66c218c3fdd
 
 ## Units
