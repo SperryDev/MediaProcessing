@@ -1,5 +1,5 @@
-using MediaProcessing.Cli;
-using MediaProcessing.Core.Diagnostics;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace MediaProcessing.Core.Tests;
@@ -103,29 +103,5 @@ public sealed class DiagnosticsTests : IDisposable
         Assert.Equal(10, lines.Length);
         Assert.Equal("repair: 200/200", lines[^1]);
         Assert.DoesNotContain('\r', lines[0]);
-    }
-
-    [Theory]
-    [InlineData(typeof(FatalRunException), ExitCodes.Failed)]
-    [InlineData(typeof(OperationCanceledException), ExitCodes.Cancelled)]
-    public void The_command_line_turns_an_aborted_run_into_an_exit_code(Type exception, int expected)
-    {
-        using var error = new StringWriter();
-        var handler = new ThrowingHandler((Exception)Activator.CreateInstance(exception)!);
-
-        var code = CliApp.Invoke(["in"], handler, TextWriter.Null, error);
-
-        Assert.Equal(expected, code);
-        Assert.NotEqual("", error.ToString());
-    }
-
-    private sealed class ThrowingHandler(Exception exception) : ICliHandler
-    {
-        public int Run(RunOptions options) => throw exception;
-        public int UndoRename(string destination) => throw exception;
-        public int RestoreDuplicates(string destination) => throw exception;
-        public int Rescan(string destination) => throw exception;
-        public int Doctor() => throw exception;
-        public int Install() => throw exception;
     }
 }

@@ -1,3 +1,5 @@
+using MediaProcessing.Core.Models;
+
 namespace MediaProcessing.Core.Tests;
 
 public sealed class AiSettingsTests

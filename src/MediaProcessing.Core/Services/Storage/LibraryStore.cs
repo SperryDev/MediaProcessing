@@ -1,0 +1,274 @@
+using System.Runtime.InteropServices;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Models;
+using Microsoft.Data.Sqlite;
+
+namespace MediaProcessing.Core.Services.Storage;
+
+/// <summary>
+/// The state kept beside one destination: run progress, the move journal and the fingerprints of library files.
+/// Holding an instance holds the destination lock.
+/// </summary>
+public sealed class LibraryStore : IDisposable
+{
+    public const string FolderName = ".mediaprocessing";
+
+    private const string Schema = """
+        PRAGMA journal_mode = WAL;
+        CREATE TABLE IF NOT EXISTS files (source TEXT PRIMARY KEY, size INTEGER NOT NULL, modified INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS steps (source TEXT NOT NULL, step TEXT NOT NULL, PRIMARY KEY (source, step));
+        CREATE TABLE IF NOT EXISTS moves (source TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (source, target));
+        CREATE TABLE IF NOT EXISTS library (path TEXT PRIMARY KEY, contentHash TEXT NOT NULL, perceptualHash INTEGER, histogram BLOB);
+        CREATE INDEX IF NOT EXISTS libraryByContent ON library (contentHash);
+        """;
+
+    private readonly string _destination;
+    private readonly FileStream _lock;
+    private readonly SqliteConnection _connection;
+
+    private LibraryStore(string destination, FileStream lockFile, SqliteConnection connection)
+    {
+        _destination = destination;
+        _lock = lockFile;
+        _connection = connection;
+    }
+
+    public static LibraryStore Open(string destination)
+    {
+        var root = Path.GetFullPath(destination);
+        var folder = Directory.CreateDirectory(Path.Combine(root, FolderName)).FullName;
+        FileStream lockFile;
+        try
+        {
+            lockFile = new FileStream(Path.Combine(folder, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException ex)
+        {
+            throw new DestinationLockedException(root, ex);
+        }
+
+        // Pooling is off so that disposing releases the database file.
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(folder, "library.db"),
+            Pooling = false,
+        }.ToString());
+        var store = new LibraryStore(root, lockFile, connection);
+        try
+        {
+            connection.Open();
+            store.Execute(Schema);
+            return store;
+        }
+        catch
+        {
+            store.Dispose();
+            throw;
+        }
+    }
+
+    public void Dispose()
+    {
+        _connection.Dispose();
+        _lock.Dispose();
+    }
+
+    public void InTransaction(Action work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        Execute("BEGIN");
+        try
+        {
+            work();
+            Execute("COMMIT");
+        }
+        catch
+        {
+            Execute("ROLLBACK");
+            throw;
+        }
+    }
+
+    /// <summary>Registers a source file. A changed size or time forgets its finished steps.</summary>
+    public void Track(string source, long size, DateTime modifiedUtc)
+    {
+        Execute(
+            "DELETE FROM steps WHERE source = $s AND EXISTS "
+            + "(SELECT 1 FROM files WHERE source = $s AND (size <> $size OR modified <> $modified))",
+            ("$s", source), ("$size", size), ("$modified", modifiedUtc.Ticks));
+        Execute(
+            "INSERT OR REPLACE INTO files VALUES ($s, $size, $modified)",
+            ("$s", source), ("$size", size), ("$modified", modifiedUtc.Ticks));
+    }
+
+    public void CompleteStep(string source, string step) =>
+        Execute("INSERT OR IGNORE INTO steps VALUES ($s, $step)", ("$s", source), ("$step", step));
+
+    public bool IsStepDone(string source, string step) =>
+        Scalar("SELECT 1 FROM steps WHERE source = $s AND step = $step", ("$s", source), ("$step", step)) is not null;
+
+    /// <summary>Moves a file, journaled so that <see cref="RecoverMoves"/> can finish it after a crash.</summary>
+    public void Move(string from, string to)
+    {
+        if (File.Exists(to))
+        {
+            throw new IOException($"'{to}' already exists.");
+        }
+
+        PlanMove(from, to);
+        Complete(from, to);
+    }
+
+    public void PlanMove(string from, string to) =>
+        Execute("INSERT OR IGNORE INTO moves VALUES ($from, $to)", ("$from", from), ("$to", to));
+
+    /// <summary>Finishes interrupted moves. Returns those left alone because both files exist and differ.</summary>
+    public IReadOnlyList<PlannedMove> RecoverMoves()
+    {
+        var planned = new List<PlannedMove>();
+        using (var command = Command("SELECT source, target FROM moves"))
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                planned.Add(new PlannedMove(reader.GetString(0), reader.GetString(1)));
+            }
+        }
+
+        var conflicts = new List<PlannedMove>();
+        var hasher = new FileHashFingerprinter();
+        foreach (var move in planned)
+        {
+            if (!File.Exists(move.From))
+            {
+                Forget(move.From, move.To);
+            }
+            else if (!File.Exists(move.To))
+            {
+                Complete(move.From, move.To);
+            }
+            else if (hasher.Fingerprint(move.From).ContentHash == hasher.Fingerprint(move.To).ContentHash)
+            {
+                File.Delete(move.From);
+                Forget(move.From, move.To);
+            }
+            else
+            {
+                conflicts.Add(move);
+            }
+        }
+
+        return conflicts;
+    }
+
+    /// <summary>Records every file already in the destination. Files are only read.</summary>
+    public int Rescan(IFileFingerprinter fingerprinter)
+    {
+        ArgumentNullException.ThrowIfNull(fingerprinter);
+        var count = 0;
+        InTransaction(() =>
+        {
+            Execute("DELETE FROM library");
+            foreach (var file in Directory.EnumerateFiles(_destination, "*", SearchOption.AllDirectories))
+            {
+                var relative = Path.GetRelativePath(_destination, file).Replace('\\', '/');
+                if (relative.StartsWith(FolderName + "/", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                Add(relative, fingerprinter.Fingerprint(file));
+                count++;
+            }
+        });
+        return count;
+    }
+
+    public void Add(string relativePath, Fingerprint fingerprint)
+    {
+        ArgumentNullException.ThrowIfNull(fingerprint);
+        Execute(
+            "INSERT OR REPLACE INTO library VALUES ($path, $hash, $perceptual, $histogram)",
+            ("$path", relativePath),
+            ("$hash", fingerprint.ContentHash),
+            ("$perceptual", fingerprint.PerceptualHash is { } p ? unchecked((long)p) : DBNull.Value),
+            ("$histogram", fingerprint.Histogram is { } h ? MemoryMarshal.AsBytes(h.AsSpan()).ToArray() : DBNull.Value));
+    }
+
+    public void Remove(string relativePath) =>
+        Execute("DELETE FROM library WHERE path = $path", ("$path", relativePath));
+
+    public IReadOnlyList<(string Path, Fingerprint Fingerprint)> Entries()
+    {
+        var paths = new List<string>();
+        using (var command = Command("SELECT path FROM library ORDER BY path"))
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                paths.Add(reader.GetString(0));
+            }
+        }
+
+        return [.. paths.Select(p => (p, GetFingerprint(p)!))];
+    }
+
+    /// <summary>Names are compared without case, as the file system does.</summary>
+    public bool IsNameReserved(string relativePath) =>
+        Scalar("SELECT 1 FROM library WHERE path = $path COLLATE NOCASE", ("$path", relativePath)) is not null;
+
+    public string? FindByContentHash(string contentHash) =>
+        Scalar("SELECT path FROM library WHERE contentHash = $hash ORDER BY path LIMIT 1", ("$hash", contentHash)) as string;
+
+    public Fingerprint? GetFingerprint(string relativePath)
+    {
+        using var command = Command(
+            "SELECT contentHash, perceptualHash, histogram FROM library WHERE path = $path", ("$path", relativePath));
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return null;
+        }
+
+        return new Fingerprint(
+            reader.GetString(0),
+            reader.IsDBNull(1) ? null : unchecked((ulong)reader.GetInt64(1)),
+            reader.IsDBNull(2) ? null : MemoryMarshal.Cast<byte, float>((byte[])reader.GetValue(2)).ToArray());
+    }
+
+    private void Complete(string from, string to)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(to))!);
+        File.Move(from, to, overwrite: false);
+        Forget(from, to);
+    }
+
+    private void Forget(string from, string to) =>
+        Execute("DELETE FROM moves WHERE source = $from AND target = $to", ("$from", from), ("$to", to));
+
+    private SqliteCommand Command(string sql, params (string Name, object Value)[] parameters)
+    {
+        var command = _connection.CreateCommand();
+#pragma warning disable CA2100 // Every statement is a constant in this class; values are parameters.
+        command.CommandText = sql;
+#pragma warning restore CA2100
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        return command;
+    }
+
+    private void Execute(string sql, params (string Name, object Value)[] parameters)
+    {
+        using var command = Command(sql, parameters);
+        command.ExecuteNonQuery();
+    }
+
+    private object? Scalar(string sql, params (string Name, object Value)[] parameters)
+    {
+        using var command = Command(sql, parameters);
+        return command.ExecuteScalar();
+    }
+}

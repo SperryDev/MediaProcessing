@@ -1,5 +1,6 @@
-using MediaProcessing.Core.Setup;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Setup;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -38,6 +39,21 @@ public sealed class SetupTests
         Assert.Equal(
             [("exiftool", ToolState.TooOld), ("ffmpeg", ToolState.Ready), ("ffprobe", ToolState.Missing), ("magick", ToolState.Ready)],
             report.Select(r => (r.Name, r.State)));
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("exiftool", true)]
+    [InlineData("magick", false)]
+    [InlineData("magick,ffmpeg", true)]
+    public void A_run_needs_exiftool_and_one_converter(string missing, bool blocked)
+    {
+        List<string> names = ["exiftool", "ffmpeg", "ffprobe", "magick"];
+        var checks = names
+            .Select(n => new ToolCheck(n, missing.Split(',').Contains(n) ? ToolState.Missing : ToolState.Ready, "", "1.0"))
+            .ToList();
+
+        Assert.Equal(blocked, Toolchain.Blocker(checks) is not null);
     }
 
     [Fact]

@@ -1,9 +1,26 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/MediaProcessing.Cli/MediaProcessing.Cli.csproj" />
-    <Project Path="src/MediaProcessing.Core/MediaProcessing.Core.csproj" />
+  <Folder Name="/MediaProcessing/">
+    <Project Path="src/MediaProcessing/MediaProcessing.csproj" />
+    <Project Path="tests/MediaProcessing.Tests/MediaProcessing.Tests.csproj" />
   </Folder>
-  <Folder Name="/tests/">
+  <Folder Name="/Core/">
+    <Project Path="src/MediaProcessing.Core/MediaProcessing.Core.csproj" />
     <Project Path="tests/MediaProcessing.Core.Tests/MediaProcessing.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Analysis/">
+    <Project Path="src/MediaProcessing.Analysis/MediaProcessing.Analysis.csproj" />
+    <Project Path="tests/MediaProcessing.Analysis.Tests/MediaProcessing.Analysis.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Cli/">
+    <Project Path="src/MediaProcessing.Cli/MediaProcessing.Cli.csproj" />
+    <Project Path="tests/MediaProcessing.Cli.Tests/MediaProcessing.Cli.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Conversion/">
+    <Project Path="src/MediaProcessing.Conversion/MediaProcessing.Conversion.csproj" />
+    <Project Path="tests/MediaProcessing.Conversion.Tests/MediaProcessing.Conversion.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Exports/">
+    <Project Path="src/MediaProcessing.Exports/MediaProcessing.Exports.csproj" />
+    <Project Path="tests/MediaProcessing.Exports.Tests/MediaProcessing.Exports.Tests.csproj" />
   </Folder>
 </Solution>

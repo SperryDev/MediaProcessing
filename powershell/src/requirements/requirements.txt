@@ -1,7 +1,0 @@
-# Python prerequisite packages for MediaProcessing content moderation and ONNX inference.
-# Install with: python -m pip install -r requirements.txt
-numpy
-Pillow
-nudenet
-onnxruntime
-# Optional GPU package: replace onnxruntime with onnxruntime-gpu on supported systems.

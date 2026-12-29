@@ -8,7 +8,14 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   RawTherapee and cjxl are not installed on the development machine.
 - `rescan` is not wired to the CLI (unit 13).
 - Peak memory of the 100,000-record store test is not recorded (unit 3).
-- CI has never run: the repository has no remote.
+- The Quick Sync arguments carry over the module's `-preset p1`, which is an NVENC preset name, so the Quick Sync
+  test encode probably fails and libx264 is used. No Intel hardware was available to check.
+- `pipeline:tz-uncertain` marks an offset that came only from the home time zone. The module wrote it on a low
+  timezone confidence that none of its own code ever set, so this trigger is a new choice.
+- CI has never run and the package has never been published: nothing is pushed to GitHub yet. Branch protection
+  for `main` and `dev` is set after the first CI run.
+- After the split into component projects, output matched the earlier layout with AI off. No run with real models
+  was made: the model files were no longer on the development machine.
 - Tests for most units were written together with the code, without a recorded failing run.
 - Golden comparison of enrichment (unit 9) also runs in unit 13. Lens fields EXIF:FocalLength and
   EXIF:FocalLengthIn35mmFormat are not approved fields and are not written.

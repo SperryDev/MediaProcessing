@@ -1,7 +1,9 @@
-using MediaProcessing.Core.Dedup;
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Storage;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Dedup;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Storage;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -104,6 +106,61 @@ public sealed class DedupTests : IDisposable
     }
 
     [Fact]
+    public void An_edit_is_kept_beside_its_original_and_both_are_named()
+    {
+        var original = Picture("a.jpg");
+        var edit = CopyOf(original, "b.jpg", "-modulate", "103");
+        Tag(edit, "-Software=Adobe Photoshop");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, edit]);
+
+        Assert.Empty(result.Moved);
+        Assert.Equal(new RelatedFile(edit, original, "edit"), Assert.Single(result.Related));
+    }
+
+    [Theory]
+    [InlineData("rotation", new[] { "-rotate", "90" })]
+    [InlineData("crop", new[] { "-gravity", "center", "-crop", "100%x92%+0+0", "+repage" })]
+    public void A_turned_or_cropped_copy_is_kept_and_recognised(string role, string[] change)
+    {
+        var original = Image("a.jpg", 512, "plasma:fractal");
+        Tag(original, "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00");
+        var copy = CopyOf(original, "b.jpg", change);
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, copy]);
+
+        Assert.Empty(result.Moved);
+        Assert.Equal(role, Assert.Single(result.Related).Role);
+    }
+
+    [Fact]
+    public void Pictures_of_the_same_shape_but_different_tones_are_both_kept()
+    {
+        var original = Picture("a.jpg");
+        var toned = CopyOf(original, "b.jpg", "-level", "0%,45%");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, toned]);
+
+        Assert.Empty(result.Moved);
+    }
+
+    [Fact]
+    public void A_file_moved_as_a_duplicate_is_not_kept_for_the_batch()
+    {
+        var original = Picture("a.jpg");
+        var copy = CopyOf(original, "b.jpg");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, copy]);
+
+        var moved = Assert.Single(result.Moved);
+        Assert.DoesNotContain(moved.From, result.Kept);
+    }
+
+    [Fact]
     public void Exact_and_near_duplicates_move_and_can_be_restored()
     {
         var original = Picture("a.jpg");
@@ -145,6 +202,37 @@ public sealed class DedupTests : IDisposable
         using var store = LibraryStore.Open(Dest);
 
         Assert.Empty(Dedup(store, [first, second]).Moved);
+    }
+
+    [Fact]
+    public void Look_alikes_from_different_cameras_are_not_moved()
+    {
+        var first = Picture("a.jpg");
+        var second = CopyOf(first, "b.jpg", "-resize", "200x200");
+        foreach (var (path, model) in new[] { (first, "One"), (second, "Two") })
+        {
+            Tag(path, "-Make=Maker");
+            Tag(path, "-Model=" + model);
+        }
+
+        using var store = LibraryStore.Open(Dest);
+
+        Assert.Empty(Dedup(store, [first, second]).Moved);
+    }
+
+    [Fact]
+    public void A_duplicate_that_cannot_be_moved_is_kept_and_reported()
+    {
+        var original = Picture("a.jpg");
+        var copy = Path.Combine(Source, "b.jpg");
+        File.Copy(original, copy);
+        using var store = LibraryStore.Open(Dest);
+        using var held = new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var result = Dedup(store, [original, copy]);
+
+        Assert.Equal([original, copy], result.Kept.Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(copy, Assert.Single(result.Failed).Path);
     }
 
     private string Delivered(LibraryStore store, string from, string relative)
@@ -226,6 +314,36 @@ public sealed class DedupTests : IDisposable
         Assert.Equal(4, moved.Count);
         Assert.True(File.Exists(good));
         Assert.True(File.Exists(Path.Combine(Source, "Corrupt", "IMG.jpg")));
+    }
+
+    private sealed class Used : IProcessRunner
+    {
+        public string Tool { get; private set; } = "";
+
+        public Task<ToolResult> RunAsync(
+            string tool, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
+        {
+            Tool = tool;
+            return Task.FromResult(new ToolResult(0, "", ""));
+        }
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 }, "a.webm", "ffmpeg")]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }, "a.mov", "magick")]
+    [InlineData(new byte[] { 0x49, 0x49, 0x2A, 0x00 }, "a.mp4", "magick")]
+    [InlineData(new byte[] { 0x4D, 0x4D, 0x00, 0x2A }, "a.avi", "magick")]
+    [InlineData(new byte[] { 0x00, 0x00, 0x00, 0x18 }, "a.mp4", "ffmpeg")]
+    public async Task The_first_bytes_decide_how_a_file_is_checked(byte[] head, string name, string tool)
+    {
+        Directory.CreateDirectory(Source);
+        var path = Path.Combine(Source, name);
+        File.WriteAllBytes(path, head);
+        var runner = new Used();
+
+        await new IntegrityChecker(runner).IsIntactAsync(path, CancellationToken.None);
+
+        Assert.Equal(tool, runner.Tool);
     }
 
     // libpng warns about a timestamp out of range; the picture itself is complete.

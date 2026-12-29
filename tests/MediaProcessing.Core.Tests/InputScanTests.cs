@@ -1,4 +1,4 @@
-using MediaProcessing.Core.Input;
+using MediaProcessing.Core.Models;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -24,10 +24,19 @@ public sealed class InputScanTests : IDisposable
         Assert.Equal(["notes.txt"], input.Others.Select(Path.GetFileName));
     }
 
+    [Fact]
+    public void Archives_are_found_in_subfolders()
+    {
+        _temp.File(@"a\b\deep.ZIP");
+
+        Assert.Equal(["deep.ZIP"], InputScan.Scan(_temp.Path).Archives.Select(Path.GetFileName));
+    }
+
     [Theory]
     [InlineData(2, null, "trip,work")]
     [InlineData(1, null, "")]
     [InlineData(2, "named", "named,named")]
+    [InlineData(1, "named", "named")]
     public void Several_archives_each_become_a_gallery(int count, string? galleryName, string expected)
     {
         string[] archives = count == 1 ? ["trip.zip"] : ["trip.zip", "work.zip"];

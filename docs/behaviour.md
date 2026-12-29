@@ -1,5 +1,7 @@
 # Behaviour of the PowerShell module
 
+Source paths in this file and in `behaviour/` refer to the module, which is kept outside this repository.
+
 The rules the C# version is checked against. Each rule in the files below is tagged `keep`, `change` or `bug`.
 
 - [Core steps](behaviour/core-steps.md)
@@ -29,7 +31,7 @@ comparison first shows it.
 
 ```powershell
 pwsh -File tools/New-Fixtures.ps1 -OutputRoot F:\scratch\golden\fx
-pwsh -File tools/Invoke-Capture.ps1 -FixturePath F:\scratch\golden\fx\gallery -WorkPath F:\scratch\golden\run
+pwsh -File tools/Invoke-Capture.ps1 -FixturePath F:\scratch\golden\fx\gallery -WorkPath F:\scratch\golden\run -ModulePath <module>\src
 pwsh -File tools/Export-Snapshot.ps1 -Path F:\scratch\golden\run\dest -SnapshotPath dest.json
 ```
 

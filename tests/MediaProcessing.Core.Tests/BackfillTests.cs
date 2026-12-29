@@ -1,5 +1,6 @@
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Output;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Output;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -47,6 +48,34 @@ public sealed class BackfillTests
         SessionBackfill.Apply(items);
 
         Assert.Empty(items[1].Pending.Values);
+    }
+
+    [Fact]
+    public void A_file_that_names_its_author_in_IPTC_keeps_it()
+    {
+        var items = new[]
+        {
+            new SessionItem("", "a", new MediaTags(new Dictionary<string, string> { ["Creator"] = "Ann" }), null, new()),
+            new SessionItem("", "b", new MediaTags(new Dictionary<string, string> { ["By-line"] = "Bo" }), null, new()),
+        };
+
+        SessionBackfill.Apply(items);
+
+        Assert.Empty(items[1].Pending.Values);
+    }
+
+    [Fact]
+    public void A_copied_creator_is_written_to_both_fields()
+    {
+        var items = new[]
+        {
+            new SessionItem("", "a", new MediaTags(new Dictionary<string, string> { ["Creator"] = "Ann" }), null, new()),
+            new SessionItem("", "b", new MediaTags(new Dictionary<string, string>()), null, new()),
+        };
+
+        SessionBackfill.Apply(items);
+
+        Assert.Equal(["Ann", "Ann"], [items[1].Pending.Values["XMP:Creator"], items[1].Pending.Values["IPTC:By-line"]]);
     }
 
     [Fact]

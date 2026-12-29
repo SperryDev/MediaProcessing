@@ -1,5 +1,7 @@
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -16,6 +18,26 @@ public sealed class MetadataTests : IDisposable
 
     private static MediaTags Tags(params (string Name, string Value)[] tags) =>
         new(tags.ToDictionary(t => t.Name, t => t.Value));
+
+    [Theory]
+    [InlineData("a.mp4", "TrackCreateDate", "2019:05:06 07:08:09")]
+    [InlineData("a.jpg", "CreateDate", "2021:06:15 12:00:00")]
+    public void Track_date_comes_before_original_for_video_and_a_name_date_before_create_date(
+        string name, string other, string expected)
+    {
+        var date = name.EndsWith(".mp4", StringComparison.Ordinal)
+            ? DatePlan.For(Tags(("X:" + other, "2019:05:06 07:08:09"), ("X:DateTimeOriginal", "2020:01:02 03:04:05")), name)
+            : DatePlan.For(Tags(("X:" + other, "2019:05:06 07:08:09")), "20210615.jpg");
+
+        Assert.Equal(CaptureDate.Parse(expected)!.Local, date.Date.Local);
+    }
+
+    [Theory]
+    [InlineData("ImageDescription", "OLYMPUS DIGITAL CAMERA", "Olympus")]
+    [InlineData("Make", "Apple", "TikTok")]
+    public void Camera_description_comes_before_an_editor_export(string tag, string value, string expected) =>
+        Assert.Equal(expected, MediaSource.Detect(
+            Tags(("X:Software", "{\"transType\":0,\"source\":\"1\"}"), ("X:" + tag, value)), "a.jpg"));
 
     [Fact]
     public void Subsecond_date_with_offset_wins_for_stills()
@@ -155,6 +177,10 @@ public sealed class MetadataTests : IDisposable
         Assert.DoesNotContain(arguments, a => a.Contains("OffsetTime", StringComparison.Ordinal));
         Assert.Contains("-CreateDate=2021:06:15 10:20:30", arguments);
     }
+
+    [Fact]
+    public void The_IPTC_digest_is_renewed_on_every_write_even_with_nothing_to_change() =>
+        Assert.Contains("-IPTCDigest=new", MetadataWriter.Arguments(new PendingMetadata(), isVideo: false));
 
     [Fact]
     public void Iptc_date_without_time_is_refused()

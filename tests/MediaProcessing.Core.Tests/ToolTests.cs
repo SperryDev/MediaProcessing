@@ -1,6 +1,7 @@
 using System.Diagnostics;
-using MediaProcessing.Core.Diagnostics;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Contracts;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Tools;
 
 namespace MediaProcessing.Core.Tests;
 

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Packaging only: the one NuGet package. No code belongs here. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageId>MediaProcessing</PackageId>
+    <Description>Sorts, converts, renames and describes photos and videos, and imports data exports.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The native files the backend packages add belong to those packages, not to this one. -->
+    <IncludeContentInPack>false</IncludeContentInPack>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);AddComponents</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MediaProcessing.Core\MediaProcessing.Core.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\MediaProcessing.Analysis\MediaProcessing.Analysis.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\MediaProcessing.Conversion\MediaProcessing.Conversion.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\MediaProcessing.Exports\MediaProcessing.Exports.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- The components are inside the package, so their packages are declared here. A test keeps the list complete. -->
+  <ItemGroup>
+    <PackageReference Include="GeoTimeZone" />
+    <PackageReference Include="LLamaSharp" />
+    <PackageReference Include="LLamaSharp.Backend.Cpu" />
+    <PackageReference Include="LLamaSharp.Backend.Vulkan.Windows" />
+    <PackageReference Include="MetadataExtractor" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" />
+  </ItemGroup>
+
+  <Target Name="AddComponents" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <Component Include="@(ReferenceCopyLocalPaths-&gt;WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+      <TfmSpecificPackageFile Include="@(Component-&gt;WithMetadataValue('Extension', '.dll'))" PackagePath="lib/$(TargetFramework)" />
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)..\..\README.md" PackagePath="\" />
+    </ItemGroup>
+  </Target>
+
+</Project>

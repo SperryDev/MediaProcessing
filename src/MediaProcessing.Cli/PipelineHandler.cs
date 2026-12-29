@@ -1,49 +1,69 @@
-using MediaProcessing.Core;
-using MediaProcessing.Core.Analysis;
+using MediaProcessing.Conversion;
 using MediaProcessing.Core.Models;
-using MediaProcessing.Core.Dedup;
-using MediaProcessing.Core.Diagnostics;
-using MediaProcessing.Core.Geo;
-using MediaProcessing.Core.Pipeline;
-using MediaProcessing.Core.Rename;
-using MediaProcessing.Core.Setup;
-using MediaProcessing.Core.Storage;
-using MediaProcessing.Core.Tools;
+using MediaProcessing.Core.Services.Dedup;
+using MediaProcessing.Core.Services.Geo;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Repair;
+using MediaProcessing.Core.Services.Pipeline;
+using MediaProcessing.Core.Services.Rename;
+using MediaProcessing.Core.Services.Setup;
+using MediaProcessing.Core.Services.Storage;
+using MediaProcessing.Core.Services.Tools;
+using MediaProcessing.Exports;
 
 namespace MediaProcessing.Cli;
 
 /// <summary>Carries out the commands.</summary>
-internal sealed class PipelineHandler(TextWriter output, TextWriter error, CancellationToken cancellation) : ICliHandler
+internal sealed class PipelineHandler(
+    TextWriter output, TextWriter error, CancellationToken cancellation, TextReader? input = null) : ICliHandler
 {
+    internal static bool Confirm(
+        TextReader input, TextWriter output, IReadOnlyList<string> zips, OriginalsPolicy policy)
+    {
+        foreach (var zip in zips)
+        {
+            output.WriteLine(zip);
+        }
+
+        var action = policy == OriginalsPolicy.MoveAside ? "Move" : "Delete";
+        output.Write($"{action} the {zips.Count} delivered zip file(s) above? [y/N] ");
+        var reply = input.ReadLine()?.Trim();
+        return reply is not null && (reply.Equals("y", StringComparison.OrdinalIgnoreCase)
+            || reply.Equals("yes", StringComparison.OrdinalIgnoreCase));
+    }
+
     public int Run(RunOptions options)
     {
         var runner = new ProcessRunner();
+        var tools = Toolchain.CheckAsync(runner, cancellation).GetAwaiter().GetResult();
+        if (Toolchain.Blocker(tools) is { } blocker)
+        {
+            throw new FatalRunException(blocker);
+        }
+
+        foreach (var tool in tools.Where(t => t.State == ToolState.Missing))
+        {
+            error.WriteLine($"{tool.Name} is not installed; what needs it is left out.");
+        }
+
         using var exiftool = new ExifToolSession();
         using var http = new HttpClient();
         using var downloads = new HttpClientHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All };
         var settings = LoadSettings();
         var last = "";
-        var models = Path.Combine(AppFolder, "models");
         using var modelClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-        var store = new ModelStore(
-            ModelManifest.Shipped(), settings.ModelFolder ?? models, FileNames(settings),
-            settings.NetworkLookups ? modelClient : null);
-        using var captions = new LlmEnricher(
-            async token => LlamaModel.Load(await store.ResolveAsync("llm", token).ConfigureAwait(false)),
-            error.WriteLine, LlmLimits.Default);
-        // Art and scene have no download, so without a path they are simply not asked for.
-        var wanted = settings.Ai.Where(a => a is not ("art" or "scene") || settings.ModelPaths.ContainsKey(a)).ToList();
-        using var analyzer = new ImageAnalyzer(
-            runner, wanted,
-            async (name, token) => OnnxModel.Load(
-                await store.ResolveAsync(name == "face" ? "face-detection" : name, token).ConfigureAwait(false),
-                OnnxModel.DirectMl, error.WriteLine),
+        using var ai = new AiServices(
+            settings, runner, Path.Combine(AppFolder, "models"), settings.NetworkLookups ? modelClient : null,
             error.WriteLine);
         var services = new PipelineServices(runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner))
         {
+            Importers = ExportImporters.All(),
+            CreateConverter = ConversionServices.Converters(settings, runner, exiftool),
+            CreateThumbnailer = () => new Thumbnailer(runner, exiftool),
             Downloads = downloads,
-            Analyzer = wanted.Count > 0 ? analyzer : null,
-            Captions = settings.Ai.Contains("llm") ? captions : null,
+            AskAboutZips = (zips, policy) => input is null ? null : Confirm(input, output, zips, policy),
+            Analyzer = ai.Analyzer,
+            Captions = ai.Captions,
             OnStep = step =>
             {
                 if (step != last)
@@ -88,6 +108,25 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
         return ExitCodes.Success;
     }
 
+    public int SyncDates(string destination)
+    {
+        using var exiftool = new ExifToolSession();
+        var reader = new ExifToolMetadataReader(exiftool);
+        var count = 0;
+        foreach (var file in InputScan.Scan(destination).Media)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (CaptureDate.Best(reader.Read(file), Path.GetExtension(file)) is { } date)
+            {
+                DateSync.Apply(file, date);
+                count++;
+            }
+        }
+
+        output.WriteLine($"Set the dates of {count} files.");
+        return ExitCodes.Success;
+    }
+
     public int Doctor()
     {
         var checks = Toolchain.CheckAsync(new ProcessRunner(), cancellation).GetAwaiter().GetResult();
@@ -129,9 +168,6 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
 
     private static string AppFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MediaProcessing");
-
-    private static Dictionary<string, string> FileNames(Settings settings) => settings.ModelPaths.ToDictionary(
-        p => p.Key == "face" ? "face-detection" : p.Key, p => p.Value);
 
     private static string DefenderPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Windows Defender", "MpCmdRun.exe");

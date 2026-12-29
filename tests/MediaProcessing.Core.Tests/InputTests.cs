@@ -1,6 +1,7 @@
 using System.IO.Compression;
-using MediaProcessing.Core.Input;
-using MediaProcessing.Core.Storage;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Input;
+using MediaProcessing.Core.Services.Storage;
 
 namespace MediaProcessing.Core.Tests;
 

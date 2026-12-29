@@ -1,8 +1,8 @@
 using System.Net;
-using MediaProcessing.Core.Diagnostics;
-using MediaProcessing.Core.Geo;
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Repair;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Geo;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Repair;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -77,7 +77,7 @@ public sealed class RepairTests : IDisposable
     [Fact]
     public void Repair_prefers_tags_then_the_name_then_the_sentinel()
     {
-        var tagged = DatePlan.For(Tags(("CreateDate", "2020:01:02 03:04:05")), "20210615.jpg");
+        var tagged = DatePlan.For(Tags(("DateTimeOriginal", "2020:01:02 03:04:05")), "20210615.jpg");
         var named = DatePlan.For(Tags(), "20210615.jpg");
         var undated = DatePlan.For(Tags(), "a.jpg");
 
@@ -102,23 +102,34 @@ public sealed class RepairTests : IDisposable
     {
         var tags = Tags(("GPSLatitude", "34.05"), ("GPSLongitude", "-118.24"));
 
-        Assert.Equal("-07:00", OffsetPlan.Missing(tags, new DateTime(2021, 7, 1), "Apple", [], null));
-        Assert.Equal("-08:00", OffsetPlan.Missing(tags, new DateTime(2021, 1, 1), "Apple", [], null));
+        Assert.Equal("-07:00", OffsetPlan.Missing(tags, new DateTime(2021, 7, 1), "Apple", null, null));
+        Assert.Equal("-08:00", OffsetPlan.Missing(tags, new DateTime(2021, 1, 1), "Apple", null, null));
     }
 
     [Theory]
-    [InlineData("+02:00,+02:00", "Apple", null, "+02:00")]
-    [InlineData("+02:00,+03:00", "Apple", null, null)]
-    [InlineData("", "Apple", "America/New_York", null)]
-    [InlineData("", "Instagram", "America/New_York", "-04:00")]
-    public void Without_gps_only_agreeing_neighbours_or_a_source_default_apply(
-        string neighbours, string source, string? home, string? expected) =>
-        Assert.Equal(expected, OffsetPlan.Missing(
-            Tags(), new DateTime(2021, 7, 1), source, neighbours.Split(',', StringSplitOptions.RemoveEmptyEntries), home));
+    [InlineData("+02:00", "Apple", null, "+02:00")]
+    [InlineData(null, "Apple", "America/New_York", null)]
+    [InlineData(null, "Instagram", "America/New_York", "-04:00")]
+    public void Without_gps_only_a_neighbour_or_a_source_default_applies(
+        string? neighbour, string source, string? home, string? expected) =>
+        Assert.Equal(expected, OffsetPlan.Missing(Tags(), new DateTime(2021, 7, 1), source, neighbour, home));
+
+    [Theory]
+    [InlineData("+01:00", null, null, "+01:00")]
+    [InlineData("+01:00", "+01:00", "+03:00", "+01:00")]
+    [InlineData("+01:00", "+01:00", "+01:00", null)]
+    [InlineData("+01:00", "+03:00", null, "+02:00")]
+    public void Offsets_that_do_not_all_agree_are_settled_by_consensus_and_then_the_neighbour(
+        string original, string? plain, string? digitized, string? expected)
+    {
+        var tags = Tags(("OffsetTimeOriginal", original), ("OffsetTime", plain ?? ""), ("OffsetTimeDigitized", digitized ?? ""));
+
+        Assert.Equal(expected, OffsetPlan.Missing(tags, new DateTime(2021, 7, 1), "Apple", "+02:00", null));
+    }
 
     [Fact]
-    public void An_existing_offset_is_left_alone() =>
-        Assert.Null(OffsetPlan.Missing(Tags(("OffsetTimeOriginal", "+01:00")), new DateTime(2021, 7, 1), "Apple", ["+02:00"], null));
+    public void A_utc_suffix_is_read_as_utc() =>
+        Assert.Equal(TimeSpan.Zero, CaptureDate.Parse("2021-07-01 10:00:00 UTC")?.Offset);
 
     private sealed class Server(params (HttpStatusCode Status, string Body)[] replies) : HttpMessageHandler
     {
@@ -152,7 +163,7 @@ public sealed class RepairTests : IDisposable
         try
         {
             var first = await geocoder.LookupAsync(34.5, -118.25, TestContext.Token);
-            var near = await geocoder.LookupAsync(34.5005, -118.25, TestContext.Token);
+            var near = await geocoder.LookupAsync(34.5003, -118.25, TestContext.Token);
             await geocoder.LookupAsync(10, 10, TestContext.Token);
 
             Assert.Equal(("Town", "State", "Land", "LA", "Blue Cafe", "Cafe"),
@@ -166,8 +177,10 @@ public sealed class RepairTests : IDisposable
 
         Assert.Equal(2, server.Requests.Count);
         Assert.Contains("lat=34.5&lon=-118.25", server.Requests[0].RequestUri!.Query);
+        Assert.Contains("zoom=10&addressdetails=1", server.Requests[0].RequestUri!.Query);
         Assert.Equal("MediaProcessing/1.0", server.Requests[0].Headers.UserAgent.ToString());
-        Assert.Contains(waits, w => w > TimeSpan.FromSeconds(1));
+        // The wait is 1.1 s less the time the first request took, so it is only bounded.
+        Assert.Contains(waits, w => w > TimeSpan.Zero && w <= TimeSpan.FromSeconds(1.1));
     }
 
     [Fact]
@@ -191,6 +204,62 @@ public sealed class RepairTests : IDisposable
 
         Assert.Null(await geocoder.LookupAsync(1, 1, TestContext.Token));
         Assert.Empty(server.Requests);
+    }
+
+    private const string Suburb =
+        """{"name":"Town","type":"administrative","address":{"city":"Town","country":"Land"}}""";
+
+    private const string Museum = """{"elements":[{"tags":{"name":"Old Hall","tourism":"museum"}}]}""";
+
+    [Fact]
+    public async Task A_venue_is_looked_up_for_each_spot_and_the_city_is_reused()
+    {
+        var server = new Server((HttpStatusCode.OK, Suburb), (HttpStatusCode.OK, Museum), (HttpStatusCode.OK, "{}"));
+        var (geocoder, _) = NewGeocoder(server);
+
+        var first = await geocoder.LookupAsync(34.5, -118.25, TestContext.Token);
+        var away = await geocoder.LookupAsync(34.51, -118.25, TestContext.Token);
+
+        Assert.Equal(("Old Hall", "Museum"), (first!.Venue, first.Category));
+        Assert.Equal(("Town", null, null), (away!.City, away.Venue, away.Category));
+        Assert.Equal(
+            ["nominatim.openstreetmap.org", "overpass-api.de", "overpass-api.de"],
+            server.Requests.Select(r => r.RequestUri!.Host));
+    }
+
+    [Fact]
+    public async Task Points_close_together_are_looked_up_once_ahead_of_time()
+    {
+        var server = new Server((HttpStatusCode.OK, City), (HttpStatusCode.OK, City));
+        var (geocoder, _) = NewGeocoder(server);
+
+        await geocoder.WarmAsync([(34.5, -118.25), (34.51, -118.25), (10, 10)], TestContext.Token);
+
+        Assert.Equal(2, server.Requests.Count(r => r.RequestUri!.Host.StartsWith("nominatim", StringComparison.Ordinal)));
+        Assert.Equal(2, server.Requests.Count);
+    }
+
+    private const string CountyOnly =
+        """{"address":{"county":"Kern","country":"Land","country_code":"la"}}""";
+
+    [Fact]
+    public async Task A_county_only_answer_covers_a_mile_and_no_more()
+    {
+        // In order: address and venue for the first point, venue for the nearby one, address and venue for the far one.
+        var server = new Server(
+            (HttpStatusCode.OK, CountyOnly), (HttpStatusCode.OK, "{}"), (HttpStatusCode.OK, "{}"),
+            (HttpStatusCode.OK, CountyOnly), (HttpStatusCode.OK, "{}"));
+        var (geocoder, _) = NewGeocoder(server);
+
+        var first = await geocoder.LookupAsync(34.5, -118.25, TestContext.Token);
+        var within = await geocoder.LookupAsync(34.509, -118.25, TestContext.Token);
+        var beyond = await geocoder.LookupAsync(34.518, -118.25, TestContext.Token);
+
+        Assert.Null(first!.City);
+        Assert.Equal(first.City, within!.City);
+        // The nearby point reuses the county answer; only the far point asks the address service again.
+        Assert.Equal(2, server.Requests.Count(r => r.RequestUri!.Host.StartsWith("nominatim", StringComparison.Ordinal)));
+        Assert.Null(beyond!.City);
     }
 
     private static class TestContext

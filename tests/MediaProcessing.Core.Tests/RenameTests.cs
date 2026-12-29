@@ -1,5 +1,6 @@
-using MediaProcessing.Core.Metadata;
-using MediaProcessing.Core.Rename;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Rename;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -68,10 +69,38 @@ public sealed class RenameTests : IDisposable
 
         var added = Item("new.jpg", Taken);
 
-        Assert.Equal(["IMG_2021-06-15_001 (1).JPG"], Targets([added]));
+        Assert.Equal(["IMG_2021-06-15_002.JPG"], Targets([first, added]));
     }
 
-    private (RenameJournal Journal, IReadOnlyList<Storage.PlannedMove> Plan) Planned()
+    [Theory]
+    [InlineData("Instagram", "INSTAGRAM-Art__2021-06-15_001.JPG")]
+    [InlineData("Photoshop", "ART__2021-06-15_001.JPG")]
+    public void Only_social_sources_name_the_art_prefix(string software, string expected) =>
+        Assert.Equal([expected],
+            Targets([Item("a.jpg", Taken, ("Software", software)) with { IsArt = true }]));
+
+    [Fact]
+    public void Nothing_to_name_gives_no_moves() => Assert.Empty(RenamePlanner.Plan([]));
+
+    [Fact]
+    public void A_snapchat_photo_is_named_as_one() =>
+        Assert.Equal(["SNAP_IMG_2021-06-15_001.JPG"], Targets([Item("a.jpg", Taken, ("Software", "Snapchat"))]));
+
+    [Fact]
+    public void A_live_pair_that_is_already_named_is_left_alone() =>
+        Assert.Empty(RenamePlanner.Plan(
+            [Item("LIVE_2021-06-15_01.HEIC", Taken) with { PairedVideo = _temp.File("LIVE_2021-06-15_01.MOV") }]));
+
+    [Fact]
+    public void A_live_pair_takes_one_name_that_is_free_for_both_files()
+    {
+        _temp.File("LIVE_2021-06-15_01.MOV");
+        var pair = Item("a.heic", Taken) with { PairedVideo = _temp.File("a.mov") };
+
+        Assert.Equal(["LIVE_2021-06-15_02.HEIC", "LIVE_2021-06-15_02.MOV"], Targets([pair]));
+    }
+
+    private (RenameJournal Journal, IReadOnlyList<PlannedMove> Plan) Planned()
     {
         var item = Item("a.jpg", Taken);
         _temp.File("a.xmp", "side");

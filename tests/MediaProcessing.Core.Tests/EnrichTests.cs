@@ -1,7 +1,7 @@
 using System.Text;
-using MediaProcessing.Core.Enrich;
-using MediaProcessing.Core.Geo;
-using MediaProcessing.Core.Metadata;
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Enrich;
+using MediaProcessing.Core.Services.Metadata;
 
 namespace MediaProcessing.Core.Tests;
 
@@ -16,6 +16,15 @@ public sealed class EnrichTests
         var pending = new PendingMetadata();
         Enricher.Apply(new EnrichInput(tags, name, video, place, date), pending);
         return pending;
+    }
+
+    [Fact]
+    public void Artist_and_copyright_reach_exif_and_a_missing_altitude_ref_is_added()
+    {
+        var values = Enrich(Tags(("Artist", "Ann"), ("Copyright", "(c) Ann"), ("GPSAltitude", "-12.5"))).Values;
+
+        Assert.Equal(("Ann", "(c) Ann", "1"),
+            (values["EXIF:Artist"], values["EXIF:Copyright"], values["EXIF:GPSAltitudeRef#"]));
     }
 
     [Fact]
