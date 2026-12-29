@@ -15,6 +15,9 @@ public static partial class SnapchatImport
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}_(.+?)$")]
     private static partial Regex Dated();
 
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}")]
+    private static partial Regex Stem();
+
     [GeneratedRegex(@"^(mydata~\d+)(?:-(\d+))?\.zip$", RegexOptions.IgnoreCase)]
     private static partial Regex Part();
 
@@ -106,6 +109,12 @@ public static partial class SnapchatImport
             {
                 memories.TryAdd(match.Groups[1].Value, record);
             }
+
+            // A file named after its time instead of its id is matched by the time.
+            if (Utc(Json.Text(record, "Date")) is { } date)
+            {
+                memories.TryAdd(date.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture), record);
+            }
         }
     }
 
@@ -147,12 +156,19 @@ public static partial class SnapchatImport
         ImportInfo info;
         var memory = Memory().Match(name);
         var token = Dated().Match(Path.GetFileNameWithoutExtension(name));
-        if (memory.Success)
+        var stem = Stem().Match(name);
+        var id = memory.Success ? memory.Groups[1].Value.ToUpperInvariant() : null;
+        JsonElement record = default;
+        var found = (id is not null && memories.TryGetValue(id, out record))
+            || (stem.Success && memories.TryGetValue(stem.Value, out record));
+        if (memory.Success || found)
         {
-            var id = memory.Groups[1].Value.ToUpperInvariant();
-            var suffix = "-" + memory.Groups[2].Value.ToLowerInvariant();
-            if (memories.TryGetValue(id, out var record))
+            var suffix = memory.Success ? "-" + memory.Groups[2].Value.ToLowerInvariant() : "";
+            if (found)
             {
+                id ??= MediaId().Match(Json.Text(record, "Download Link") ?? "") is { Success: true } link
+                    ? link.Groups[1].Value.ToUpperInvariant()
+                    : null;
                 var place = Location().Match(Json.Text(record, "Location") ?? "");
                 var latitude = place.Success ? double.Parse(place.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
                 var longitude = place.Success ? double.Parse(place.Groups[2].Value, CultureInfo.InvariantCulture) : 0;
@@ -177,7 +193,10 @@ public static partial class SnapchatImport
                 info = new ImportInfo { Suffix = suffix };
             }
 
-            info.Fields["XMP-dc:Identifier"] = id;
+            if (id is not null)
+            {
+                info.Fields["XMP-dc:Identifier"] = id;
+            }
         }
         else if (token.Success && chats.TryGetValue(token.Groups[1].Value, out var chat))
         {

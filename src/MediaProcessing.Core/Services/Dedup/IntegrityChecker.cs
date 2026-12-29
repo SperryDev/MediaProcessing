@@ -21,7 +21,7 @@ public sealed class IntegrityChecker(IProcessRunner runner)
             return false;
         }
 
-        var video = Videos.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+        var video = IsVideo(path);
         var result = await runner.RunAsync(
             video ? "ffmpeg" : "magick",
             video ? ["-v", "error", "-i", path, "-f", "null", "-"] : ["identify", "-regard-warnings", "-verbose", path],
@@ -33,6 +33,26 @@ public sealed class IntegrityChecker(IProcessRunner runner)
 
         return Path.GetExtension(path).Equals(".dng", StringComparison.OrdinalIgnoreCase)
             && await IsWholeRawAsync(path, cancellation).ConfigureAwait(false);
+    }
+
+    // What the first bytes say wins over the name: Matroska is video; JPEG, PNG and TIFF are pictures.
+    private static bool IsVideo(string path)
+    {
+        Span<byte> head = stackalloc byte[8];
+        using (var stream = File.OpenRead(path))
+        {
+            head = head[..stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false)];
+        }
+
+        if (head.StartsWith((ReadOnlySpan<byte>)[0x1A, 0x45, 0xDF, 0xA3]))
+        {
+            return true;
+        }
+
+        var picture = head.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF])
+            || head.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+            || head.StartsWith("II*\0"u8) || head.StartsWith("MM\0*"u8);
+        return !picture && Videos.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
     }
 
     private static bool OnlyHarmlessWarnings(string errors)

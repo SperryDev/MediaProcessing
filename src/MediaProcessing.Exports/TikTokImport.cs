@@ -68,7 +68,7 @@ public sealed class TikTokImport(HttpMessageHandler handler, Func<TimeSpan, Canc
 
         var json = Json.Load(path);
         var profile = Json.Get(json, "Profile And Settings", "Profile Info", "ProfileMap") ?? default;
-        var user = string.Concat((Json.Text(profile, "userName") ?? "").Split(Path.GetInvalidFileNameChars())).Trim('.', ' ');
+        var user = string.Join('_', (Json.Text(profile, "userName") ?? "").Split(Path.GetInvalidFileNameChars())).Trim('.', ' ');
         user = user.Length == 0 ? "tiktok_user" : user;
         var root = Directory.CreateDirectory(Path.Combine(cache, user)).FullName;
         var items = new List<ImportItem>();

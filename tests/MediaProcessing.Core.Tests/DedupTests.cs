@@ -1,3 +1,4 @@
+using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Dedup;
 using MediaProcessing.Core.Services.Metadata;
@@ -258,6 +259,36 @@ public sealed class DedupTests : IDisposable
         Assert.Equal(4, moved.Count);
         Assert.True(File.Exists(good));
         Assert.True(File.Exists(Path.Combine(Source, "Corrupt", "IMG.jpg")));
+    }
+
+    private sealed class Used : IProcessRunner
+    {
+        public string Tool { get; private set; } = "";
+
+        public Task<ToolResult> RunAsync(
+            string tool, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
+        {
+            Tool = tool;
+            return Task.FromResult(new ToolResult(0, "", ""));
+        }
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 }, "a.webm", "ffmpeg")]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }, "a.mov", "magick")]
+    [InlineData(new byte[] { 0x49, 0x49, 0x2A, 0x00 }, "a.mp4", "magick")]
+    [InlineData(new byte[] { 0x4D, 0x4D, 0x00, 0x2A }, "a.avi", "magick")]
+    [InlineData(new byte[] { 0x00, 0x00, 0x00, 0x18 }, "a.mp4", "ffmpeg")]
+    public async Task The_first_bytes_decide_how_a_file_is_checked(byte[] head, string name, string tool)
+    {
+        Directory.CreateDirectory(Source);
+        var path = Path.Combine(Source, name);
+        File.WriteAllBytes(path, head);
+        var runner = new Used();
+
+        await new IntegrityChecker(runner).IsIntactAsync(path, CancellationToken.None);
+
+        Assert.Equal(tool, runner.Tool);
     }
 
     // libpng warns about a timestamp out of range; the picture itself is complete.

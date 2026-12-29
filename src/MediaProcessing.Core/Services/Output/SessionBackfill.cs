@@ -70,7 +70,7 @@ public static class SessionBackfill
             Copy("OffsetTimeOriginal", "OffsetTimeOriginal", offset);
             Copy("EXIF:LensModel", "LensModel", lens);
             Copy("EXIF:FocalLengthIn35mmFormat", "FocalLengthIn35mmFormat", focal);
-            if (Copy("XMP:Creator", "Creator", creator))
+            if (item.Tags.Find("By-line") is null && Copy("XMP:Creator", "Creator", creator))
             {
                 item.Pending.Set("IPTC:By-line", creator!);
             }

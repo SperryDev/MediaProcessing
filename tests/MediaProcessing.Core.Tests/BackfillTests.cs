@@ -51,6 +51,20 @@ public sealed class BackfillTests
     }
 
     [Fact]
+    public void A_file_that_names_its_author_in_IPTC_keeps_it()
+    {
+        var items = new[]
+        {
+            new SessionItem("", "a", new MediaTags(new Dictionary<string, string> { ["Creator"] = "Ann" }), null, new()),
+            new SessionItem("", "b", new MediaTags(new Dictionary<string, string> { ["By-line"] = "Bo" }), null, new()),
+        };
+
+        SessionBackfill.Apply(items);
+
+        Assert.Empty(items[1].Pending.Values);
+    }
+
+    [Fact]
     public void Far_apart_neighbours_place_nothing()
     {
         var items = new[] { Item("a", 0, "50"), Item("b", 10), Item("c", 20, "51") };

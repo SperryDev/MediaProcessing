@@ -129,6 +129,33 @@ public sealed class ExportTests : IDisposable
     }
 
     [Fact]
+    public async Task Snapchat_matches_a_memory_by_date_and_time_when_the_name_has_no_id()
+    {
+        var picture = Picture(Path.Combine(_temp.Path, "in", "named.jpg"));
+        var memories = Text("m.json", $$"""
+            {"Saved Media":[{"Date":"2021-06-15 10:00:00 UTC","Download Link":"https://x/?mid={{Id}}"}]}
+            """);
+        Zip("mydata~3.zip", ("json/memories_history.json", memories), ("memories/2021-06-15_10-00-00.jpg", picture));
+
+        await Run(PipelineKind.Snapchat);
+
+        var tags = Read(Assert.Single(Delivered()));
+        Assert.Equal("2021:06:15 10:00:00", tags.Find("DateTimeOriginal"));
+        Assert.Equal(Id, tags.Find("Identifier"));
+    }
+
+    [Fact]
+    public async Task A_TikTok_name_keeps_its_shape_as_a_folder_name()
+    {
+        var json = Text("t.json", """{"Profile And Settings":{"Profile Info":{"ProfileMap":{"userName":"a:b?"}}}}""");
+
+        var plan = await Importer(new Recorded(_ => new HttpResponseMessage(HttpStatusCode.NotFound)))
+            .PrepareAsync(json, Path.Combine(_temp.Path, "cache"), new HashSet<string>(), CancellationToken.None);
+
+        Assert.Equal("a_b_", plan.Gallery);
+    }
+
+    [Fact]
     public async Task Snapchat_reads_the_gallery_folder_and_fails_on_a_missing_part()
     {
         Picture(Path.Combine(_temp.Path, "gallery", "a.jpg"));
