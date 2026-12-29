@@ -50,7 +50,12 @@ public sealed class MediaFingerprinter(IProcessRunner runner) : IFileFingerprint
             }
 
             var pixels = File.ReadAllBytes(raw);
-            return new Fingerprint(hash, Perceptual(pixels), Histogram(pixels));
+            var quarter = Turn(pixels);
+            var half = Turn(quarter);
+            return new Fingerprint(hash, Perceptual(pixels), Histogram(pixels))
+            {
+                Turned = [Perceptual(quarter), Perceptual(half), Perceptual(Turn(half))],
+            };
         }
         finally
         {
@@ -109,6 +114,21 @@ public sealed class MediaFingerprinter(IProcessRunner runner) : IFileFingerprint
         }
 
         return bits;
+    }
+
+    // A quarter turn clockwise.
+    private static byte[] Turn(byte[] pixels)
+    {
+        var turned = new byte[pixels.Length];
+        for (var y = 0; y < Side; y++)
+        {
+            for (var x = 0; x < Side; x++)
+            {
+                turned[(x * Side) + (Side - 1 - y)] = pixels[(y * Side) + x];
+            }
+        }
+
+        return turned;
     }
 
     private static float[] Histogram(byte[] pixels)

@@ -64,6 +64,7 @@ public sealed class Deduplicator(
         var names = new NameReservations();
         var failed = new List<DuplicateFailure>();
         var gone = new HashSet<Candidate>(ReferenceEqualityComparer.Instance);
+        var related = new List<RelatedFile>();
         // Best first, so whatever is indexed already outranks what follows.
         foreach (var candidate in candidates
             .OrderByDescending(c => Pixels(c.Tags))
@@ -77,6 +78,11 @@ public sealed class Deduplicator(
             var match = Match(candidate, exact, near, gone);
             if (match is null)
             {
+                if (Relate(candidate, near, gone) is { } relation)
+                {
+                    related.Add(relation);
+                }
+
                 Index(candidate);
                 kept.Add(candidate.Path);
                 continue;
@@ -123,7 +129,61 @@ public sealed class Deduplicator(
             }
         }
 
-        return new DedupResult(kept, moved, failed);
+        return new DedupResult(kept, moved, failed) { Related = related };
+    }
+
+    // How a file that is kept belongs to one already seen: an edit of it, or a turned or cropped copy.
+    private RelatedFile? Relate(Candidate candidate, BkTree<Candidate> near, HashSet<Candidate> gone)
+    {
+        if (candidate.Print is not { PerceptualHash: { } hash, Histogram: { } histogram })
+        {
+            return null;
+        }
+
+        IEnumerable<Candidate> Alike(ulong wanted) => near.Find(wanted, NearDistance)
+            .Where(o => !gone.Contains(o) && o.Print.Histogram is { } h
+                && MediaFingerprinter.Correlation(histogram, h) >= HistogramMinimum)
+            .OrderBy(o => Hamming.Distance(wanted, o.Print.PerceptualHash!.Value))
+            .ThenBy(o => o.Path, StringComparer.OrdinalIgnoreCase);
+
+        var camera = CameraIdentity(candidate.Tags);
+        foreach (var other in Alike(hash))
+        {
+            var tags = other.InLibrary ? reader.Read(other.Path) : other.Tags;
+            if (Burst(candidate.Tags) || Burst(tags)
+                || (camera is not null && CameraIdentity(tags) is { } theirs && camera != theirs))
+            {
+                continue;
+            }
+
+            var (mine, their) = (Edited(candidate.Tags), Edited(tags));
+            if (mine || their)
+            {
+                return mine && their ? new RelatedFile(candidate.Path, other.Path, "ambiguous")
+                    : mine ? new RelatedFile(candidate.Path, other.Path, "edit")
+                    : new RelatedFile(other.Path, candidate.Path, "edit");
+            }
+
+            if (Aspect(candidate.Tags) is { } a && Aspect(tags) is { } b && Math.Abs(a - b) > AspectTolerance)
+            {
+                return new RelatedFile(candidate.Path, other.Path, "crop");
+            }
+        }
+
+        // Turned copies are only looked for between pictures of one camera, taken within a month of each other.
+        if (camera is null || CaptureDate.Parse(candidate.Tags.Find("DateTimeOriginal")) is not { } taken)
+        {
+            return null;
+        }
+
+        var turned = candidate.Print.Turned.SelectMany(Alike).FirstOrDefault(o =>
+        {
+            var tags = o.InLibrary ? reader.Read(o.Path) : o.Tags;
+            return CameraIdentity(tags) == camera
+                && CaptureDate.Parse(tags.Find("DateTimeOriginal")) is { } second
+                && (second.Local - taken.Local).Duration() <= TimeSpan.FromDays(30);
+        });
+        return turned is null ? null : new RelatedFile(candidate.Path, turned.Path, "rotation");
     }
 
     private Candidate? Match(

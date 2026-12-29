@@ -269,6 +269,24 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task An_edit_and_its_original_are_named_as_such()
+    {
+        var original = Picture("a.jpg");
+        var edit = Path.Combine(Source, "b.jpg");
+        var made = await _runner.RunAsync(
+            "magick", [original, "-modulate", "103", edit], TimeSpan.FromMinutes(1), CancellationToken.None);
+        Assert.Equal(0, made.ExitCode);
+        _exiftool.Execute(["-overwrite_original", "-Software=Adobe Photoshop", edit]);
+
+        await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        var names = Delivered().Select(f => Path.GetFileNameWithoutExtension(f)).Order().ToList();
+        Assert.Equal(2, names.Count);
+        Assert.Single(names, n => n.EndsWith("-original", StringComparison.Ordinal));
+        Assert.Single(names, n => n.EndsWith("-edit", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Sync_dates_covers_every_picture_under_the_folder()
     {
         var picture = Picture("a.jpg");

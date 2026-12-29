@@ -106,6 +106,36 @@ public sealed class DedupTests : IDisposable
     }
 
     [Fact]
+    public void An_edit_is_kept_beside_its_original_and_both_are_named()
+    {
+        var original = Picture("a.jpg");
+        var edit = CopyOf(original, "b.jpg", "-modulate", "103");
+        Tag(edit, "-Software=Adobe Photoshop");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, edit]);
+
+        Assert.Empty(result.Moved);
+        Assert.Equal(new RelatedFile(edit, original, "edit"), Assert.Single(result.Related));
+    }
+
+    [Theory]
+    [InlineData("rotation", new[] { "-rotate", "90" })]
+    [InlineData("crop", new[] { "-gravity", "center", "-crop", "100%x92%+0+0", "+repage" })]
+    public void A_turned_or_cropped_copy_is_kept_and_recognised(string role, string[] change)
+    {
+        var original = Image("a.jpg", 512, "plasma:fractal");
+        Tag(original, "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00");
+        var copy = CopyOf(original, "b.jpg", change);
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, copy]);
+
+        Assert.Empty(result.Moved);
+        Assert.Equal(role, Assert.Single(result.Related).Role);
+    }
+
+    [Fact]
     public void Exact_and_near_duplicates_move_and_can_be_restored()
     {
         var original = Picture("a.jpg");

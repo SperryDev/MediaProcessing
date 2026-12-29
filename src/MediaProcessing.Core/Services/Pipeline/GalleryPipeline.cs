@@ -36,6 +36,8 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         public string Folder { get; init; } = "";
         public List<string> Companions { get; } = [];
         public bool Failed { get; set; }
+        /// <summary>"-original" or "-edit" for a picture kept beside an edit of it.</summary>
+        public string RoleSuffix { get; set; } = "";
         /// <summary>Hopelessly blurred, so it is delivered to the Rejects folder.</summary>
         public bool Rejected => Pending.Keywords.Contains("pipeline:quality:unrecoverable-blur");
         public bool IsVideo => Videos.Contains(System.IO.Path.GetExtension(Path), StringComparer.OrdinalIgnoreCase);
@@ -516,6 +518,8 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             run.Errors.Add(source, "dedup", failure.Error);
         }
 
+        Relate(run, files, result.Related);
+
         foreach (var move in result.Moved)
         {
             if (files.Find(f => f.Path == move.From) is not { } file)
@@ -530,6 +534,39 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
                 SetDuplicate(run, files, video, video.Path, work, target);
             }
         }
+    }
+
+    // Edits and originals say so in their names. Turned and cropped copies have no order, so they are listed.
+    private static void Relate(Run run, List<Staged> files, IReadOnlyList<RelatedFile> related)
+    {
+        Staged? Find(string path) => files.Find(f => f.Path == path);
+        foreach (var edits in related.Where(r => r.Role == "edit").GroupBy(r => r.Other, StringComparer.OrdinalIgnoreCase))
+        {
+            if (Find(edits.Key) is { } original)
+            {
+                original.RoleSuffix = "-original";
+            }
+
+            var number = 0;
+            foreach (var file in edits.Select(e => Find(e.Path)).OfType<Staged>())
+            {
+                file.RoleSuffix = edits.Count() > 1
+                    ? string.Create(CultureInfo.InvariantCulture, $"-edit-{++number}")
+                    : "-edit";
+            }
+        }
+
+        var others = related.Where(r => r.Role != "edit").ToList();
+        if (others.Count == 0)
+        {
+            return;
+        }
+
+        var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var report = System.IO.Path.Combine(run.Options.Destination, ".mediaprocessing", $"related-{stamp}.md");
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(report)!);
+        string Name(string path) => System.IO.Path.GetFileName(Find(path)?.Source ?? path);
+        File.AppendAllLines(report, others.Select(r => $"- {r.Role}: {Name(r.Path)} and {Name(r.Other)}"));
     }
 
     private static void SetDuplicate(
@@ -647,8 +684,8 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         var items = files.Where(f => !f.Failed && !f.IsPairedVideo)
             .Where(f => !onlyScreenshots || f.Tags.Find("UserComment") == "Screenshot")
             .Select(f => run.Imports.TryGetValue(f.Source, out var info)
-                ? new RenameItem(f.Path, f.Tags, f.Video?.Path, info.Suffix, info.Batch)
-                : new RenameItem(f.Path, f.Tags, f.Video?.Path))
+                ? new RenameItem(f.Path, f.Tags, f.Video?.Path, info.Suffix + f.RoleSuffix, info.Batch)
+                : new RenameItem(f.Path, f.Tags, f.Video?.Path, f.RoleSuffix))
             .ToList();
         // Names already used in the target folder are not free, though the staging folder does not show them.
         var folders = files.ToDictionary(f => f.Path, target, StringComparer.OrdinalIgnoreCase);
