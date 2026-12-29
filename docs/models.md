@@ -1,6 +1,6 @@
 # Models
 
-Checked 2026-12-28. `src/MediaProcessing.Analysis/models.json` is the list the program downloads from; its
+Checked 2026-12-28. `src/Analysis/src/models.json` is the list the program downloads from; its
 hashes ship with the program. Only entries with a source, licence and hash are in it.
 
 ## In the manifest

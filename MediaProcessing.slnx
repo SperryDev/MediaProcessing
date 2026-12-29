@@ -1,26 +1,26 @@
 <Solution>
   <Folder Name="/MediaProcessing/">
-    <Project Path="src/MediaProcessing/MediaProcessing.csproj" />
-    <Project Path="tests/MediaProcessing.Tests/MediaProcessing.Tests.csproj" />
+    <Project Path="src/Package/src/MediaProcessing.csproj" />
+    <Project Path="src/Package/tests/MediaProcessing.Tests.csproj" />
   </Folder>
   <Folder Name="/Core/">
-    <Project Path="src/MediaProcessing.Core/MediaProcessing.Core.csproj" />
-    <Project Path="tests/MediaProcessing.Core.Tests/MediaProcessing.Core.Tests.csproj" />
+    <Project Path="src/Core/src/MediaProcessing.Core.csproj" />
+    <Project Path="src/Core/tests/MediaProcessing.Core.Tests.csproj" />
   </Folder>
   <Folder Name="/Analysis/">
-    <Project Path="src/MediaProcessing.Analysis/MediaProcessing.Analysis.csproj" />
-    <Project Path="tests/MediaProcessing.Analysis.Tests/MediaProcessing.Analysis.Tests.csproj" />
+    <Project Path="src/Analysis/src/MediaProcessing.Analysis.csproj" />
+    <Project Path="src/Analysis/tests/MediaProcessing.Analysis.Tests.csproj" />
   </Folder>
   <Folder Name="/Cli/">
-    <Project Path="src/MediaProcessing.Cli/MediaProcessing.Cli.csproj" />
-    <Project Path="tests/MediaProcessing.Cli.Tests/MediaProcessing.Cli.Tests.csproj" />
+    <Project Path="src/Cli/src/MediaProcessing.Cli.csproj" />
+    <Project Path="src/Cli/tests/MediaProcessing.Cli.Tests.csproj" />
   </Folder>
   <Folder Name="/Conversion/">
-    <Project Path="src/MediaProcessing.Conversion/MediaProcessing.Conversion.csproj" />
-    <Project Path="tests/MediaProcessing.Conversion.Tests/MediaProcessing.Conversion.Tests.csproj" />
+    <Project Path="src/Conversion/src/MediaProcessing.Conversion.csproj" />
+    <Project Path="src/Conversion/tests/MediaProcessing.Conversion.Tests.csproj" />
   </Folder>
   <Folder Name="/Exports/">
-    <Project Path="src/MediaProcessing.Exports/MediaProcessing.Exports.csproj" />
-    <Project Path="tests/MediaProcessing.Exports.Tests/MediaProcessing.Exports.Tests.csproj" />
+    <Project Path="src/Exports/src/MediaProcessing.Exports.csproj" />
+    <Project Path="src/Exports/tests/MediaProcessing.Exports.Tests.csproj" />
   </Folder>
 </Solution>
