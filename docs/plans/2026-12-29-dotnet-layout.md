@@ -80,7 +80,7 @@ New src/MediaProcessing.Conversion (MediaConverter, Thumbnailer) and tests proje
 - [ ] Done: all tests pass, including the convert-and-thumbnail pipeline test
 
 ### Unit 7: Extract the Exports component
-Status: pending
+Status: in progress
 Review: model=sonnet prompt=acd34929d5ed
 Sonnet review folded in: Json helper moves with Exports, one contract for three importer signatures, baseline comparison of output and native files.
 Depends: 6
