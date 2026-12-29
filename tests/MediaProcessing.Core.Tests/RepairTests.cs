@@ -177,6 +177,7 @@ public sealed class RepairTests : IDisposable
 
         Assert.Equal(2, server.Requests.Count);
         Assert.Contains("lat=34.5&lon=-118.25", server.Requests[0].RequestUri!.Query);
+        Assert.Contains("zoom=10&addressdetails=1", server.Requests[0].RequestUri!.Query);
         Assert.Equal("MediaProcessing/1.0", server.Requests[0].Headers.UserAgent.ToString());
         // The wait is 1.1 s less the time the first request took, so it is only bounded.
         Assert.Contains(waits, w => w > TimeSpan.Zero && w <= TimeSpan.FromSeconds(1.1));
@@ -236,6 +237,29 @@ public sealed class RepairTests : IDisposable
 
         Assert.Equal(2, server.Requests.Count(r => r.RequestUri!.Host.StartsWith("nominatim", StringComparison.Ordinal)));
         Assert.Equal(2, server.Requests.Count);
+    }
+
+    private const string CountyOnly =
+        """{"address":{"county":"Kern","country":"Land","country_code":"la"}}""";
+
+    [Fact]
+    public async Task A_county_only_answer_covers_a_mile_and_no_more()
+    {
+        // In order: address and venue for the first point, venue for the nearby one, address and venue for the far one.
+        var server = new Server(
+            (HttpStatusCode.OK, CountyOnly), (HttpStatusCode.OK, "{}"), (HttpStatusCode.OK, "{}"),
+            (HttpStatusCode.OK, CountyOnly), (HttpStatusCode.OK, "{}"));
+        var (geocoder, _) = NewGeocoder(server);
+
+        var first = await geocoder.LookupAsync(34.5, -118.25, TestContext.Token);
+        var within = await geocoder.LookupAsync(34.509, -118.25, TestContext.Token);
+        var beyond = await geocoder.LookupAsync(34.518, -118.25, TestContext.Token);
+
+        Assert.Null(first!.City);
+        Assert.Equal(first.City, within!.City);
+        // The nearby point reuses the county answer; only the far point asks the address service again.
+        Assert.Equal(2, server.Requests.Count(r => r.RequestUri!.Host.StartsWith("nominatim", StringComparison.Ordinal)));
+        Assert.Null(beyond!.City);
     }
 
     private static class TestContext

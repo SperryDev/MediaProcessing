@@ -36,6 +36,7 @@ public sealed class InputScanTests : IDisposable
     [InlineData(2, null, "trip,work")]
     [InlineData(1, null, "")]
     [InlineData(2, "named", "named,named")]
+    [InlineData(1, "named", "named")]
     public void Several_archives_each_become_a_gallery(int count, string? galleryName, string expected)
     {
         string[] archives = count == 1 ? ["trip.zip"] : ["trip.zip", "work.zip"];

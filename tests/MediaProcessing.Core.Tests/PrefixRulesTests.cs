@@ -29,6 +29,13 @@ public sealed class PrefixRulesTests
         Assert.Equal("TIKTOK", FilePrefix.For(isVideo: true, ".mp4", "", software: "TEEditor"));
 
     [Fact]
+    public void Settings_default_to_no_face_analysis_and_the_system_temp_folder()
+    {
+        Assert.DoesNotContain("face", MediaProcessing.Core.Models.Settings.Default.Ai);
+        Assert.Null(MediaProcessing.Core.Models.Settings.Default.TempRoot);
+    }
+
+    [Fact]
     public void A_video_without_an_editor_is_a_plain_video() =>
         Assert.Equal("VID", FilePrefix.For(isVideo: true, ".mp4", ""));
 }
