@@ -87,6 +87,8 @@ src/MediaProcessing has no code. It references Core, Analysis, Conversion and Ex
 
 ### Unit 9: CI, README and licence
 Status: pending
+Review: model=sonnet prompt=2d3fa2b0e8c2
+Sonnet review folded in: packages write permission, choco step kept, YAML parsed; AGPL-3.0 licence added (user decision).
 
 Files: .github/workflows/ci.yml, README.md (also the package readme), LICENSE (AGPL-3.0, standard text from the SPDX list; downloading it needs the user's yes), package licence expression, docs/.
 - [ ] Failing test parsing ci.yml per step and order: pull_request and pushes to main; fetch-depth 0; keeps the choco install of exiftool, ffmpeg, imagemagick; restore, build Release, test, pack, upload package and published win-x64 Cli; publish to GitHub Packages with packages: write, only on main pushes, with --skip-duplicate
