@@ -97,6 +97,8 @@ Files: .github/workflows/ci.yml, README.md (also the package readme), LICENSE (A
 
 ### Unit 10: Publish, branches and protection
 Status: pending
+Review: model=sonnet prompt=f97f50151bec
+Sonnet review folded in: history scan, merge before push, protection after first CI run, explicit approvals.
 
 Needs the user: commit author for the public repo (Richard@SperryFamily.net is on the existing commits), explicit yes for the first push, and for changing repository settings. SperryDev/MediaProcessing exists, is public and empty.
 - [ ] Scan all history, not just the tree, for personal data (powershell/ stays in history unless rewritten: offer a single fresh commit, with a git bundle backup first)
