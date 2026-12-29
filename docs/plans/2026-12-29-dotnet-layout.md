@@ -80,9 +80,10 @@ New src/MediaProcessing.Conversion (MediaConverter, Thumbnailer) and tests proje
 - [ ] Done: all tests pass, including the convert-and-thumbnail pipeline test
 
 ### Unit 7: Extract the Exports component
-Status: in progress
+Status: done
 Review: model=sonnet prompt=acd34929d5ed
 Sonnet review folded in: Json helper moves with Exports, one contract for three importer signatures, baseline comparison of output and native files.
+Commit: 175053f
 Depends: 6
 
 New src/MediaProcessing.Exports (Instagram, Snapchat, TikTok importers and the internal Json helper) and tests project. ImportInfo, ImportPlan and ImportItem stay in Core/Models. One contract in Core/Contracts covers the three differing signatures (input: source folder, gallery, download handler, wait, cache, known set; async), and PipelineServices requires it. Cli wires it.
