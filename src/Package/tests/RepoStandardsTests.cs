@@ -8,7 +8,7 @@ public sealed class RepoStandardsTests
 
     private static readonly List<string> Projects =
     [
-        .. new[] { "src", "tests" }
+        .. new[] { "src" }
             .SelectMany(top => Directory.EnumerateFiles(Path.Combine(Root, top), "*.csproj", SearchOption.AllDirectories))
             .Select(file => Path.GetRelativePath(Root, file).Replace('\\', '/'))
             .Where(path => !path.Split('/').Any(part => part is "bin" or "obj"))
@@ -41,7 +41,7 @@ public sealed class RepoStandardsTests
     [Fact]
     public void The_names_rule_reports_folder_and_namespace_differences() =>
         Assert.Equal(2, RepoRules.Names(
-            "src/B/A.csproj",
+            "src/B/src/A.csproj",
             XDocument.Parse("<Project><PropertyGroup><RootNamespace>C</RootNamespace></PropertyGroup></Project>")).Count());
 
     [Fact]
@@ -58,7 +58,8 @@ public sealed class RepoStandardsTests
 
     [Fact]
     public void Components_reference_Core_only() =>
-        Assert.Empty(Projects.SelectMany(p => RepoRules.References(p, Load(p))));
+        Assert.Empty(Projects.Where(p => !p.Split('/').Contains("tests"))
+            .SelectMany(p => RepoRules.References(p, Load(p))));
 
     [Fact]
     public void The_references_rule_reports_component_links_and_AI_packages_in_Core()
@@ -70,8 +71,8 @@ public sealed class RepoStandardsTests
             </ItemGroup></Project>
             """);
 
-        Assert.Equal(2, RepoRules.References("src/MediaProcessing.Core/MediaProcessing.Core.csproj", project).Count());
-        Assert.Single(RepoRules.References("src/MediaProcessing.Analysis/MediaProcessing.Analysis.csproj", project));
+        Assert.Equal(2, RepoRules.References("src/Core/src/MediaProcessing.Core.csproj", project).Count());
+        Assert.Single(RepoRules.References("src/Analysis/src/MediaProcessing.Analysis.csproj", project));
     }
 
     private static XDocument Load(string path) => XDocument.Load(Path.Combine(Root, path));

@@ -30,7 +30,7 @@ public sealed class PackageTests : IDisposable
         var declared = manifest.Descendants().Where(e => e.Name.LocalName == "dependency")
             .Select(e => e.Attribute("id")!.Value).Order(StringComparer.Ordinal);
         var needed = Components
-            .Select(c => XDocument.Load(Path.Combine(RepoRoot.Path, "src", c, c + ".csproj")))
+            .Select(c => XDocument.Load(Path.Combine(RepoRoot.Path, "src", c["MediaProcessing.".Length..], "src", c + ".csproj")))
             .SelectMany(p => p.Descendants("PackageReference"))
             // Build-time packages (PrivateAssets=all, such as analyzers) are not dependencies of the package.
             .Where(e => e.Element("PrivateAssets")?.Value != "all")
@@ -45,7 +45,7 @@ public sealed class PackageTests : IDisposable
             WorkingDirectory = RepoRoot.Path,
             RedirectStandardOutput = true,
         };
-        foreach (var argument in (string[])["pack", "src/MediaProcessing", "-c", "Release", "-o", _output])
+        foreach (var argument in (string[])["pack", "src/Package/src", "-c", "Release", "-o", _output])
         {
             start.ArgumentList.Add(argument);
         }

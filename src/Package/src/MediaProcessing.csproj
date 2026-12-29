@@ -16,10 +16,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MediaProcessing.Core\MediaProcessing.Core.csproj" PrivateAssets="all" />
-    <ProjectReference Include="..\MediaProcessing.Analysis\MediaProcessing.Analysis.csproj" PrivateAssets="all" />
-    <ProjectReference Include="..\MediaProcessing.Conversion\MediaProcessing.Conversion.csproj" PrivateAssets="all" />
-    <ProjectReference Include="..\MediaProcessing.Exports\MediaProcessing.Exports.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\..\Core\src\MediaProcessing.Core.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\..\Analysis\src\MediaProcessing.Analysis.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\..\Conversion\src\MediaProcessing.Conversion.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\..\Exports\src\MediaProcessing.Exports.csproj" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- The components are inside the package, so their packages are declared here. A test keeps the list complete. -->
@@ -42,7 +42,7 @@
     <ItemGroup>
       <Component Include="@(ReferenceCopyLocalPaths-&gt;WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
       <TfmSpecificPackageFile Include="@(Component-&gt;WithMetadataValue('Extension', '.dll'))" PackagePath="lib/$(TargetFramework)" />
-      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)..\..\README.md" PackagePath="\" />
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)..\..\..\README.md" PackagePath="\" />
     </ItemGroup>
   </Target>
 
