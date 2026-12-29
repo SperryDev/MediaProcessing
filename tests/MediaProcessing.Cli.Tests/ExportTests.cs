@@ -156,6 +156,21 @@ public sealed class ExportTests : IDisposable
     }
 
     [Fact]
+    public async Task A_TikTok_entry_without_a_link_is_skipped()
+    {
+        var requests = 0;
+        var json = Text("v.json", """{"Post":{"Posts":{"VideoList":[{"Date":"2021-06-15"},{"Link":"https://www.tiktok.com/a.mp4"}]}}}""");
+
+        await Importer(new Recorded(_ =>
+        {
+            requests++;
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        })).PrepareAsync(json, Path.Combine(_temp.Path, "cache"), new HashSet<string>(), CancellationToken.None);
+
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
     public async Task Snapchat_reads_the_gallery_folder_and_fails_on_a_missing_part()
     {
         Picture(Path.Combine(_temp.Path, "gallery", "a.jpg"));
