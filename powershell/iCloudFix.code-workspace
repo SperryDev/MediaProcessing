@@ -1,0 +1,18 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"cSpell.words": [
+			"destdir"
+		],
+		"powershell.pester.outputVerbosity": "Detailed",
+		"powershell.pester.useLegacyCodeLens": false,
+		"editor.defaultFormatter": "esbenp.prettier-vscode",
+		"notebook.defaultFormatter": "pspester.pester-test"
+
+
+	}
+}

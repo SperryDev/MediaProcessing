@@ -1,0 +1,67 @@
+# Open items
+
+Checks or parts of a unit that are not done yet, and where they are picked up.
+
+- Golden comparison of repair and sync output (unit 8): needs the pipeline, so it runs in unit 13.
+- Geocode answers are cached for one run only (unit 8).
+- `magick`, `vips`, `rawtherapee` and `cjxl` wrappers and the tool locator move from unit 5 to unit 11.
+  RawTherapee and cjxl are not installed on the development machine.
+- `rescan` is not wired to the CLI (unit 13).
+- Peak memory of the 100,000-record store test is not recorded (unit 3).
+- CI has never run: the repository has no remote.
+- Tests for most units were written together with the code, without a recorded failing run.
+- Golden comparison of enrichment (unit 9) also runs in unit 13. Lens fields EXIF:FocalLength and
+  EXIF:FocalLengthIn35mmFormat are not approved fields and are not written.
+- Conversion (unit 11): real HEIC decoding and RawTherapee are untested (no HEIC encoder or RawTherapee here).
+  The libvips path was dropped; ImageMagick makes all image thumbnails. A format change (HEIC, BMP) is kept
+  even when larger; only same format re-encodes are skipped for size.
+- Content hashes of real HEIC and DNG files (unit 12) are untested: neither can be made here. If ImageMagick
+  cannot decode one, it is hashed whole, so copies differing only in metadata are not matched.
+- Hashing cost (unit 12): about 0.53 s for a 3 MP still on the development machine, so 100,000 take about
+  15 hours one at a time. Unit 13 must fingerprint in parallel.
+- Unit 13 "comparison passes" is not met. The PowerShell baseline cannot be compared: its gallery pipeline stops
+  at step 1, and the patched capture processes one file of seven. A run of the C# version on the same
+  fixtures delivers six files and sets aside one exact duplicate, with no errors. This also covers the
+  comparisons deferred by units 8 and 9.
+- Unit 13: the engine also corrects a still whose extension names another still format (a JPEG called .png).
+  The PowerShell version only named extensionless files and treated the others as corrupt.
+- 100,000-item benchmark (unit 14, Release): backfill 0.5 s, rename planning 12.9 s, library inserts 5.1 s in one
+  transaction, 34 ms each when committed singly (about an hour for 100,000), reading all entries 1.4 s. Unit 22
+  should decide whether delivery commits in batches.
+- Unit 14: the PowerShell layout comparison cannot run (baseline broken, see unit 13). Stack sync is the duplicate
+  keeper taking missing tags (unit 12); files are not otherwise stacked.
+- Companion files (.aae, .xmp, .json) are delivered with their media; their source copies are never removed.
+- Units 15 to 17: no comparison against the PowerShell pipelines was run (baseline broken, see unit 13). The
+  export formats come from reading the PowerShell code; no real Snapchat, Instagram or TikTok export was used,
+  and TikTok was tested only against made-up HTTP responses.
+- ImageMagick cannot open paths past 260 characters, and such a file is then treated as corrupt. Staging folder
+  names are short, but a very long file name or temp root can still hit this.
+- Export zips are kept, because their JSON files are not delivered. Zip runs cannot resume mid-way; a rerun
+  extracts again and duplicates are set aside.
+- `--dry-run` is refused for export pipelines.
+- Unit 20: no decision or score comparison with the module was run. NSFW and face use replacement models and
+  there is no labelled fixture set with real content, so their accuracy is unmeasured. The real models were only
+  run on a plain gradient, to check that inputs and outputs fit. Art normalisation is a guess about how the
+  user's model was trained; check its decisions on real pictures.
+- The "doctor" and default download of models on first run: NSFW is on by default and downloads 12 MB.
+- Unit 21: the confidence is the model's own claim, not a measured probability. Caption quality was checked on
+  one made-up set of facts only. The CPU and Vulkan backends were not timed on a large library.
+- Unit 22 benchmark: 500 generated 800x600 JPEGs, AI off, originals kept: 264 s first run, 1 s rerun, 83 MB
+  peak. At that rate 100,000 files take about 15 hours; the 100,000-file run was not done. The time is mostly
+  one ImageMagick process per file in integrity, thumbnail, delivery fingerprint and conversion; only
+  integrity runs in parallel. No comparison with the module: its gallery pipeline fails at the first step.
+- Unit 22 clean machine (Windows Sandbox, network off): `doctor` reported the tools missing, then found them
+  once they were on PATH. The pipeline stopped at the scan because Sandbox has no Defender service
+  (0x800106ba), delivering and removing nothing. So a full run on a clean machine is still unverified.
+  `doctor` now scans an empty folder and reports "cannot scan"; that change was not re-run in Sandbox.
+- Unit 22: `install` was tested with a fake winget; it installed nothing.
+- Unit 22: with AI on (nsfw, face, outfit, blur, llm; no scene or art) 20 pictures took 28 s including model
+  loading.
+- Trial (every third name of a real folder, 256 files, 1.6 GB): originals kept, AI on, 42 min, mostly captions,
+  which hit the 30-minute budget. That run quarantined an iPhone ProRAW DNG and a PNG wrongly; both are fixed
+  and were re-run alone, not the whole set. Delete-after-verify on a second copy with AI off took 347 s:
+  220 delivered and removed, 33 duplicates and 3 corrupt left in place, 256 accounted for.
+- 33 files were moved as duplicates; 13 are byte-identical copies, the other 20 matched on content or
+  likeness and have not been checked by eye.
+- A raw file judged by its layout is not checked for damage inside a tile. Its face regions are measured on the
+  preview.

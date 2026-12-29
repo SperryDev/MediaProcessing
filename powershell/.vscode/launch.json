@@ -1,0 +1,173 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Repair-GalleryMedia (main)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Prepare-Media-For-Launch",
+      "script": "${workspaceFolder}/examples/Repair-GalleryMedia_example.ps1",
+      "args": [
+        "-Path",
+        "E:/integration_tests/main_gallery_test",
+        "-DestDir",
+        "E:/integration_tests/dest"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-GalleryMedia (sub-gallery)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Prepare-Media-For-Launch",
+      "script": "${workspaceFolder}/examples/Repair-GalleryMedia_example.ps1",
+      "args": [
+        "-Path",
+        "E:/integration_tests/gallary_test",
+        "-DestDir",
+        "E:/integration_tests/dest",
+        "-Pipeline",
+        "subgallery",
+        // "-GalleryName",
+        // "sub_gallery_test"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-GalleryMedia (multi-zip sub-galleries)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Prepare-Media-For-Launch",
+      "script": "${workspaceFolder}/examples/Repair-GalleryMedia_example.ps1",
+      "args": [
+        "-Path",
+        "E:/integration_tests/multi_zip_gallery",
+        "-DestDir",
+        "E:/integration_tests/dest",
+        "-Pipeline",
+        "subgallery"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-InstagramMetadata (zip extraction)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "script": "${workspaceFolder}/examples/Repair-InstagramMetadata_example.ps1",
+      "args": [
+        "-InstagramExportPath",
+        "E:/integration_tests/insta_test/instagram_export_set.zip",
+        "-DestDir",
+        "E:/integration_tests/dest"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-InstagramMetadata (reset)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "script": "${workspaceFolder}/examples/Repair-InstagramMetadata_example.ps1",
+      "args": [
+        "-InstagramExportPath",
+        "E:/integration_tests/insta_test/instagram_export_set.zip",
+        "-DestDir",
+        "E:/integration_tests/dest",
+        "-Reset"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-SnapchatMetadata (export only)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "script": "${workspaceFolder}/examples/Repair-SnapchatMetadata_example.ps1",
+      "args": [
+        "-SnapchatExportPath",
+        "E:/integration_tests/snap_test/export_test_set",
+        "-DestDir",
+        "E:/integration_tests/dest"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-SnapchatMetadata (gallery only)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "script": "${workspaceFolder}/examples/Repair-SnapchatMetadata_example.ps1",
+      "args": [
+        "-ICloudGalleryPath",
+        "E:/integration_tests/snap_test/gallery_test_set",
+        "-DestDir",
+        "E:/integration_tests/dest"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-SnapchatMetadata (export + gallery)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Reset-Snapchat-Example-Dirs",
+      "script": "${workspaceFolder}/examples/Repair-SnapchatMetadata_example.ps1",
+      "args": [
+        "-SnapchatExportPath",
+        "E:/integration_tests/snap_test/export_test_set",
+        "-ICloudGalleryPath",
+        "E:/integration_tests/snap_test/gallery_test_set",
+        "-DestDir",
+        "E:/integration_tests/dest"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-SnapchatMetadata (downloaded data)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Reset-Snapchat-Example-Dirs",
+      "script": "${workspaceFolder}/tests/examples/Repair-SnapchatMetadata_downloaded_example.ps1",
+      "args": [
+        "-SnapchatExportPath",
+        "E:/integration_tests/snap_test/download_test",
+        "-DestDir",
+        "E:/integration_tests/dest"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-TikTokMedia (test fixture)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "script": "${workspaceFolder}/examples/Repair-TikTokMedia_example.ps1",
+      "args": [
+        "-JsonPath",
+        "${workspaceFolder}/tests/test-data/tiktok/user_data_tiktok.json",
+        "-DestDir",
+        "E:/integration_tests/dest"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Repair-TikTokMedia (external JSON)",
+      "type": "PowerShell",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "script": "${workspaceFolder}/examples/Repair-TikTokMedia_example.ps1",
+      "args": [
+        "-JsonPath",
+        "E:/integration_tests/tiktok_test/export_data/user_data_tiktok.json",
+        "-DestDir",
+        "E:/integration_tests/dest"
+      ],
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

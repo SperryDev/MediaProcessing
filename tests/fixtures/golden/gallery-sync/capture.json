@@ -1,0 +1,12 @@
+{
+  "capturedUtc": "2026-12-29T05:25:44.7954710Z",
+  "pipeline": "gallery",
+  "step": "Sync",
+  "patches": [
+    "steps/Copy-ToTemp.ps1: summary rows kept as arrays"
+  ],
+  "timeZone": "Pacific Standard Time",
+  "pwsh": "7.7.1",
+  "exiftool": "13.59",
+  "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+}

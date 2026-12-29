@@ -1,0 +1,11 @@
+#!/usr/bin/env pwsh
+# Pre-commit hook to fail commit when trailing whitespace is detected
+$script = Join-Path $PSScriptRoot '..' 'scripts' 'check_trailing_whitespace.ps1'
+# Use the repository root (parent of .githooks) so the check scans the whole repo
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
+try {
+    pwsh -NoProfile -File $script -Root $repoRoot
+} catch {
+    Write-Error "Pre-commit check failed: trailing whitespace detected. Fix files or run 'git config core.hooksPath .githooks' to enable hooks locally."
+    exit 1
+}

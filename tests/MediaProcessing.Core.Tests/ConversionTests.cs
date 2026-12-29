@@ -1,0 +1,217 @@
+using MediaProcessing.Core.Conversion;
+using MediaProcessing.Core.Metadata;
+using MediaProcessing.Core.Tools;
+
+namespace MediaProcessing.Core.Tests;
+
+public sealed class ConversionTests : IDisposable
+{
+    private readonly TempFolder _temp = new();
+    private readonly ExifToolSession _exiftool = new();
+    private readonly ProcessRunner _runner = new();
+
+    public void Dispose()
+    {
+        _exiftool.Dispose();
+        _temp.Dispose();
+    }
+
+    private MediaConverter Converter(IProcessRunner? runner = null) =>
+        new(runner ?? _runner, _exiftool, new ConversionOptions());
+
+    private string Make(string name, params string[] arguments)
+    {
+        var path = Path.Combine(_temp.Path, name);
+        if (name.EndsWith(".heic", StringComparison.Ordinal))
+        {
+            // ImageMagick cannot write HEIC here. Tools go by content, so a JPEG under this name stands in.
+            File.Move(Make(name + ".jpg", arguments), path);
+            return path;
+        }
+
+        var tool = name.EndsWith(".mov", StringComparison.Ordinal) ? "ffmpeg" : "magick";
+        var result = _runner.RunAsync(tool, [.. arguments, path], TimeSpan.FromMinutes(1), CancellationToken.None)
+            .GetAwaiter().GetResult();
+        Assert.Equal(0, result.ExitCode);
+        return path;
+    }
+
+    private string Video(string name = "clip.mov") => Make(name,
+        "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x64:d=1:r=10", "-c:v", "libx264", "-crf", "0",
+        "-pix_fmt", "yuv420p");
+
+    private static Task<ConversionResult> Convert(MediaConverter converter, string source) =>
+        converter.ConvertAsync(source, MediaTagsOf.Empty, CancellationToken.None);
+
+    private static class MediaTagsOf
+    {
+        public static MediaTags Empty { get; } = new(new Dictionary<string, string>());
+    }
+
+    [Fact]
+    public async Task A_video_becomes_mp4_with_its_date()
+    {
+        var source = Video();
+        _exiftool.Execute(["-overwrite_original", "-CreateDate=2021:06:15 10:20:30", source]);
+
+        var result = await Convert(Converter(), source);
+
+        Assert.Equal((ConversionOutcome.Converted, "clip.mp4"), (result.Outcome, Path.GetFileName(result.Delivered)));
+        Assert.True(File.Exists(source));
+        Assert.Contains("2021:06:15 10:20:30", new ExifToolMetadataReader(_exiftool).Read(result.Delivered).Find("CreateDate"));
+    }
+
+    [Theory]
+    [InlineData("a.heic", "a.jpg")]
+    [InlineData("a.bmp", "a.png")]
+    public async Task Stills_change_format(string from, string to)
+    {
+        var source = Make(from, "-size", "32x32", "xc:red");
+
+        var result = await Convert(Converter(), source);
+
+        Assert.Equal((ConversionOutcome.Converted, to), (result.Outcome, Path.GetFileName(result.Delivered)));
+    }
+
+    [Fact]
+    public async Task An_hdr_heic_is_not_re_encoded()
+    {
+        var source = Make("a.heic", "-size", "32x32", "xc:red");
+
+        var result = await Converter().ConvertAsync(
+            source, new MediaTags(new Dictionary<string, string> { ["X:HDRHeadroom"] = "1.5" }), CancellationToken.None);
+
+        Assert.Equal((ConversionOutcome.Unchanged, source), (result.Outcome, result.Delivered));
+    }
+
+    [Fact]
+    public async Task A_larger_re_encode_delivers_the_source()
+    {
+        var source = Make("a.jpg", "-size", "64x64", "plasma:", "-quality", "20");
+
+        var result = await Convert(Converter(), source);
+
+        Assert.Equal((ConversionOutcome.Skipped, source), (result.Outcome, result.Delivered));
+        Assert.Single(Directory.GetFiles(_temp.Path));
+    }
+
+    /// <summary>Claims success and writes a bad file.</summary>
+    private sealed class BrokenRunner(byte[] output) : IProcessRunner
+    {
+        private readonly ProcessRunner _real = new();
+
+        public Task<ToolResult> RunAsync(
+            string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
+        {
+            if (fileName == "ffmpeg" && arguments.Contains("-movflags"))
+            {
+                File.WriteAllBytes(arguments[^1], output);
+                return Task.FromResult(new ToolResult(0, "", ""));
+            }
+
+            return _real.RunAsync(fileName, arguments, timeout, cancellation);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(64)]
+    public async Task Empty_or_truncated_output_is_rejected_and_the_source_delivered(int length)
+    {
+        var source = Video();
+        var head = File.ReadAllBytes(source)[..length];
+
+        var result = await Convert(Converter(new BrokenRunner(head)), source);
+
+        Assert.Equal((ConversionOutcome.Failed, source), (result.Outcome, result.Delivered));
+        Assert.Equal([source], Directory.GetFiles(_temp.Path));
+    }
+
+    [Fact]
+    public async Task A_shorter_output_is_rejected()
+    {
+        var shortClip = Make("short.mov", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x64:d=0.2:r=10",
+            "-pix_fmt", "yuv420p");
+        var bytes = File.ReadAllBytes(shortClip);
+        File.Delete(shortClip);
+        var source = Make("long.mov", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x64:d=3:r=10", "-crf", "0",
+            "-pix_fmt", "yuv420p");
+
+        var result = await Convert(Converter(new BrokenRunner(bytes)), source);
+
+        Assert.Equal(ConversionOutcome.Failed, result.Outcome);
+    }
+
+    [Fact]
+    public async Task An_existing_output_name_is_not_overwritten()
+    {
+        var source = Video();
+        _temp.File("clip.mp4", "someone else");
+
+        var result = await Convert(Converter(), source);
+
+        Assert.Equal("clip_001.mp4", Path.GetFileName(result.Delivered));
+        Assert.Equal("someone else", File.ReadAllText(Path.Combine(_temp.Path, "clip.mp4")));
+    }
+
+    private sealed class CountingRunner : IProcessRunner
+    {
+        private int _running;
+        public int Most { get; private set; }
+
+        public async Task<ToolResult> RunAsync(
+            string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
+        {
+            var encode = arguments.Contains("-movflags");
+            if (encode)
+            {
+                var now = Interlocked.Increment(ref _running);
+                lock (this) { Most = Math.Max(Most, now); }
+                await Task.Delay(50, cancellation);
+                Interlocked.Decrement(ref _running);
+            }
+
+            return new ToolResult(1, "", "no");
+        }
+    }
+
+    [Theory]
+    [InlineData("h264_nvenc", 3)]
+    [InlineData("libx264", 6)]
+    public async Task Hardware_encoding_sessions_are_capped(string encoder, int most)
+    {
+        var runner = new CountingRunner();
+        var converter = new MediaConverter(runner, _exiftool, new ConversionOptions(Encoder: encoder, Parallel: 6));
+        var sources = Enumerable.Range(0, 8).Select(i => _temp.File($"v{i}.mov")).ToList();
+
+        var results = await converter.ConvertAllAsync(
+            [.. sources.Select(s => (s, MediaTagsOf.Empty))], CancellationToken.None);
+
+        Assert.Equal(most, runner.Most);
+        Assert.All(results, r => Assert.Equal((ConversionOutcome.Failed, r.Source), (r.Outcome, r.Delivered)));
+    }
+
+    [Theory]
+    [InlineData("a.jpg", "ThumbnailImage")]
+    [InlineData("a.mov", "CoverArt")]
+    public async Task A_thumbnail_is_embedded(string name, string tag)
+    {
+        var source = name.EndsWith(".mov", StringComparison.Ordinal) ? Video("a.mov") : Make(name, "-size", "800x600", "xc:blue");
+        if (name.EndsWith(".mov", StringComparison.Ordinal))
+        {
+            source = (await Convert(Converter(), source)).Delivered;
+        }
+
+        Assert.True(await new Thumbnailer(_runner, _exiftool).EmbedAsync(source, CancellationToken.None));
+
+        Assert.NotNull(new ExifToolMetadataReader(_exiftool).Read(source).Find(tag));
+    }
+
+    [Fact]
+    public async Task A_broken_file_gets_no_thumbnail()
+    {
+        var empty = _temp.File("a.jpg", "");
+
+        Assert.False(await new Thumbnailer(_runner, _exiftool).EmbedAsync(empty, CancellationToken.None));
+    }
+}

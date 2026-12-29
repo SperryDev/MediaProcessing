@@ -1,0 +1,39 @@
+{
+  "packages": [
+    {
+      "id": "Microsoft.ML.OnnxRuntime.Managed",
+      "version": "1.26.0",
+      "provider": "common"
+    },
+    {
+      "id": "Microsoft.ML.OnnxRuntime",
+      "version": "1.26.0",
+      "provider": "cpu"
+    },
+    {
+      "id": "Microsoft.ML.OnnxRuntime.Gpu.Windows",
+      "version": "1.26.0",
+      "provider": "gpu"
+    },
+    {
+      "id": "Microsoft.ML.OnnxRuntime.DirectML",
+      "version": "1.24.4",
+      "provider": "directml"
+    },
+    {
+      "id": "Microsoft.AI.DirectML",
+      "version": "1.15.4",
+      "provider": "directml"
+    },
+    {
+      "id": "Microsoft.Data.Sqlite",
+      "version": "8.0.0",
+      "provider": "common"
+    },
+    {
+      "id": "LLamaSharp",
+      "version": "0.4.0",
+      "provider": "common"
+    }
+  ]
+}

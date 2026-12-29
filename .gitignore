@@ -1,0 +1,21 @@
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+*.user
+*.log
+.aidevhelpers/
+
+# Never commit media or model files
+*.onnx
+*.onnx.data
+*.gguf
+*.pth
+powershell/tests/test-data/*
+!powershell/tests/test-data/system/
+!powershell/tests/test-data/error-reports/
+*.dll
+*.dll.old
+__pycache__/
+*.pyc

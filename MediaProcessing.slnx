@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MediaProcessing.Cli/MediaProcessing.Cli.csproj" />
+    <Project Path="src/MediaProcessing.Core/MediaProcessing.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MediaProcessing.Core.Tests/MediaProcessing.Core.Tests.csproj" />
+  </Folder>
+</Solution>

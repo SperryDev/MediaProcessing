@@ -1,0 +1,274 @@
+using System.Net;
+using MediaProcessing.Core.Diagnostics;
+using MediaProcessing.Core.Geo;
+using MediaProcessing.Core.Metadata;
+using MediaProcessing.Core.Pipeline;
+using MediaProcessing.Core.Tools;
+
+namespace MediaProcessing.Core.Tests;
+
+public sealed class PipelineTests : IDisposable
+{
+    private readonly TempFolder _temp = new();
+    private readonly ExifToolSession _exiftool = new();
+    private readonly ProcessRunner _runner = new();
+    private readonly List<string> _steps = [];
+
+    public void Dispose()
+    {
+        _exiftool.Dispose();
+        _temp.Dispose();
+    }
+
+    private string Source => Path.Combine(_temp.Path, "source");
+    private string Dest => Path.Combine(_temp.Path, "dest");
+
+    private GalleryPipeline Pipeline(
+        Func<string, CancellationToken, Task<bool>>? scan = null, Action<string>? onStep = null,
+        OutputLayout layout = OutputLayout.None) =>
+        new(new PipelineServices(
+            _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), scan ?? ((_, _) => Task.FromResult(true)))
+        {
+            OnStep = step =>
+            {
+                _steps.Add(step);
+                onStep?.Invoke(step);
+            },
+        }, Settings.Default with { TempRoot = Path.Combine(_temp.Path, "tmp"), OutputLayout = layout });
+
+    private RunOptions Options(StepKind? step = null, OriginalsPolicy? originals = null, bool dryRun = false) =>
+        new(Source, Dest, PipelineKind.Gallery, step, null, null, originals, Perf: false, dryRun);
+
+    private void Tool(string tool, params string[] arguments) =>
+        Assert.Equal(0, _runner.RunAsync(tool, arguments, TimeSpan.FromMinutes(1), CancellationToken.None)
+            .GetAwaiter().GetResult().ExitCode);
+
+    private string Picture(string name, string date = "2021:06:15 10:00:00")
+    {
+        var path = Path.Combine(Source, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        Tool("magick", "-size", "96x96", "plasma:fractal", path);
+        if (date.Length > 0)
+        {
+            _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=" + date, path]);
+        }
+
+        return path;
+    }
+
+    private string Clip(string name, string pattern = "testsrc")
+    {
+        var path = Path.Combine(Source, name);
+        Tool("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", pattern + "=s=64x64:d=1:r=10", "-pix_fmt", "yuv420p", path);
+        return path;
+    }
+
+    private string[] Delivered(string folder = "library")
+    {
+        var path = Path.Combine(Dest, folder);
+        return Directory.Exists(path)
+            ? [.. Directory.GetFiles(path).Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal)]
+            : [];
+    }
+
+    private Dictionary<string, (string Content, DateTime Written)> SourceState() =>
+        Directory.GetFiles(Source, "*", SearchOption.AllDirectories).ToDictionary(
+            f => f, f => (System.Convert.ToHexString(File.ReadAllBytes(f)), File.GetLastWriteTimeUtc(f)));
+
+    [Fact]
+    public async Task A_gallery_run_delivers_renames_dates_and_removes_originals()
+    {
+        Picture("a.jpg");
+        Picture("IMG_1.jpg", "2021:06:16 10:00:00");
+        Clip("IMG_1.mov");
+        Clip("clip.mov", "testsrc2");
+        _temp.File(@"source\notes.txt", "keep");
+        _temp.File(@"source\broken.jpg", "not a picture");
+
+        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Equal("", string.Join(" | ", summary.Errors.Select(e => $"{e.Step} {Path.GetFileName(e.Item)}: {e.Message}")));
+        Assert.Equal((4, 1), (summary.Delivered, summary.Corrupt));
+        var names = Delivered();
+        Assert.Contains("IMG_2021-06-15_001.JPG", names);
+        Assert.Equal(2, names.Count(n => n.StartsWith("LIVE_2021-06-16_01.", StringComparison.Ordinal)));
+        Assert.Contains(names, n => n.StartsWith("VID_", StringComparison.Ordinal) && n.EndsWith(".MP4", StringComparison.Ordinal));
+        Assert.Equal(["broken.jpg"], Delivered("Corrupt"));
+        Assert.Equal(["broken.jpg", "notes.txt"], Directory.GetFiles(Source).Select(Path.GetFileName).Order());
+        Assert.Equal(2021, File.GetLastWriteTime(Path.Combine(Dest, "library", "IMG_2021-06-15_001.JPG")).Year);
+        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_temp.Path, "tmp")));
+    }
+
+    [Fact]
+    public async Task Steps_run_in_order_and_no_source_is_written()
+    {
+        Picture("a.jpg");
+        Clip("clip.mov", "testsrc2");
+        var before = SourceState();
+
+        await Pipeline().RunAsync(Options(originals: OriginalsPolicy.Keep), CancellationToken.None);
+
+        Assert.Equal(before, SourceState());
+        string[] expected =
+            ["copy", "scan", "extensions", "integrity", "dedup", "repair", "rename", "enrich", "backfill", "write", "thumbnail",
+                "convert", "deliver", "dates", "layout", "remove"];
+        Assert.Equal(expected, _steps.Distinct());
+    }
+
+    [Theory]
+    [InlineData(StepKind.Repair)]
+    [InlineData(StepKind.Rename)]
+    [InlineData(StepKind.Convert)]
+    [InlineData(StepKind.Enrich)]
+    [InlineData(StepKind.Sync)]
+    [InlineData(StepKind.Thumbnail)]
+    [InlineData(StepKind.Integrity)]
+    [InlineData(StepKind.Screenshots)]
+    public async Task Each_single_step_delivers_and_keeps_the_original(StepKind step)
+    {
+        var source = Picture("a.jpg");
+
+        var summary = await Pipeline().RunAsync(Options(step), CancellationToken.None);
+
+        Assert.Empty(summary.Errors);
+        Assert.Equal(1, summary.Delivered);
+        Assert.True(File.Exists(source));
+    }
+
+    [Fact]
+    public async Task A_second_run_changes_nothing_and_a_cancelled_run_resumes()
+    {
+        Picture("a.jpg");
+        Picture("b.jpg", "2021:06:17 10:00:00");
+        using var cancel = new CancellationTokenSource();
+        var keep = Options(originals: OriginalsPolicy.Keep);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Pipeline(onStep: step =>
+        {
+            if (step == "write") { cancel.Cancel(); }
+        }).RunAsync(keep, cancel.Token));
+        Assert.Empty(Delivered());
+
+        var resumed = await Pipeline().RunAsync(keep, CancellationToken.None);
+        var again = await Pipeline().RunAsync(keep, CancellationToken.None);
+
+        Assert.Equal((2, 0, 0), (resumed.Delivered, again.Delivered, again.Duplicates));
+        Assert.Equal(2, Delivered().Length);
+    }
+
+    [Fact]
+    public async Task A_threat_stops_the_run_with_nothing_delivered_or_removed()
+    {
+        var source = Picture("a.jpg");
+
+        await Assert.ThrowsAsync<FatalRunException>(
+            () => Pipeline(scan: (_, _) => Task.FromResult(false)).RunAsync(Options(), CancellationToken.None));
+
+        Assert.True(File.Exists(source));
+        Assert.Empty(Delivered());
+    }
+
+    [Fact]
+    public async Task Duplicates_are_set_aside_and_their_sources_kept()
+    {
+        var first = Picture("a.jpg");
+        var copy = Path.Combine(Source, "copy.jpg");
+        File.Copy(first, copy);
+
+        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Equal((1, 1), (summary.Delivered, summary.Duplicates));
+        Assert.Single(Directory.GetFiles(Source));
+        Assert.Single(Delivered("Duplicates"));
+    }
+
+    [Fact]
+    public async Task Each_archive_becomes_a_gallery_and_is_removed_when_fully_delivered()
+    {
+        var picture = Picture("a.jpg");
+        var zips = new[] { "trip", "work" };
+        foreach (var name in zips)
+        {
+            using var zip = System.IO.Compression.ZipFile.Open(
+                Path.Combine(Source, name + ".zip"), System.IO.Compression.ZipArchiveMode.Create);
+            System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, picture, name + ".jpg");
+        }
+
+        File.Delete(picture);
+
+        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Empty(summary.Errors);
+        Assert.Single(Delivered(@"galleries\trip"));
+        // The same picture in the second archive is a duplicate, so that archive is not fully delivered and stays.
+        Assert.Equal((1, 1), (summary.Delivered, summary.Duplicates));
+        Assert.Equal(["work.zip"], Directory.GetFiles(Source).Select(Path.GetFileName));
+    }
+
+    [Theory]
+    [InlineData(OutputLayout.PhotoPrism, true, false)]
+    [InlineData(OutputLayout.Flat, true, false)]
+    [InlineData(OutputLayout.Lightroom, true, true)]
+    [InlineData(OutputLayout.GooglePhotos, false, true)]
+    [InlineData(OutputLayout.MicrosoftPhotos, false, false)]
+    [InlineData(OutputLayout.ByMode, false, false)]
+    [InlineData(OutputLayout.None, false, false)]
+    public async Task Each_layout_writes_its_own_sidecars(OutputLayout layout, bool xmp, bool json)
+    {
+        Picture(@"trip\a.jpg");
+
+        var summary = await Pipeline(layout: layout).RunAsync(Options(), CancellationToken.None);
+
+        Assert.Empty(summary.Errors);
+        var folder = layout == OutputLayout.ByMode ? @"library\trip" : "library";
+        var names = Delivered(folder);
+        Assert.Contains("IMG_2021-06-15_001.JPG", names);
+        Assert.Equal(xmp, names.Contains("IMG_2021-06-15_001.xmp"));
+        Assert.Equal(json, names.Contains("IMG_2021-06-15_001.JPG.json"));
+        if (xmp)
+        {
+            Assert.StartsWith("<?xpacket", File.ReadAllText(Path.Combine(Dest, folder, "IMG_2021-06-15_001.xmp")), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Companion_files_follow_their_media()
+    {
+        Picture("a.jpg");
+        _temp.File(@"source\a.aae", "edits");
+        _temp.File(@"source\a.jpg.json", "{}");
+
+        await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Equal(
+            ["IMG_2021-06-15_001.JPG", "IMG_2021-06-15_001.JPG.json", "IMG_2021-06-15_001.aae"], Delivered());
+    }
+
+    [Fact]
+    public async Task Runs_with_the_same_dates_never_overwrite_and_foreign_files_stay()
+    {
+        var keep = _temp.File(@"tmp\mine.txt", "x");
+        var theirs = _temp.File(@"dest\library\IMG_2021-06-15_001.JPG", "theirs");
+        Picture("a.jpg");
+        await Pipeline(layout: OutputLayout.PhotoPrism).RunAsync(Options(), CancellationToken.None);
+        Picture("b.jpg");
+        await Pipeline(layout: OutputLayout.PhotoPrism).RunAsync(Options(), CancellationToken.None);
+
+        Assert.Equal("theirs", File.ReadAllText(theirs));
+        Assert.True(File.Exists(keep));
+        Assert.Equal(3, Delivered().Count(n => n.EndsWith(".JPG", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task A_dry_run_only_lists_names()
+    {
+        Picture("a.jpg");
+        var before = SourceState();
+
+        var summary = await Pipeline().RunAsync(Options(dryRun: true), CancellationToken.None);
+
+        Assert.Equal(["a.jpg -> IMG_2021-06-15_001.JPG"], summary.Planned);
+        Assert.False(Directory.Exists(Dest));
+        Assert.Equal(before, SourceState());
+    }
+}

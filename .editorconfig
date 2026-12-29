@@ -1,0 +1,7 @@
+[*.cs]
+indent_style = space
+indent_size = 4
+csharp_style_namespace_declarations = file_scoped:warning
+# Test names use underscores.
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none

@@ -1,0 +1,140 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using MediaProcessing.Core.Input;
+using MediaProcessing.Core.Metadata;
+using MediaProcessing.Core.Repair;
+using MediaProcessing.Core.Storage;
+
+namespace MediaProcessing.Core.Rename;
+
+/// <summary>One file to name, or a Live Photo still with its video.</summary>
+public sealed record RenameItem(
+    string Path, MediaTags Tags, string? PairedVideo = null, string Suffix = "", string? InstagramBatch = null,
+    bool IsArt = false);
+
+/// <summary>Works out new names without touching any file.</summary>
+public static partial class RenamePlanner
+{
+    private static readonly string[] VideoExtensions = [".mov", ".mp4", ".m4v", ".avi", ".3gp", ".mkv", ".wmv"];
+
+    [GeneratedRegex("[^A-Z0-9]+")]
+    private static partial Regex NotNameCharacters();
+
+    private sealed record Candidate(RenameItem Item, DateTime Date, string Prefix, int Digits, string Group);
+
+    /// <param name="isTaken">True for a path already promised elsewhere, such as in the library store.</param>
+    public static IReadOnlyList<PlannedMove> Plan(IEnumerable<RenameItem> items, Func<string, bool>? isTaken = null)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var names = new NameReservations(isTaken);
+        var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+        var moves = new List<PlannedMove>();
+        foreach (var candidate in items.Select(Describe)
+            .OrderBy(c => c.Date).ThenBy(c => c.Item.Path, StringComparer.OrdinalIgnoreCase))
+        {
+            var (item, date, prefix, digits, group) = candidate;
+            var folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(item.Path))!;
+            var day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (AlreadyNamed(item, prefix, day, digits))
+            {
+                continue;
+            }
+
+            var key = $"{folder}|{group}|{day}";
+            var number = numbers.GetValueOrDefault(key);
+            string stem;
+            do
+            {
+                number++;
+                stem = string.Create(CultureInfo.InvariantCulture,
+                    $"{prefix}_{day}_{number.ToString("D" + digits, CultureInfo.InvariantCulture)}{item.Suffix}");
+            }
+            // A pair needs one stem that is free for both files; singles take a " (n)" instead.
+            while (item.PairedVideo is not null
+                && (File.Exists(Target(folder, stem, item.Path)) || File.Exists(Target(folder, stem, item.PairedVideo))));
+
+            numbers[key] = number;
+            stem = FreeStem(folder, stem, item.Path, names);
+            Add(moves, item.Path, Target(folder, stem, item.Path));
+            if (item.PairedVideo is { } video)
+            {
+                var target = names.Reserve(folder, System.IO.Path.GetFileName(Target(folder, stem, video)));
+                Add(moves, video, target);
+            }
+        }
+
+        return moves;
+    }
+
+    private static Candidate Describe(RenameItem item)
+    {
+        var extension = System.IO.Path.GetExtension(item.Path);
+        var name = System.IO.Path.GetFileName(item.Path);
+        var date = DatePlan.For(item.Tags, name).Date.Local;
+        var isVideo = VideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+        if (item.PairedVideo is not null)
+        {
+            return new Candidate(item, date, "LIVE", 2, "LIVE");
+        }
+
+        if (!isVideo && item.Tags.Find("UserComment") == "Screenshot")
+        {
+            return new Candidate(item, date, "SCREEN_SHOT", 3, "SCREEN_SHOT");
+        }
+
+        var mode = Camera.Mode(item.Tags, isVideo, extension);
+        var source = MediaSource.Detect(item.Tags, name);
+        var prefix = FilePrefix.For(
+            isVideo, extension, source, item.Tags.Find("Make") ?? "", item.Tags.Find("Software"),
+            mode == "standard" ? null : mode, item.IsArt, item.IsArt ? source : null);
+        if (item.InstagramBatch is { Length: > 0 } batch && !item.IsArt)
+        {
+            var clean = NotNameCharacters().Replace(batch.Trim().ToUpperInvariant(), "_").Trim('_');
+            prefix = (clean.Length == 0 ? "INSTA" : "INSTA_" + clean) + (isVideo ? "_VID" : "_IMG");
+        }
+
+        // Videos share one sequence per date; stills count per prefix.
+        return new Candidate(item, date, prefix, isVideo ? 2 : 3, isVideo ? "video" : prefix);
+    }
+
+    private static bool AlreadyNamed(RenameItem item, string prefix, string day, int digits) =>
+        Regex.IsMatch(
+            System.IO.Path.GetFileNameWithoutExtension(item.Path),
+            $@"^{Regex.Escape(prefix)}_{day}_\d{{{digits},}}{Regex.Escape(item.Suffix)}( \(\d+\)|_\d{{3}})?$",
+            RegexOptions.CultureInvariant);
+
+    private static string Target(string folder, string stem, string source) =>
+        System.IO.Path.Combine(folder, stem + System.IO.Path.GetExtension(source).ToUpperInvariant());
+
+    private static string FreeStem(string folder, string stem, string source, NameReservations names)
+    {
+        var candidate = stem;
+        for (var i = 1; File.Exists(Target(folder, candidate, source)); i++)
+        {
+            candidate = string.Create(CultureInfo.InvariantCulture, $"{stem} ({i})");
+        }
+
+        return System.IO.Path.GetFileNameWithoutExtension(
+            names.Reserve(folder, System.IO.Path.GetFileName(Target(folder, candidate, source))));
+    }
+
+    // The media file and the sidecars that belong to it: name.xmp and name.ext.json.
+    private static void Add(List<PlannedMove> moves, string from, string to)
+    {
+        moves.Add(new PlannedMove(from, to));
+        foreach (var end in new[] { ".xmp", ".json", ".aae" })
+        {
+            var sidecar = System.IO.Path.ChangeExtension(from, end);
+            var target = System.IO.Path.ChangeExtension(to, end);
+            if (File.Exists(sidecar) && !moves.Exists(m => m.From.Equals(sidecar, StringComparison.OrdinalIgnoreCase)))
+            {
+                moves.Add(new PlannedMove(sidecar, target));
+            }
+
+            if (File.Exists(from + end))
+            {
+                moves.Add(new PlannedMove(from + end, to + end));
+            }
+        }
+    }
+}
