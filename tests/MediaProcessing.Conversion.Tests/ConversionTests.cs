@@ -210,6 +210,61 @@ public sealed class ConversionTests : IDisposable
         Assert.NotNull(new ExifToolMetadataReader(_exiftool).Read(source).Find(tag));
     }
 
+    /// <summary>Records every command and fails it.</summary>
+    private sealed class Refusing : IProcessRunner
+    {
+        private readonly Lock _gate = new();
+
+        public List<(string Tool, List<string> Arguments)> Calls { get; } = [];
+
+        public Task<ToolResult> RunAsync(
+            string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
+        {
+            lock (_gate) { Calls.Add((fileName, [.. arguments])); }
+            return Task.FromResult(new ToolResult(1, "", "refused"));
+        }
+    }
+
+    [Theory]
+    [InlineData("Display P3", true)]
+    [InlineData("sRGB IEC61966-2.1", false)]
+    public async Task A_Display_P3_picture_is_turned_into_sRGB(string profile, bool transformed)
+    {
+        var runner = new Refusing();
+        var tags = new MediaTags(new Dictionary<string, string> { ["ProfileDescription"] = profile });
+
+        await new MediaConverter(runner, _exiftool, new ConversionOptions { SrgbProfile = "srgb.icc" })
+            .ConvertAsync(_temp.File("a.jpg", "x"), tags, CancellationToken.None);
+
+        var arguments = runner.Calls.Single(c => c.Tool == "magick").Arguments;
+        Assert.Equal(transformed, arguments.Contains("srgb.icc"));
+    }
+
+    [Fact]
+    public async Task A_camera_with_three_raw_files_gets_its_own_profile_and_an_edited_one_is_kept()
+    {
+        var folder = Path.Combine(_temp.Path, "profiles");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "_generic.pp3"), "mine");
+        var runner = new Refusing();
+        var acme = new MediaTags(new Dictionary<string, string> { ["Make"] = "Acme", ["Model"] = "One X" });
+        var other = new MediaTags(new Dictionary<string, string> { ["Make"] = "Other", ["Model"] = "Two" });
+
+        using var converter = new MediaConverter(
+            runner, _exiftool, new ConversionOptions { ProfileFolder = folder, RawTherapee = "rt" });
+        await converter.ConvertAllAsync(
+            [(_temp.File("1.nef", "x"), acme), (_temp.File("2.nef", "x"), acme), (_temp.File("3.nef", "x"), acme),
+                (_temp.File("4.nef", "x"), other)],
+            CancellationToken.None);
+
+        var used = runner.Calls.Where(c => c.Tool == "rt")
+            .ToDictionary(c => Path.GetFileName(c.Arguments[^1]), c => c.Arguments[c.Arguments.IndexOf("-p") + 1]);
+        Assert.Equal(Path.Combine(folder, "Acme-One_X.pp3"), used["1.nef"]);
+        Assert.Equal(Path.Combine(folder, "_generic.pp3"), used["4.nef"]);
+        Assert.Contains("[RAW Bayer]", File.ReadAllText(used["1.nef"]), StringComparison.Ordinal);
+        Assert.Equal("mine", File.ReadAllText(used["4.nef"]));
+    }
+
     [Fact]
     public async Task A_video_keeps_its_artwork()
     {

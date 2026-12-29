@@ -31,16 +31,29 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
     {
         ArgumentNullException.ThrowIfNull(files);
         var results = new ConversionResult[files.Count];
+        var raws = files.Where(f => IsRaw(f.Source)).GroupBy(f => Camera(f.Tags))
+            .Where(g => g.Count() >= CameraProfiles.Enough).Select(g => g.Key).ToHashSet();
         await Parallel.ForAsync(
             0, files.Count,
             new ParallelOptions { MaxDegreeOfParallelism = options.Parallel, CancellationToken = cancellation },
             async (i, token) =>
-                results[i] = await ConvertAsync(files[i].Source, files[i].Tags, token).ConfigureAwait(false))
+                results[i] = await ConvertAsync(
+                    files[i].Source, files[i].Tags, raws.Contains(Camera(files[i].Tags)), token).ConfigureAwait(false))
             .ConfigureAwait(false);
         return results;
     }
 
-    public async Task<ConversionResult> ConvertAsync(string source, MediaTags tags, CancellationToken cancellation)
+    public Task<ConversionResult> ConvertAsync(string source, MediaTags tags, CancellationToken cancellation) =>
+        ConvertAsync(source, tags, ownProfile: false, cancellation);
+
+    private static bool IsRaw(string path) =>
+        RawExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    private static (string Make, string Model) Camera(MediaTags tags) =>
+        (tags.Find("Make")?.Trim() ?? "", tags.Find("Model")?.Trim() ?? "");
+
+    private async Task<ConversionResult> ConvertAsync(
+        string source, MediaTags tags, bool ownProfile, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(tags);
@@ -58,13 +71,15 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
             return new ConversionResult(source, source, ConversionOutcome.Unchanged);
         }
 
-        if (Is(".heic", ".heif") && Camera.Mode(tags, isVideo: false, extension) is "hdr" or "proraw")
+        if (Is(".heic", ".heif") && Core.Services.Metadata.Camera.Mode(tags, isVideo: false, extension) is "hdr" or "proraw")
         {
             return new ConversionResult(source, source, ConversionOutcome.Unchanged, "HDR or ProRAW is kept as recorded.");
         }
 
         var output = Reserve(Path.ChangeExtension(source, target));
         var keep = false;
+        var wide = !Is(".mov") && !Is(RawExtensions)
+            && tags.Find("ProfileDescription")?.Contains("Display P3", StringComparison.OrdinalIgnoreCase) == true;
         try
         {
             if (Is(".mov"))
@@ -73,22 +88,32 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
             }
             else if (Is(RawExtensions))
             {
-                await RunAsync(options.RawTherapee, ["-d", "-o", output, "-c", source], cancellation).ConfigureAwait(false);
+                string profile;
+                lock (_gate)
+                {
+                    var (make, model) = ownProfile ? Camera(tags) : ("", "");
+                    profile = CameraProfiles.For(options.ProfileFolder, make, model);
+                }
+
+                await RunAsync(
+                    options.RawTherapee, ["-d", "-p", profile, "-o", output, "-c", source], cancellation)
+                    .ConfigureAwait(false);
             }
             else
             {
+                string[] colour = wide ? ["-profile", options.SrgbProfile] : [];
                 await RunAsync(
                     options.Magick,
-                    [source, "-auto-orient", "-quality", options.Quality.ToString(CultureInfo.InvariantCulture), output],
+                    [source, "-auto-orient", .. colour, "-quality",
+                        options.Quality.ToString(CultureInfo.InvariantCulture), output],
                     cancellation).ConfigureAwait(false);
             }
 
-            CopyMetadata(source, output);
+            CopyMetadata(source, output, colourProfile: !wide);
             await VerifyAsync(source, output, cancellation).ConfigureAwait(false);
 
             // A change of format is the point; a re-encode or video that only grows is not worth keeping.
-            if ((target == extension || Is(".mov")) && new FileInfo(output).Length >= new FileInfo(source).Length
-                && target == extension)
+            if (!wide && target == extension && new FileInfo(output).Length >= new FileInfo(source).Length)
             {
                 return new ConversionResult(source, source, ConversionOutcome.Skipped, "The new file is not smaller.");
             }
@@ -148,11 +173,13 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
             : throw new ToolFailedException($"{Path.GetFileNameWithoutExtension(tool)} failed: {result.Errors.Trim()}");
     }
 
-    private void CopyMetadata(string source, string output)
+    private void CopyMetadata(string source, string output, bool colourProfile)
     {
+        // After a change of colour space the old profile would describe the wrong colours.
+        string[] profile = colourProfile ? ["-icc_profile"] : [];
         lock (_gate)
         {
-            exiftool.Execute(["-overwrite_original", "-tagsFromFile", source, "-all:all", "-unsafe", "-icc_profile", output]);
+            exiftool.Execute(["-overwrite_original", "-tagsFromFile", source, "-all:all", "-unsafe", .. profile, output]);
         }
     }
 

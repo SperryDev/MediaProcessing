@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="neutral.pp3" LogicalName="neutral.pp3" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\MediaProcessing.Core\MediaProcessing.Core.csproj" />
   </ItemGroup>
 
