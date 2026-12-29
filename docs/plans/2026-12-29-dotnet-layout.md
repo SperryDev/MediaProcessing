@@ -1,5 +1,5 @@
 # Reorganize MediaProcessing into the standard .NET layout
-State: draft
+State: approved
 Change: Sonnet review of the first draft, plus user answers: move Copilot files to Archive, declare package dependencies, AGPL-3.0.
 Concurrency: d66c218c3fdd
 
