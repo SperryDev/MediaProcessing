@@ -33,7 +33,7 @@ To D:\MediaProcessing\Archive: powershell/, .github/agents, .github/prompts, .gi
 - [ ] Done: tests pass; Archive holds every moved file
 
 ### Unit 3: Safety nets before moving code
-Status: pending
+Status: in progress
 Review: model=sonnet prompt=9434cc1f7a1a
 Added from the Sonnet review: untested ONNX error catch, AI wiring and conversion calls get tests before code moves.
 Depends: 2
