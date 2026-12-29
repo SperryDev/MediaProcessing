@@ -8,9 +8,10 @@ Concurrency: d66c218c3fdd
 ## Units
 
 ### Unit 1: Baseline, solution by component and standards tests
-Status: in progress
+Status: done
 Review: model=sonnet prompt=16e36b5a3ec8
 Sonnet review of the first draft; folded into this text: slnx rewrite moved here (was in a later unit, so tests could not pass); rules data-driven with negative cases; raw XML; baseline capture added.
+Commit: 769ca01
 Depends: none
 
 Org.Product is MediaProcessing. Files: tests/MediaProcessing.Tests/ (new), src/MediaProcessing/ (empty packaging csproj), MediaProcessing.slnx, every csproj, Directory.Build.props (keeps TreatWarningsAsErrors), .gitignore.
