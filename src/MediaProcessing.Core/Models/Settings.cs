@@ -18,6 +18,9 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     /// <summary>Video encoders in the order to try. The first that can encode on this machine is used.</summary>
     public IReadOnlyList<string> VideoEncoderPreference { get; init; } = Ffmpeg.Encoders;
 
+    /// <summary>Quality of converted pictures, 1 to 100.</summary>
+    public int JpegQuality { get; init; } = 90;
+
     public static Settings Default { get; } = new(OriginalsPolicy.DeleteAfterVerify, TempRoot: null, NetworkLookups: true);
 
     public static Settings Parse(string json)
@@ -42,6 +45,7 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
                 "modelPaths" => settings with { ModelPaths = ReadPaths(property) },
                 "modelFolder" => settings with { ModelFolder = ReadString(property) },
                 "videoEncoderPreference" => settings with { VideoEncoderPreference = ReadEncoders(property) },
+                "jpegQuality" => settings with { JpegQuality = ReadQuality(property) },
                 _ => throw new FormatException($"Unknown setting '{property.Name}'."),
             };
         }
@@ -88,6 +92,11 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
         property.Value.ValueKind == JsonValueKind.Object
             ? property.Value.EnumerateObject().ToDictionary(p => p.Name, p => ReadString(p))
             : throw Invalid(property, "an object expected");
+
+    private static int ReadQuality(JsonProperty property) =>
+        property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out var value) && value is >= 1 and <= 100
+            ? value
+            : throw Invalid(property, "a whole number from 1 to 100 expected");
 
     private static string ReadString(JsonProperty property) =>
         property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString()! : throw Invalid(property, "text expected");

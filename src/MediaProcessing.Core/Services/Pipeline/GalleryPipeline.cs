@@ -395,7 +395,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             services.OnStep("thumbnail");
             foreach (var file in files.Where(f => !f.Failed && !f.IsVideo))
             {
-                await thumbnails.EmbedAsync(file.Path, cancellation).ConfigureAwait(false);
+                await EmbedAsync(run, file, thumbnails, cancellation).ConfigureAwait(false);
             }
         }
 
@@ -708,8 +708,24 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
 
             if (file.IsVideo)
             {
-                await thumbnails.EmbedAsync(file.Path, cancellation).ConfigureAwait(false);
+                await EmbedAsync(run, file, thumbnails, cancellation).ConfigureAwait(false);
             }
+        }
+    }
+
+    // A file without a preview is still delivered.
+    private static async Task EmbedAsync(Run run, Staged file, IThumbnailer thumbnails, CancellationToken cancellation)
+    {
+        try
+        {
+            if (!await thumbnails.EmbedAsync(file.Path, cancellation).ConfigureAwait(false))
+            {
+                run.Errors.Add(file.Source, "thumbnail", new ToolFailedException("No preview could be embedded."));
+            }
+        }
+        catch (Exception ex) when (ex is ToolFailedException or IOException or System.ComponentModel.Win32Exception)
+        {
+            run.Errors.Add(file.Source, "thumbnail", ex);
         }
     }
 

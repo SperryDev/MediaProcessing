@@ -14,8 +14,12 @@ public sealed class Thumbnailer(IProcessRunner runner, ExifToolSession exiftool,
     {
         var extension = Path.GetExtension(path);
         var video = extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase);
-        if ((!video && !Stills.Contains(extension, StringComparer.OrdinalIgnoreCase))
-            || new FileInfo(path) is not { Exists: true, Length: > 0 })
+        if (!video && !Stills.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (new FileInfo(path) is not { Exists: true, Length: > 0 })
         {
             return false;
         }
@@ -62,15 +66,25 @@ public sealed class Thumbnailer(IProcessRunner runner, ExifToolSession exiftool,
         var seek = duration > 2 ? duration / 2 : duration * 0.4;
         foreach (var at in new[] { seek, 0 })
         {
-            await runner.RunAsync(
-                "ffmpeg",
-                ["-v", "error", "-ss", at.ToString("0.###", CultureInfo.InvariantCulture), "-i", path, "-vf",
-                    $"scale={size}:{size}:force_original_aspect_ratio=decrease", "-frames:v", "1", "-an", "-q:v", "2",
-                    "-y", preview],
-                ToolTimeout, cancellation).ConfigureAwait(false);
-            if (new FileInfo(preview) is { Exists: true, Length: > 0 })
+            var from = at.ToString("0.###", CultureInfo.InvariantCulture);
+            // A fast seek first, then a slow one, then one with the timestamps rebuilt.
+            string[][] inputs =
+            [
+                ["-ss", from, "-i", path],
+                ["-i", path, "-ss", from],
+                ["-fflags", "+genpts", "-i", path, "-ss", from],
+            ];
+            foreach (var input in inputs)
             {
-                return;
+                await runner.RunAsync(
+                    "ffmpeg",
+                    ["-v", "error", .. input, "-vf", $"scale={size}:{size}:force_original_aspect_ratio=decrease",
+                        "-frames:v", "1", "-an", "-q:v", "2", "-y", preview],
+                    ToolTimeout, cancellation).ConfigureAwait(false);
+                if (new FileInfo(preview) is { Exists: true, Length: > 0 })
+                {
+                    return;
+                }
             }
         }
     }

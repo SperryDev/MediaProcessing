@@ -10,7 +10,7 @@ internal static class ConversionServices
 {
     public static Func<IMediaConverter> Converters(Settings settings, IProcessRunner runner, ExifToolSession exiftool)
     {
-        var options = new ConversionOptions(settings.VideoEncoderPreference);
+        var options = new ConversionOptions(settings.VideoEncoderPreference, Quality: settings.JpegQuality);
         var encoders = new VideoEncoderChoice(runner, options);
         return () => new MediaConverter(runner, exiftool, options, encoders);
     }

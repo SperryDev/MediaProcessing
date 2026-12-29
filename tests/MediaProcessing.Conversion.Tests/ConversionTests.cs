@@ -211,6 +211,49 @@ public sealed class ConversionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_video_keeps_its_artwork()
+    {
+        var source = Video();
+        var art = Make("art.jpg", "-size", "32x32", "xc:red");
+        _exiftool.Execute(["-overwrite_original", $"-ItemList:CoverArt<={art}", source]);
+        Assert.NotNull(new ExifToolMetadataReader(_exiftool).Read(source).Find("CoverArt"));
+
+        var result = await Convert(Converter(), source);
+
+        Assert.NotNull(new ExifToolMetadataReader(_exiftool).Read(result.Delivered).Find("CoverArt"));
+    }
+
+    /// <summary>Probes a ten second clip and never writes a frame.</summary>
+    private sealed class NoFrames : IProcessRunner
+    {
+        public List<string> Grabs { get; } = [];
+
+        public Task<ToolResult> RunAsync(
+            string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
+        {
+            if (fileName == "ffmpeg")
+            {
+                Grabs.Add(string.Join(' ', arguments));
+            }
+
+            return Task.FromResult(new ToolResult(0, "10", ""));
+        }
+    }
+
+    [Fact]
+    public async Task A_frame_that_cannot_be_reached_is_tried_in_other_ways()
+    {
+        var runner = new NoFrames();
+
+        Assert.False(await new Thumbnailer(runner, _exiftool).EmbedAsync(_temp.File("a.mp4", "x"), CancellationToken.None));
+
+        // Seeking before the input, then after it, then with rebuilt timestamps, then the first frame.
+        Assert.Contains(runner.Grabs, g => g.IndexOf("-ss", StringComparison.Ordinal) < g.IndexOf("-i ", StringComparison.Ordinal));
+        Assert.Contains(runner.Grabs, g => g.IndexOf("-ss", StringComparison.Ordinal) > g.IndexOf("-i ", StringComparison.Ordinal));
+        Assert.Contains(runner.Grabs, g => g.Contains("+genpts", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_broken_file_gets_no_thumbnail()
     {
         var empty = _temp.File("a.jpg", "");

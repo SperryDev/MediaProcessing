@@ -34,6 +34,19 @@ public sealed class ConversionServicesTests : IDisposable
     }
 
     [Fact]
+    public async Task Stills_are_written_at_the_quality_in_the_settings()
+    {
+        var runner = new Recorder();
+        using var converter = ConversionServices.Converters(Settings.Parse("""{"jpegQuality":75}"""), runner, _exiftool)();
+
+        await converter.ConvertAllAsync(
+            [(_temp.File("a.bmp"), new MediaProcessing.Core.Services.Metadata.MediaTags(new Dictionary<string, string>()))],
+            CancellationToken.None);
+
+        Assert.Contains(runner.Calls, c => c.Contains("-quality 75", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Videos_use_the_first_preferred_encoder_that_works_and_it_is_probed_once()
     {
         var runner = new Recorder();
