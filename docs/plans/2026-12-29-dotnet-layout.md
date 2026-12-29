@@ -93,9 +93,10 @@ New src/MediaProcessing.Exports (Instagram, Snapchat, TikTok importers and the i
 - [ ] Done: all tests pass; differences from the baseline are none or explained
 
 ### Unit 8: Packaging project
-Status: in progress
+Status: done
 Review: model=sonnet prompt=8ebc7fe87b1f
 Sonnet review folded in: dependencies declared (user decision), exact DLL set, fresh pack folder, consumer smoke test.
+Commit: ae61607
 Depends: 7
 
 src/MediaProcessing has no code. It references Core, Analysis, Conversion and Exports with PrivateAssets=all and copies their DLLs into lib/net10.0 with a custom pack target; third-party dependencies are declared in the package (user decision, differs from the spec's SuppressDependenciesWhenPacking). IncludeBuildOutput=false. Cli is the program and is not in the package.
