@@ -68,9 +68,10 @@ New src/MediaProcessing.Analysis and tests/MediaProcessing.Analysis.Tests: detec
 - [ ] Done: all tests pass, including the composition and failing-model tests
 
 ### Unit 6: Extract the Conversion component
-Status: in progress
+Status: done
 Review: model=sonnet prompt=64af993f9453
 Sonnet review folded in: shared records stay in Core, required factories keep per-chunk lifetime, banned type names listed.
+Commit: 46266ec
 Depends: 5
 
 New src/MediaProcessing.Conversion (MediaConverter, Thumbnailer) and tests project. ConversionOptions, ConversionResult and ConversionOutcome stay in Core/Models; Core/Contracts gets the converter and thumbnailer interfaces; PipelineServices takes required factories that keep the per-chunk lifetime. Cli wires it.
