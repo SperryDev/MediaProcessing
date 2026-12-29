@@ -1,85 +1,87 @@
 # Reorganize MediaProcessing into the standard .NET layout
 State: draft
+Change: Sonnet review of the first draft, plus user answers: move Copilot files to Archive, declare package dependencies, AGPL-3.0.
 
 ## Units
 
-### Unit 1: Repo-standards tests and build settings
+### Unit 1: Baseline, solution by component and standards tests
 Status: pending
 
-Org.Product is MediaProcessing (no org prefix). Files: tests/MediaProcessing.Tests/ (new), Directory.Build.props, every csproj, version.json, .gitignore, .gitattributes, MediaProcessing.slnx.
-- [ ] Failing test: each csproj declares TargetFramework net10.0, Nullable and ImplicitUsings; folder, project, assembly and root namespace names match; every csproj on disk is in the slnx exactly once; no solution folder repeats or is named src or tests; non-packaging projects set IsPackable=false
-- [ ] Make the csproj and props changes; version.json releases from main only
-- [ ] Done: new tests and the existing 362 pass
+Org.Product is MediaProcessing. Files: tests/MediaProcessing.Tests/ (new), src/MediaProcessing/ (empty packaging csproj), MediaProcessing.slnx, every csproj, Directory.Build.props (keeps TreatWarningsAsErrors), .gitignore.
+Baseline, before any code moves, saved outside the repo in F:\scratch\layout-baseline: publish the current Cli win-x64 and record its file list; run a generated fixture with fixed settings and save an Export-Snapshot.ps1 output; one real-model run if the models are present; record the test count (362).
+- [ ] Failing tests, reading raw csproj XML and skipping bin/obj: net10.0, Nullable and ImplicitUsings in each csproj; folder, project, assembly and root namespace match; at least one project found; every csproj on disk in the slnx exactly once; no folder repeats or is named src or tests; each folder holds that component's source and test project; product folder, Core, then alphabetical; IsPackable=false except the packaging project. Rules apply to whatever projects exist; each rule helper has a negative case
+- [ ] Rewrite the slnx by component (MediaProcessing, Core, Cli) and add projects to it in the units that create them
+- [ ] Done: all tests pass; baseline files exist
 
-### Unit 2: Move the PowerShell module out of the repo
+### Unit 2: Move the PowerShell module and Copilot files out of the repo
 Status: pending
 
-Move powershell/ to D:\MediaProcessing\Archive\powershell (user decision). Files: tools/Invoke-Capture.ps1 (module path becomes a required parameter), README.md, CLAUDE.md, docs/, .gitignore, D:\MediaProcessing\CLAUDE.md (lists Archive/).
-- [ ] Failing test: the repo has no powershell/ folder and no tracked path or doc link into it
-- [ ] Copy to Archive, compare file count and hashes, then remove from the repo
+To D:\MediaProcessing\Archive: powershell/, .github/agents, .github/prompts, .github/copilot-*.md, .github/PROTECTED_FILES.md (user decisions). Files: tools/Invoke-Capture.ps1 (module path becomes a required parameter), README.md (module fallback is now the Archive), CLAUDE.md, docs/, .gitignore (drop powershell/ lines), D:\MediaProcessing\CLAUDE.md (lists Archive/; outside git).
+- [ ] Failing test: no tracked file under powershell/ or the moved .github paths, and no Markdown path link to them (docs/plans excluded)
+- [ ] Create Archive, refuse to overwrite, copy, compare file count and hashes, only then git rm. Ignored obj/ leftovers stay until asked
 - [ ] Done: tests pass; Archive holds every moved file
 
-### Unit 3: Core layout and one public type per file
+### Unit 3: Safety nets before moving code
 Status: pending
 
-Core gets Contracts/, Models/, Services/<area>/, Extensions/. Namespaces follow folders, so public namespaces change (MediaProcessing.Core.X becomes Core.Contracts, Core.Models or Core.Services.X). AI model loading leaves Models/ for Analysis in unit 4. Metadata, Input, Tools, Storage and Diagnostics stay in Core because several components use them.
-- [ ] Failing test: each .cs file under src declares at most one public type; Core has only those four top folders
-- [ ] Move and split the files; no behaviour change
-- [ ] Done: all tests pass with no test logic edited, only usings
+Tests only, plus the smallest extraction needed to test the wiring. Files: tests/MediaProcessing.Cli.Tests/ (new, takes CLI, golden and end-to-end pipeline tests, with fixtures and their None copy item), src/MediaProcessing.Cli/PipelineHandler.cs. TempFolder is shared by linked Compile Include; DiagnosticsTests is split.
+- [ ] Add tests: a model that throws OnnxRuntimeException still delivers the file and records the error; default settings compose a non-null analyzer and caption writer (extract a composition method); a pipeline run converts a video and embeds a thumbnail
+- [ ] Done: all tests pass; total count is 362 plus the new ones
 
-### Unit 4: Extract the Analysis component
+### Unit 4: Core layout and one public type per file
 Status: pending
 
-New src/MediaProcessing.Analysis (detectors, image analyzer, LLM, ONNX model loading and manifest, LLamaSharp and OnnxRuntime packages) and tests/MediaProcessing.Analysis.Tests. The pipeline in Core reaches it only through interfaces in Core/Contracts. Component holds its Adapter, Formatter and Variant types where it has them; no empty placeholder types.
-- [ ] Failing test: component projects reference Core only; Core references no component and no LLamaSharp or OnnxRuntime
-- [ ] Move code and its tests; embedded models.json and places365.txt move with it
-- [ ] Done: all tests pass
+Core has only Contracts/ (interfaces), Models/ (Settings, RunOptions, shared records), Services/<area>/ (Dedup, Diagnostics, Enrich, Geo, Input, Metadata, Output, Pipeline, Rename, Repair, Setup, Storage, Tools) and Extensions/ when it has content. Public namespaces become MediaProcessing.Core.Contracts, .Core.Models and .Core.Services.<area> (approving the plan approves this). Metadata, Input, Tools, Storage and Diagnostics stay in Core because several components use them. Areas that move to components later (Analysis, AI Models, Conversion, Exports) keep their place until their unit.
+- [ ] Failing test (reflection or Roslyn, counting record, record struct, enum, delegate and nested public types as allowed only inside their owner; with a negative case): one top-level public type per file under src
+- [ ] Write the old-to-new namespace table into docs/plans, then move and split; keep embedded LogicalName values
+- [ ] Done: all tests pass with only usings edited
 
-### Unit 5: Extract the Conversion component
+### Unit 5: Extract the Analysis component
 Status: pending
 
-New src/MediaProcessing.Conversion (media converter, thumbnailer) and tests/MediaProcessing.Conversion.Tests; interfaces in Core/Contracts.
-- [ ] Failing test: the unit 4 reference rules also cover Conversion, and Core has no conversion types
+New src/MediaProcessing.Analysis and tests/MediaProcessing.Analysis.Tests: detectors, image analyzer, caption writer, LLM, ONNX model store and manifest, LLamaSharp and OnnxRuntime packages, embedded models.json and places365.txt. Core/Contracts gets the analyzer and caption interfaces and ModelUnavailableException; model failures (OnnxRuntimeException) are wrapped in a Core exception so the pipeline behaves as before. Cli references and wires it in this unit. AiSettingsTests stays in Core tests.
+- [ ] Failing tests: component projects reference Core only; Core references no component and no LLamaSharp or OnnxRuntime
 - [ ] Move code and tests
-- [ ] Done: all tests pass
+- [ ] Done: all tests pass, including the composition and failing-model tests
 
-### Unit 6: Extract the Exports component
+### Unit 6: Extract the Conversion component
 Status: pending
 
-New src/MediaProcessing.Exports (Instagram, Snapchat, TikTok imports) and tests/MediaProcessing.Exports.Tests; interfaces and shared import models in Core.
-- [ ] Failing test: the reference rules also cover Exports, and Core has no export importer types
+New src/MediaProcessing.Conversion (MediaConverter, Thumbnailer) and tests project. ConversionOptions, ConversionResult and ConversionOutcome stay in Core/Models; Core/Contracts gets the converter and thumbnailer interfaces; PipelineServices takes required factories that keep the per-chunk lifetime. Cli wires it.
+- [ ] Failing test: Core has no type named MediaConverter or Thumbnailer
 - [ ] Move code and tests
-- [ ] Done: all tests pass
+- [ ] Done: all tests pass, including the convert-and-thumbnail pipeline test
 
-### Unit 7: Cli composition and solution order
+### Unit 7: Extract the Exports component
 Status: pending
 
-Cli is the program, not a library component: it is the one project that references every component and wires the contracts. New tests/MediaProcessing.Cli.Tests takes the CLI and end-to-end pipeline tests. Slnx folders: MediaProcessing, Core, then Analysis, Cli, Conversion, Exports, each with its source and test project, forward slashes.
-- [ ] Failing test: slnx folder names and order; each folder holds that component's source and test project
-- [ ] Wire Cli, move the tests, rewrite the slnx
-- [ ] Done: all tests pass; a published Cli runs doctor and a fixture run as before
+New src/MediaProcessing.Exports (Instagram, Snapchat, TikTok importers and the internal Json helper) and tests project. ImportInfo, ImportPlan and ImportItem stay in Core/Models. One contract in Core/Contracts covers the three differing signatures (input: source folder, gallery, download handler, wait, cache, known set; async), and PipelineServices requires it. Cli wires it.
+- [ ] Failing test: Core has no importer type; default composition supplies all three importers
+- [ ] Move code and tests
+- [ ] Compare with the unit 1 baseline: snapshot output identical, published file list has the same native files (onnxruntime, DirectML, llama), one real-model run if models are present
+- [ ] Done: all tests pass; differences from the baseline are none or explained
 
 ### Unit 8: Packaging project
 Status: pending
 
-src/MediaProcessing has no code. It references Core and the components with PrivateAssets=all, sets SuppressDependenciesWhenPacking and copies their DLLs into lib/ with a custom pack target. Known effect: the package then declares no third-party dependencies, so a consumer must add LLamaSharp, OnnxRuntime, MetadataExtractor, GeoTimeZone and Sqlite itself.
-- [ ] Failing test: pack the project and check lib/net10.0 holds every Core and component DLL, and the nuspec lists no dependencies
-- [ ] Implement the pack target
-- [ ] Done: dotnet pack succeeds and the test passes
+src/MediaProcessing has no code. It references Core, Analysis, Conversion and Exports with PrivateAssets=all and copies their DLLs into lib/net10.0 with a custom pack target; third-party dependencies are declared in the package (user decision, differs from the spec's SuppressDependenciesWhenPacking). IncludeBuildOutput=false. Cli is the program and is not in the package.
+- [ ] Failing test: pack to a fresh temp folder; lib/net10.0 holds exactly the four DLLs; the nuspec lists every third-party dependency and no MediaProcessing project
+- [ ] Smoke test: restore the package from a local feed into a scratch console app and call into each component
+- [ ] Done: dotnet pack succeeds with no warnings and both tests pass
 
-### Unit 9: CI and README
+### Unit 9: CI, README and licence
 Status: pending
 
-Files: .github/workflows/ci.yml, README.md, docs/.
-- [ ] Failing test: ci.yml runs on pull_request and pushes to main, checks out with fetch-depth 0, restores, builds Release, tests, packs, uploads the package and a published win-x64 Cli, and publishes to GitHub Packages only on main pushes
-- [ ] Write ci.yml; README with package table, how it works, usage, build, test, branches, publishing
+Files: .github/workflows/ci.yml, README.md (also the package readme), LICENSE (AGPL-3.0, standard text from the SPDX list; downloading it needs the user's yes), package licence expression, docs/.
+- [ ] Failing test parsing ci.yml per step and order: pull_request and pushes to main; fetch-depth 0; keeps the choco install of exiftool, ffmpeg, imagemagick; restore, build Release, test, pack, upload package and published win-x64 Cli; publish to GitHub Packages with packages: write, only on main pushes, with --skip-duplicate
+- [ ] Write ci.yml, README (package table, how it works, usage, build, test, branches, publishing), LICENSE
 - [ ] Done: build, tests and pack succeed locally
 
 ### Unit 10: Publish, branches and protection
 Status: pending
 
-Needs the user's answers: commit author for the public repo, then go-ahead to push and to change repository settings. Public content gets a personal-data scan first.
-- [ ] Scan the tree and history for personal data
-- [ ] Push main; create dev and wip from it
-- [ ] Protect main and dev: PRs only, CI required, no force push (ask before changing settings)
+Needs the user: commit author for the public repo (Richard@SperryFamily.net is on the existing commits), explicit yes for the first push, and for changing repository settings. SperryDev/MediaProcessing exists, is public and empty.
+- [ ] Scan all history, not just the tree, for personal data (powershell/ stays in history unless rewritten: offer a single fresh commit, with a git bundle backup first)
+- [ ] Merge feature/dotnet-layout locally; add the remote; push main once, create dev and wip
+- [ ] After CI has run once, protect main and dev: PRs only, build-test required, no force push, merge commits allowed
 - [ ] Done: CI is green on GitHub and the package appears in GitHub Packages
