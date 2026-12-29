@@ -216,6 +216,9 @@ public static partial class Enricher
         put("IPTC:Country-PrimaryLocationName", place.Country);
         put("XMP-iptcCore:CountryCode", place.CountryCode);
         put("IPTC:Country-PrimaryLocationCode", place.CountryCode);
+        put("XMP-iptcCore:Location", place.Venue);
+        // IPTC holds 32 characters here.
+        put("IPTC:Sub-location", place.Venue is { Length: > 32 } venue ? venue[..32] : place.Venue);
     }
 
     private static void Dates(EnrichInput input, Action<string, string?> put)

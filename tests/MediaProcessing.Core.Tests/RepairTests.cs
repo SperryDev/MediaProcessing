@@ -163,7 +163,7 @@ public sealed class RepairTests : IDisposable
         try
         {
             var first = await geocoder.LookupAsync(34.5, -118.25, TestContext.Token);
-            var near = await geocoder.LookupAsync(34.5005, -118.25, TestContext.Token);
+            var near = await geocoder.LookupAsync(34.5003, -118.25, TestContext.Token);
             await geocoder.LookupAsync(10, 10, TestContext.Token);
 
             Assert.Equal(("Town", "State", "Land", "LA", "Blue Cafe", "Cafe"),
@@ -203,6 +203,39 @@ public sealed class RepairTests : IDisposable
 
         Assert.Null(await geocoder.LookupAsync(1, 1, TestContext.Token));
         Assert.Empty(server.Requests);
+    }
+
+    private const string Suburb =
+        """{"name":"Town","type":"administrative","address":{"city":"Town","country":"Land"}}""";
+
+    private const string Museum = """{"elements":[{"tags":{"name":"Old Hall","tourism":"museum"}}]}""";
+
+    [Fact]
+    public async Task A_venue_is_looked_up_for_each_spot_and_the_city_is_reused()
+    {
+        var server = new Server((HttpStatusCode.OK, Suburb), (HttpStatusCode.OK, Museum), (HttpStatusCode.OK, "{}"));
+        var (geocoder, _) = NewGeocoder(server);
+
+        var first = await geocoder.LookupAsync(34.5, -118.25, TestContext.Token);
+        var away = await geocoder.LookupAsync(34.51, -118.25, TestContext.Token);
+
+        Assert.Equal(("Old Hall", "Museum"), (first!.Venue, first.Category));
+        Assert.Equal(("Town", null, null), (away!.City, away.Venue, away.Category));
+        Assert.Equal(
+            ["nominatim.openstreetmap.org", "overpass-api.de", "overpass-api.de"],
+            server.Requests.Select(r => r.RequestUri!.Host));
+    }
+
+    [Fact]
+    public async Task Points_close_together_are_looked_up_once_ahead_of_time()
+    {
+        var server = new Server((HttpStatusCode.OK, City), (HttpStatusCode.OK, City));
+        var (geocoder, _) = NewGeocoder(server);
+
+        await geocoder.WarmAsync([(34.5, -118.25), (34.51, -118.25), (10, 10)], TestContext.Token);
+
+        Assert.Equal(2, server.Requests.Count(r => r.RequestUri!.Host.StartsWith("nominatim", StringComparison.Ordinal)));
+        Assert.Equal(2, server.Requests.Count);
     }
 
     private static class TestContext

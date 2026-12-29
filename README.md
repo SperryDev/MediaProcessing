@@ -47,13 +47,13 @@ The default is to delete each original after its copy is verified. Use `--origin
 |---|---|---|
 | `originals` | `delete`, `keep` or `move-aside` | `delete` |
 | `tempRoot` | Work folder | system temp |
-| `networkLookups` | Place names and model downloads | `true` |
+| `networkLookups` | Place names (OpenStreetMap: Nominatim, and Overpass for the venue within 50 m) and model downloads | `true` |
 | `homeTimeZone` | Time zone for dates without one | none |
 | `outputLayout` | `PhotoPrism`, `Flat`, `Lightroom`, `GooglePhotos`, `MicrosoftPhotos`, `ByMode`, `None` | `PhotoPrism` |
 | `ai` | Any of `nsfw`, `face`, `scene`, `art`, `outfit`, `blur`, `llm` | `nsfw`, `art`, `blur`, `llm` |
 | `modelPaths` | Model files by name; required for `art` and `scene` | none |
 | `videoEncoderPreference` | Encoders to try in order: `av1_nvenc`, `h264_nvenc`, `hevc_nvenc`, `h264_amf`, `hevc_amf`, `h264_qsv`, `hevc_qsv`, `libx264` | that order |
-| `aiThresholds` | Scores a finding needs, by name: `explicit`, `suggestive`, `art`, `artBorderline`, `outfit`, `scene` | 0.5, 0.65, 0.6, 0.45, 0.45, 0.45 |
+| `aiThresholds` | Scores a finding needs, by name: `explicit`, `topless`, `nudeBeach`, `suggestive`, `art`, `artBorderline`, `outfit` | 0.5, 0.5, 0.5, 0.65, 0.6, 0.45, 0.45 |
 | `removeZipsUnattended` | Whether delivered source zips are removed when there is nobody to ask. At a console the run asks first | `false` |
 | `jpegQuality` | Quality of converted pictures, 1 to 100 | 90 |
 | `modelFolder` | Downloaded models | `%LOCALAPPDATA%\MediaProcessing\models` |

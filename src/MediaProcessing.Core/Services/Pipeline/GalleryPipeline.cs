@@ -323,6 +323,12 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             file.Date = DatePlan.For(file.Tags, System.IO.Path.GetFileName(file.Path)).Date;
         }
 
+        // Places are looked up while the other steps run, because the services allow about one request a second.
+        var places = run.Does(StepKind.Enrich)
+            ? services.Geocoder.WarmAsync(
+                files.Select(f => Position(f.Tags)).OfType<(double, double)>().ToList(), cancellation)
+            : Task.CompletedTask;
+
         if (run.Does(StepKind.Repair))
         {
             services.OnStep("repair");
@@ -364,6 +370,15 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         if (run.Does(StepKind.Enrich))
         {
             services.OnStep("enrich");
+            try
+            {
+                await places.ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+            {
+                // Each file looks its own place up again and reports what goes wrong.
+            }
+
             foreach (var file in files.Where(f => !f.Failed))
             {
                 cancellation.ThrowIfCancellationRequested();
@@ -700,13 +715,18 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         }
     }
 
+    private static (double Latitude, double Longitude)? Position(MediaTags tags) =>
+        OffsetPlan.Coordinate(tags, "GPSLatitude", 'S') is { } latitude
+            && OffsetPlan.Coordinate(tags, "GPSLongitude", 'W') is { } longitude
+            ? (latitude, longitude)
+            : null;
+
     private async Task EnrichAsync(Run run, Staged file, CancellationToken cancellation)
     {
         try
         {
             Place? place = null;
-            if (OffsetPlan.Coordinate(file.Tags, "GPSLatitude", 'S') is { } latitude
-                && OffsetPlan.Coordinate(file.Tags, "GPSLongitude", 'W') is { } longitude)
+            if (Position(file.Tags) is var (latitude, longitude))
             {
                 place = await services.Geocoder.LookupAsync(latitude, longitude, cancellation).ConfigureAwait(false);
             }
