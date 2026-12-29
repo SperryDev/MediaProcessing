@@ -70,6 +70,15 @@ public sealed class ModelStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_download_that_does_not_match_its_hash_is_deleted_and_reported()
+    {
+        var error = await Assert.ThrowsAsync<ModelUnavailableException>(() => Resolve(Store(body: new byte[] { 9 })));
+
+        Assert.Contains("does not match its hash", error.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(_temp.Path, "m.onnx.part")));
+    }
+
+    [Fact]
     public async Task An_interrupted_download_continues()
     {
         _temp.File("m.onnx.part", "\u0001\u0002");

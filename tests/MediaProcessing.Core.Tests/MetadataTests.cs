@@ -179,6 +179,10 @@ public sealed class MetadataTests : IDisposable
     }
 
     [Fact]
+    public void The_IPTC_digest_is_renewed_on_every_write_even_with_nothing_to_change() =>
+        Assert.Contains("-IPTCDigest=new", MetadataWriter.Arguments(new PendingMetadata(), isVideo: false));
+
+    [Fact]
     public void Iptc_date_without_time_is_refused()
     {
         var pending = new PendingMetadata();

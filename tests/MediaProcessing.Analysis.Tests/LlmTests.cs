@@ -66,6 +66,39 @@ public sealed class LlmTests
     }
 
     [Fact]
+    public async Task A_sure_answer_is_also_written_as_the_IPTC_caption()
+    {
+        var pending = await Enrich(new Fake(_ => Task.FromResult("""{"caption": "A day in Exeter.", "confidence": 0.9}""")));
+
+        Assert.Equal("A day in Exeter.", pending.Values["IPTC:Caption-Abstract"]);
+    }
+
+    [Theory]
+    [InlineData("Caption-Abstract")]
+    [InlineData("Description")]
+    public async Task A_file_with_a_caption_already_is_not_sent(string field)
+    {
+        var model = new Fake(_ => Task.FromResult(""));
+
+        await Enrich(model, Tags(("City", "Exeter"), ("Country", "England"), (field, "mine")));
+
+        Assert.Empty(model.Prompts);
+    }
+
+    [Fact]
+    public async Task A_file_with_a_caption_queued_in_this_run_is_not_sent()
+    {
+        var model = new Fake(_ => Task.FromResult(""));
+        using var enricher = new LlmEnricher(_ => Task.FromResult<ILanguageModel>(model), _warnings.Add, LlmLimits.Default);
+        var pending = new PendingMetadata();
+        pending.Set("XMP:Description", "already");
+
+        await enricher.EnrichAsync(Known, pending, CancellationToken.None);
+
+        Assert.Empty(model.Prompts);
+    }
+
+    [Fact]
     public async Task A_slow_or_missing_model_writes_nothing_and_warns()
     {
         var slow = await Enrich(

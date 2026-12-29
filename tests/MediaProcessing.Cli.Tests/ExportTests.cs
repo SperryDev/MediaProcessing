@@ -171,6 +171,41 @@ public sealed class ExportTests : IDisposable
     }
 
     [Fact]
+    public async Task Instagram_the_first_record_for_a_file_gives_its_text_and_escaped_paths_match()
+    {
+        var picture = Picture(Path.Combine(_temp.Path, "in", "a 1.jpg"));
+        var profile = Text("p.json", """{"profile_user":[{"string_map_data":{"Username":{"value":"sam"}}}]}""");
+        var posts = Text("posts.json", """
+            [{"title":"first","media":[{"uri":"media/posts/a%201.jpg","creation_timestamp":1623751200}]},
+             {"title":"second","media":[{"uri":"media\\posts\\a 1.jpg","creation_timestamp":1623751200}]}]
+            """);
+        Zip("instagram-sam-2021-07-01-c.zip", ("personal_information/personal_information.json", profile),
+            ("your_instagram_activity/content/posts_1.json", posts), ("media/posts/a 1.jpg", picture));
+
+        var summary = await Run(PipelineKind.Instagram);
+
+        Assert.Empty(summary.Errors);
+        Assert.Equal("first", Read(Assert.Single(Delivered())).Find("Description"));
+    }
+
+    [Fact]
+    public async Task TikTok_video_without_a_cover_gets_no_cover_art()
+    {
+        var json = Text(@"source\user_data_tiktok.json", """
+            {"Profile And Settings":{"Profile Info":{"ProfileMap":{"userName":"..","profilePhoto":"N/A"}}},
+             "Post":{"Posts":{"VideoList":[{"Date":"2021-06-15 10:00:00","Link":"VIDEO_LINK","Title":"t","Sound":"N/A","Likes":"3"}]}}}
+            """.Replace("VIDEO_LINK", VideoLink, StringComparison.Ordinal));
+        var clip = Path.Combine(_temp.Path, "clip.mp4");
+        Tool("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x64:d=1:r=10", "-pix_fmt", "yuv420p", clip);
+        var handler = new Recorded(_ => Content(File.ReadAllBytes(clip), "video/mp4"));
+
+        var summary = await Run(PipelineKind.TikTok, handler);
+
+        Assert.Empty(summary.Errors);
+        Assert.Null(Read(Assert.Single(Delivered(@"galleries\tiktok_user"))).Find("CoverArt"));
+    }
+
+    [Fact]
     public async Task Snapchat_reads_the_gallery_folder_and_fails_on_a_missing_part()
     {
         Picture(Path.Combine(_temp.Path, "gallery", "a.jpg"));
