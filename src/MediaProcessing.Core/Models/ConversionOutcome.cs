@@ -1,5 +1,5 @@
 using System.Globalization;
 
-namespace MediaProcessing.Core.Conversion;
+namespace MediaProcessing.Core.Models;
 
 public enum ConversionOutcome { Converted, Unchanged, Skipped, Failed }

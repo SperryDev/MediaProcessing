@@ -2,10 +2,10 @@ using System.Globalization;
 using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Services.Tools;
 
-namespace MediaProcessing.Core.Conversion;
+namespace MediaProcessing.Conversion;
 
 /// <summary>Embeds a small preview in a staged JPEG, WebP, HEIC or MP4.</summary>
-public sealed class Thumbnailer(IProcessRunner runner, ExifToolSession exiftool, int maxSize = 500, int quality = 80)
+public sealed class Thumbnailer(IProcessRunner runner, ExifToolSession exiftool, int maxSize = 500, int quality = 80) : IThumbnailer
 {
     private static readonly string[] Stills = [".jpg", ".jpeg", ".webp", ".heic"];
     private static readonly TimeSpan ToolTimeout = TimeSpan.FromMinutes(2);

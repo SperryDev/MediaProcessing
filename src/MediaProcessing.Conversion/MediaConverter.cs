@@ -5,13 +5,13 @@ using MediaProcessing.Core.Services.Input;
 using MediaProcessing.Core.Services.Metadata;
 using MediaProcessing.Core.Services.Tools;
 
-namespace MediaProcessing.Core.Conversion;
+namespace MediaProcessing.Conversion;
 
 /// <summary>
 /// Converts staged copies. It never deletes or changes a source: a new file appears beside it, and only once
 /// it has been checked.
 /// </summary>
-public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exiftool, ConversionOptions options) : IDisposable
+public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exiftool, ConversionOptions options) : IMediaConverter
 {
     // Consumer NVIDIA drivers refuse more concurrent encoding sessions than this.
     private const int HardwareSessions = 3;

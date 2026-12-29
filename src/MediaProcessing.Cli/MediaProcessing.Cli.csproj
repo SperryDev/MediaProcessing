@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MediaProcessing.Analysis\MediaProcessing.Analysis.csproj" />
+    <ProjectReference Include="..\MediaProcessing.Conversion\MediaProcessing.Conversion.csproj" />
   </ItemGroup>
 
   <ItemGroup>

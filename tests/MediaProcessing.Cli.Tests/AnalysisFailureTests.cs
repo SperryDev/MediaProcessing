@@ -1,5 +1,6 @@
 using System.Reflection;
 using MediaProcessing.Analysis;
+using MediaProcessing.Conversion;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Geo;
 using MediaProcessing.Core.Services.Pipeline;
@@ -35,6 +36,8 @@ public sealed class AnalysisFailureTests : IDisposable
         var services = new PipelineServices(
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), (_, _) => Task.FromResult(true))
         {
+            CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
+            CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
             Analyzer = analyzer,
         };
         var settings = Settings.Default with { TempRoot = Path.Combine(_temp.Path, "tmp"), OutputLayout = OutputLayout.None };

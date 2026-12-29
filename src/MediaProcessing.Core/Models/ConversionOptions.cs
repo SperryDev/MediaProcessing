@@ -1,7 +1,7 @@
 using System.Globalization;
 using MediaProcessing.Core.Services.Tools;
 
-namespace MediaProcessing.Core.Conversion;
+namespace MediaProcessing.Core.Models;
 
 public sealed record ConversionOptions(
     string Encoder = Ffmpeg.SoftwareEncoder, int Parallel = 4, int Quality = 90, string Ffmpeg = "ffmpeg",

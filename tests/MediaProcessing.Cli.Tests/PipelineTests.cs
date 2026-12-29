@@ -1,4 +1,5 @@
 using System.Net;
+using MediaProcessing.Conversion;
 using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Geo;
@@ -29,6 +30,8 @@ public sealed class PipelineTests : IDisposable
         new(new PipelineServices(
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), scan ?? ((_, _) => Task.FromResult(true)))
         {
+            CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
+            CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
             OnStep = step =>
             {
                 _steps.Add(step);

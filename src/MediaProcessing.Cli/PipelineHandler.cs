@@ -1,3 +1,4 @@
+using MediaProcessing.Conversion;
 using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Dedup;
@@ -27,6 +28,8 @@ internal sealed class PipelineHandler(TextWriter output, TextWriter error, Cance
             error.WriteLine);
         var services = new PipelineServices(runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner))
         {
+            CreateConverter = () => new MediaConverter(runner, exiftool, new ConversionOptions()),
+            CreateThumbnailer = () => new Thumbnailer(runner, exiftool),
             Downloads = downloads,
             Analyzer = ai.Analyzer,
             Captions = ai.Captions,

@@ -1,5 +1,5 @@
 using System.Globalization;
-using MediaProcessing.Core.Conversion;
+using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Exports;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Dedup;
@@ -388,7 +388,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             }
         }, cancellation);
 
-        var thumbnails = new Thumbnailer(services.Runner, services.ExifTool);
+        var thumbnails = services.CreateThumbnailer();
         if (run.Does(StepKind.Thumbnail))
         {
             services.OnStep("thumbnail");
@@ -604,9 +604,9 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         }
     }
 
-    private async Task ConvertAsync(Run run, List<Staged> files, Thumbnailer thumbnails, CancellationToken cancellation)
+    private async Task ConvertAsync(Run run, List<Staged> files, IThumbnailer thumbnails, CancellationToken cancellation)
     {
-        using var converter = new MediaConverter(services.Runner, services.ExifTool, new ConversionOptions());
+        using var converter = services.CreateConverter();
         // The video of a Live Photo stays a MOV, or the pair stops working.
         var candidates = files.Where(f => !f.Failed && !f.IsPairedVideo).ToList();
         var results = await converter
