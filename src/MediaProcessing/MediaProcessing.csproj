@@ -29,6 +29,10 @@
     <PackageReference Include="LLamaSharp.Backend.Cpu" />
     <PackageReference Include="LLamaSharp.Backend.Vulkan.Windows" />
     <PackageReference Include="MetadataExtractor" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" />
@@ -36,8 +40,8 @@
 
   <Target Name="AddComponents" DependsOnTargets="ResolveReferences">
     <ItemGroup>
-      <Component Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
-      <TfmSpecificPackageFile Include="@(Component->WithMetadataValue('Extension', '.dll'))" PackagePath="lib/$(TargetFramework)" />
+      <Component Include="@(ReferenceCopyLocalPaths-&gt;WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+      <TfmSpecificPackageFile Include="@(Component-&gt;WithMetadataValue('Extension', '.dll'))" PackagePath="lib/$(TargetFramework)" />
       <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)..\..\README.md" PackagePath="\" />
     </ItemGroup>
   </Target>
