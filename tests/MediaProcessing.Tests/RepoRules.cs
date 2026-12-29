@@ -1,0 +1,91 @@
+using System.Xml.Linq;
+
+namespace MediaProcessing.Tests;
+
+/// <summary>The layout rules. Each returns the violations it finds.</summary>
+public static class RepoRules
+{
+    public const string Product = "MediaProcessing";
+
+    private static readonly (string Name, string Value)[] Required =
+        [("TargetFramework", "net10.0"), ("Nullable", "enable"), ("ImplicitUsings", "enable")];
+
+    public static IEnumerable<string> Settings(string path, XDocument project)
+    {
+        foreach (var (name, value) in Required)
+        {
+            if (Property(project, name) != value)
+            {
+                yield return $"{path}: {name} must be declared as {value}";
+            }
+        }
+
+        if (Name(path) != Product && Property(project, "IsPackable") != "false")
+        {
+            yield return $"{path}: IsPackable must be false";
+        }
+    }
+
+    public static IEnumerable<string> Names(string path, XDocument project)
+    {
+        var name = Name(path);
+        if (path.Split('/')[^2] != name)
+        {
+            yield return $"{path}: folder and project names differ";
+        }
+
+        foreach (var property in new[] { "AssemblyName", "RootNamespace" })
+        {
+            if (Property(project, property) is { } value && value != name)
+            {
+                yield return $"{path}: {property} is {value}";
+            }
+        }
+    }
+
+    public static IEnumerable<string> Listing(IReadOnlyCollection<string> onDisk, XDocument solution)
+    {
+        var listed = solution.Descendants("Project").Select(p => (string)p.Attribute("Path")!).ToList();
+        foreach (var path in onDisk.Union(listed))
+        {
+            var times = listed.Count(l => l == path);
+            if (times != 1 || !onDisk.Contains(path))
+            {
+                yield return $"{path}: on disk {onDisk.Contains(path)}, listed {times} times";
+            }
+        }
+    }
+
+    public static IEnumerable<string> Folders(IReadOnlyCollection<string> onDisk, XDocument solution)
+    {
+        var folders = solution.Root!.Elements("Folder").ToList();
+        var names = folders.Select(f => ((string)f.Attribute("Name")!).Trim('/')).ToList();
+        foreach (var name in names.GroupBy(n => n).Where(g => g.Count() > 1 || g.Key is "src" or "tests"))
+        {
+            yield return $"folder {name.Key} repeats or is named after a top level directory";
+        }
+
+        var ordered = names.OrderBy(n => n == Product ? 0 : n == "Core" ? 1 : 2).ThenBy(n => n, StringComparer.Ordinal);
+        if (!names.SequenceEqual(ordered))
+        {
+            yield return "folders must be the product, Core, then alphabetical";
+        }
+
+        foreach (var (folder, name) in folders.Zip(names))
+        {
+            var project = name == Product ? Product : $"{Product}.{name}";
+            var expected = new[] { $"src/{project}/{project}.csproj", $"tests/{project}.Tests/{project}.Tests.csproj" }
+                .Where(onDisk.Contains);
+            var actual = folder.Elements("Project").Select(p => (string)p.Attribute("Path")!);
+            if (!expected.SequenceEqual(actual))
+            {
+                yield return $"folder {name} must hold its source project, then its test project";
+            }
+        }
+    }
+
+    private static string Name(string path) => Path.GetFileNameWithoutExtension(path);
+
+    private static string? Property(XDocument project, string name) =>
+        project.Root!.Elements("PropertyGroup").Elements(name).LastOrDefault()?.Value;
+}
