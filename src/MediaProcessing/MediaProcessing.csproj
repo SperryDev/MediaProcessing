@@ -8,6 +8,7 @@
     <PackageId>MediaProcessing</PackageId>
     <Description>Sorts, converts, renames and describes photos and videos, and imports data exports.</Description>
     <IncludeBuildOutput>false</IncludeBuildOutput>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- The native files the backend packages add belong to those packages, not to this one. -->
     <IncludeContentInPack>false</IncludeContentInPack>

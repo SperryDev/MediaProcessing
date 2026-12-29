@@ -25,7 +25,9 @@ public sealed class PackageTests : IDisposable
         Assert.Equal(Components.Select(c => $"lib/net10.0/{c}.dll").Order(StringComparer.Ordinal), libraries);
 
         using var nuspec = package.Entries.Single(e => e.FullName.EndsWith(".nuspec", StringComparison.Ordinal)).Open();
-        var declared = XDocument.Load(nuspec).Descendants().Where(e => e.Name.LocalName == "dependency")
+        var manifest = XDocument.Load(nuspec);
+        Assert.Equal("AGPL-3.0-only", manifest.Descendants().SingleOrDefault(e => e.Name.LocalName == "license")?.Value);
+        var declared = manifest.Descendants().Where(e => e.Name.LocalName == "dependency")
             .Select(e => e.Attribute("id")!.Value).Order(StringComparer.Ordinal);
         var needed = Components
             .Select(c => XDocument.Load(Path.Combine(RepoRoot.Path, "src", c, c + ".csproj")))
