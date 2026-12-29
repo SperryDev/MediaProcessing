@@ -8,7 +8,7 @@ Concurrency: d66c218c3fdd
 ## Units
 
 ### Unit 1: Baseline, solution by component and standards tests
-Status: pending
+Status: in progress
 Review: model=sonnet prompt=16e36b5a3ec8
 Sonnet review of the first draft; folded into this text: slnx rewrite moved here (was in a later unit, so tests could not pass); rules data-driven with negative cases; raw XML; baseline capture added.
 Depends: none
