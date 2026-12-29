@@ -165,13 +165,18 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             }
         }
 
+        WriteErrors(run);
+        return new RunSummary(run.Delivered, run.Duplicates, run.Corrupt, removed.Count, run.Errors.Entries, []);
+    }
+
+    private static void WriteErrors(Run run)
+    {
         if (run.Errors.Entries.Count > 0)
         {
             var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-            run.Errors.Write(System.IO.Path.Combine(destination, ".mediaprocessing", $"errors-{stamp}.json"));
+            run.Errors.Write(System.IO.Path.Combine(
+                run.Options.Destination, ".mediaprocessing", $"errors-{stamp}.json"));
         }
-
-        return new RunSummary(run.Delivered, run.Duplicates, run.Corrupt, removed.Count, run.Errors.Entries, []);
     }
 
     private async Task<IReadOnlyList<ImportPlan>> ImportAsync(
@@ -478,12 +483,30 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
     private void Deduplicate(Run run, List<Staged> files, string work, string target, bool subGallery)
     {
         services.OnStep("dedup");
-        var result = new Deduplicator(
-            run.Store, run.Options.Destination, new MediaFingerprinter(services.Runner),
-            new ExifToolMetadataReader(services.ExifTool), services.ExifTool)
-            .Run(
-                [.. files.Where(f => !f.IsPairedVideo).Select(f => f.Path)], work, subGallery,
-                path => files.Exists(f => f.Path == path && f.Video is not null));
+        DedupResult result;
+        try
+        {
+            result = new Deduplicator(
+                run.Store, run.Options.Destination, new MediaFingerprinter(services.Runner),
+                new ExifToolMetadataReader(services.ExifTool), services.ExifTool)
+                .Run(
+                    [.. files.Where(f => !f.IsPairedVideo).Select(f => f.Path)], work, subGallery,
+                    path => files.Exists(f => f.Path == path && f.Video is not null));
+        }
+        catch (Exception ex)
+        {
+            // The run stops here, so the report is written now or never.
+            run.Errors.Add(run.Options.Source, "dedup", ex);
+            WriteErrors(run);
+            throw;
+        }
+
+        foreach (var failure in result.Failed)
+        {
+            var source = files.Find(f => f.Path == failure.Path)?.Source ?? failure.Path;
+            run.Errors.Add(source, "dedup", failure.Error);
+        }
+
         foreach (var move in result.Moved)
         {
             if (files.Find(f => f.Path == move.From) is not { } file)

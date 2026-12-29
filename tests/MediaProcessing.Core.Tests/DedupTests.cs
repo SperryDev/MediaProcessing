@@ -148,6 +148,37 @@ public sealed class DedupTests : IDisposable
         Assert.Empty(Dedup(store, [first, second]).Moved);
     }
 
+    [Fact]
+    public void Look_alikes_from_different_cameras_are_not_moved()
+    {
+        var first = Picture("a.jpg");
+        var second = CopyOf(first, "b.jpg", "-resize", "200x200");
+        foreach (var (path, model) in new[] { (first, "One"), (second, "Two") })
+        {
+            Tag(path, "-Make=Maker");
+            Tag(path, "-Model=" + model);
+        }
+
+        using var store = LibraryStore.Open(Dest);
+
+        Assert.Empty(Dedup(store, [first, second]).Moved);
+    }
+
+    [Fact]
+    public void A_duplicate_that_cannot_be_moved_is_kept_and_reported()
+    {
+        var original = Picture("a.jpg");
+        var copy = Path.Combine(Source, "b.jpg");
+        File.Copy(original, copy);
+        using var store = LibraryStore.Open(Dest);
+        using var held = new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var result = Dedup(store, [original, copy]);
+
+        Assert.Equal([original, copy], result.Kept.Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(copy, Assert.Single(result.Failed).Path);
+    }
+
     private string Delivered(LibraryStore store, string from, string relative)
     {
         var path = Path.Combine(Dest, relative);

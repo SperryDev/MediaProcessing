@@ -62,6 +62,7 @@ public sealed class Deduplicator(
         var kept = new List<string>();
         var moved = new List<DuplicateMove>();
         var names = new NameReservations();
+        var failed = new List<DuplicateFailure>();
         var gone = new HashSet<Candidate>(ReferenceEqualityComparer.Instance);
         // Best first, so whatever is indexed already outranks what follows.
         foreach (var candidate in candidates
@@ -85,6 +86,8 @@ public sealed class Deduplicator(
             var (winner, loser) = replaceLibrary ? (candidate, match) : (match, candidate);
             if (!Transfer(loser.Path, winner.Path))
             {
+                failed.Add(new DuplicateFailure(loser.Path,
+                    new ToolFailedException($"The date or position did not reach '{winner.Path}'.")));
                 kept.Add(candidate.Path);
                 continue;
             }
@@ -98,7 +101,17 @@ public sealed class Deduplicator(
 
             var folder = System.IO.Path.Combine(root, FolderName, System.IO.Path.GetDirectoryName(relative) ?? "");
             var target = names.Reserve(folder, System.IO.Path.GetFileName(relative));
-            new RenameJournal(JournalPath).Apply([new PlannedMove(loser.Path, target)]);
+            try
+            {
+                new RenameJournal(JournalPath).Apply([new PlannedMove(loser.Path, target)]);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                failed.Add(new DuplicateFailure(loser.Path, ex));
+                kept.Add(candidate.Path);
+                continue;
+            }
+
             moved.Add(new DuplicateMove(loser.Path, target, winner.Path));
             if (loser.InLibrary)
             {
@@ -110,7 +123,7 @@ public sealed class Deduplicator(
             }
         }
 
-        return new DedupResult(kept, moved);
+        return new DedupResult(kept, moved, failed);
     }
 
     private Candidate? Match(
@@ -144,6 +157,12 @@ public sealed class Deduplicator(
             return false;
         }
 
+        if (CameraIdentity(candidate.Tags) is { } camera && CameraIdentity(tags) is { } otherCamera
+            && camera != otherCamera)
+        {
+            return false;
+        }
+
         var first = CaptureDate.Parse(candidate.Tags.Find("DateTimeOriginal"));
         var second = CaptureDate.Parse(tags.Find("DateTimeOriginal"));
         if (first is not null && second is not null && first.Local != second.Local)
@@ -154,6 +173,11 @@ public sealed class Deduplicator(
         return Aspect(candidate.Tags) is not { } a || Aspect(tags) is not { } b
             || Math.Abs(a - b) <= AspectTolerance;
     }
+
+    private static (string, string)? CameraIdentity(MediaTags tags) =>
+        tags.Find("Make")?.Trim() is { Length: > 0 } make && tags.Find("Model")?.Trim() is { Length: > 0 } model
+            ? (make.ToUpperInvariant(), model.ToUpperInvariant())
+            : null;
 
     private static bool Burst(MediaTags tags) => tags.Find("BurstUUID") is not null || tags.Find("BurstID") is not null;
 
