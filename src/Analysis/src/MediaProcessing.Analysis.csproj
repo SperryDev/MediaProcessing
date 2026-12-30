@@ -39,12 +39,17 @@
           Command="pwsh -NoProfile -NonInteractive -File &quot;$(ModelTools)New-ArtModel.ps1&quot; -OutputRoot &quot;$(ModelRoot.TrimEnd('\'))&quot;" />
     <Exec Condition="!Exists('$(ModelRoot)places365-resnet50.onnx')"
           Command="pwsh -NoProfile -NonInteractive -File &quot;$(ModelTools)New-SceneModel.ps1&quot; -OutputRoot &quot;$(ModelRoot.TrimEnd('\'))&quot;" />
+    <Exec Condition="!Exists('$(ModelRoot)nsfw.onnx') Or !Exists('$(ModelRoot)outfit.onnx') Or !Exists('$(ModelRoot)face-detection.onnx')"
+          Command="pwsh -NoProfile -NonInteractive -File &quot;$(ModelTools)Get-DetectionModels.ps1&quot; -OutputRoot &quot;$(ModelRoot.TrimEnd('\'))&quot; -Manifest &quot;$(MSBuildThisFileDirectory)models.json&quot;" />
   </Target>
 
   <Target Name="EmbedModels" BeforeTargets="PrepareForBuild" DependsOnTargets="BuildModels">
     <ItemGroup>
       <EmbeddedResource Include="$(ModelRoot)art-classifier.onnx" LogicalName="art.onnx" Condition="Exists('$(ModelRoot)art-classifier.onnx')" />
       <EmbeddedResource Include="$(ModelRoot)places365-resnet50.onnx" LogicalName="scene.onnx" Condition="Exists('$(ModelRoot)places365-resnet50.onnx')" />
+      <EmbeddedResource Include="$(ModelRoot)nsfw.onnx" LogicalName="nsfw.onnx" Condition="Exists('$(ModelRoot)nsfw.onnx')" />
+      <EmbeddedResource Include="$(ModelRoot)outfit.onnx" LogicalName="outfit.onnx" Condition="Exists('$(ModelRoot)outfit.onnx')" />
+      <EmbeddedResource Include="$(ModelRoot)face-detection.onnx" LogicalName="face-detection.onnx" Condition="Exists('$(ModelRoot)face-detection.onnx')" />
     </ItemGroup>
   </Target>
 
