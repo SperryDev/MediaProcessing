@@ -15,7 +15,11 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - CI has never run and the package has never been published: nothing is pushed to GitHub yet. Branch protection
   for `main` and `dev` is set after the first CI run.
 - After the split into component projects, output matched the earlier layout with AI off. No run with real models
-  was made: the model files were no longer on the development machine.
+  has been compared with old output yet.
+- Old-output comparison in progress: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip`
+  in the test archive) is extracted to `F:/scratch/golden/in`. The .NET run uses AI off and no place lookups. Its result is not recorded here yet.
+- Model builds need Python 3.13 and about 1.5 GB of downloads on the first build. The scene weights come over plain HTTP
+  and are checked by hash (`docs/models.md`).
 - Tests for most units were written together with the code, without a recorded failing run.
 - Golden comparison of enrichment (unit 9) also runs in unit 13. Lens fields EXIF:FocalLength and
   EXIF:FocalLengthIn35mmFormat are not approved fields and are not written.
@@ -48,10 +52,10 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - `--dry-run` is refused for export pipelines.
 - Unit 20: no decision or score comparison with the module was run. NSFW and face use replacement models and
   there is no labelled fixture set with real content, so their accuracy is unmeasured. The real models were only
-  run on a plain gradient, to check that inputs and outputs fit. Art normalisation is a guess about how the
-  user's model was trained; check its decisions on real pictures. Outfit was checked since on 14 real pictures
+  run on a plain gradient, to check that inputs and outputs fit. Outfit was checked on 14 real pictures
   (13 tagged); `MEDIAPROCESSING_TEST_OUTFITS` reruns that check. NSFW flagged all 15 files of a
-  set meant to be flagged (`MEDIAPROCESSING_TEST_NSFW`); false positives are unmeasured. Art is checked only on a small set with the CLIP build (`docs/models.md`).
+  set meant to be flagged (`MEDIAPROCESSING_TEST_NSFW`); false positives are unmeasured. Art (CLIP build) and scene (Places365, built and embedded) are checked only on small sets; see
+  `docs/models.md`. Scene accuracy is unmeasured, and its export was not compared with the original weights' output.
 - The "doctor" and default download of models on first run: NSFW is on by default and downloads 12 MB.
 - Unit 21: the confidence is the model's own claim, not a measured probability. Caption quality was checked on
   one made-up set of facts only. The CPU and Vulkan backends were not timed on a large library.
