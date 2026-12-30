@@ -27,7 +27,7 @@ public sealed class PipelineTests : IDisposable
     private GalleryPipeline Pipeline(
         Func<string, CancellationToken, Task<bool>>? scan = null, Action<string>? onStep = null,
         OutputLayout layout = OutputLayout.None, MediaProcessing.Core.Contracts.IImageAnalyzer? analyzer = null,
-        bool? answer = null, bool removeZipsUnattended = false) =>
+        bool? answer = null, bool removeZipsUnattended = false, Settings? settings = null) =>
         new(new PipelineServices(
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), scan ?? ((_, _) => Task.FromResult(true)))
         {
@@ -41,9 +41,9 @@ public sealed class PipelineTests : IDisposable
                 _steps.Add(step);
                 onStep?.Invoke(step);
             },
-        }, Settings.Default with
+        }, (settings ?? Settings.Default) with
         {
-            TempRoot = Path.Combine(_temp.Path, "tmp"),
+            TempRoot = settings is null ? Path.Combine(_temp.Path, "tmp") : settings.TempRoot,
             OutputLayout = layout,
             RemoveZipsUnattended = removeZipsUnattended,
         });
@@ -430,6 +430,56 @@ public sealed class PipelineTests : IDisposable
         Assert.Equal("theirs", File.ReadAllText(theirs));
         Assert.True(File.Exists(keep));
         Assert.Equal(3, Delivered().Count(n => n.EndsWith(".JPG", StringComparison.Ordinal)));
+    }
+
+    private string PictureIn(string folder, string name, string date = "2021:06:15 10:00:00")
+    {
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, name);
+        Tool("magick", "-size", "96x96", "plasma:fractal", path);
+        _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=" + date, path]);
+        return path;
+    }
+
+    [Fact]
+    public async Task A_sub_gallery_without_a_name_is_named_after_the_source_leaf()
+    {
+        var folder = Path.Combine(_temp.Path, "Trips", "Holiday 2021");
+        PictureIn(folder, "a.jpg");
+
+        await Pipeline().RunAsync(new RunOptions(folder, Dest, PipelineKind.SubGallery, null, null, null, null, Perf: false, DryRun: false), CancellationToken.None);
+
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(Dest, "galleries", "Holiday 2021"), "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task A_named_gallery_runs_through_the_gallery_orchestrator()
+    {
+        PictureIn(Source, "a.jpg");
+
+        await Pipeline().RunAsync(new RunOptions(Source, Dest, PipelineKind.Gallery, null, "Weddings", null, null, Perf: false, DryRun: false), CancellationToken.None);
+
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(Dest, "galleries", "Weddings"), "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Without_a_temp_root_the_run_stages_under_the_system_temp_path()
+    {
+        var systemTemp = Path.GetFullPath(Path.GetTempPath());
+        static HashSet<string> RunFolders(string root) =>
+            Directory.Exists(root)
+                ? [.. Directory.GetDirectories(root, "mp-*").Where(d => File.Exists(Path.Combine(d, ".mediaprocessing-run")))]
+                : [];
+        PictureIn(Source, "a.jpg");
+        var before = RunFolders(systemTemp);
+        var seen = new HashSet<string>();
+
+        await Pipeline(
+            onStep: _ => seen.UnionWith(RunFolders(systemTemp).Except(before)),
+            settings: Settings.Default with { TempRoot = null, OutputLayout = OutputLayout.None })
+            .RunAsync(Options(), CancellationToken.None);
+
+        Assert.NotEmpty(seen);
     }
 
     [Fact]
