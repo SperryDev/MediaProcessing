@@ -18,6 +18,7 @@ $Required = @(
     @{ Id = 'OliverBetz.ExifTool';     Name = 'ExifTool' }
     @{ Id = 'Gyan.FFmpeg';             Name = 'FFmpeg (ffmpeg, ffprobe)' }
     @{ Id = 'ImageMagick.ImageMagick'; Name = 'ImageMagick (magick)' }
+    @{ Id = 'libjxl.libjxl';           Name = 'libjxl (cjxl, JPEG XL encoder)' }
 )
 
 # Needed only for RAW camera file conversion.
@@ -64,9 +65,6 @@ try {
         }
     }
 
-    Write-Host ''
-    Write-Host 'Not installed by this script: cjxl (JPEG XL encoder, libjxl). No winget id has been verified for it.'
-    Write-Host 'Install it yourself and put cjxl on PATH.'
     Write-Host ''
     Write-Host 'Open a new terminal, then run: MediaProcessing.Cli doctor'
 }
