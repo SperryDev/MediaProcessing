@@ -49,6 +49,36 @@ public sealed class ModelStoreTests : IDisposable
         await Assert.ThrowsAsync<ModelUnavailableException>(() => Resolve(store));
     }
 
+    private ModelStore Bundled(Dictionary<string, string>? custom = null) =>
+        new([], _temp.Path, custom ?? [], null, bundled: name => name == "m" ? new MemoryStream(Bytes) : null);
+
+    [Fact]
+    public async Task A_bundled_model_is_written_to_the_model_folder()
+    {
+        var path = await Resolve(Bundled());
+
+        Assert.Equal(_temp.Path, Path.GetDirectoryName(path));
+        Assert.Equal(Bytes, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_bundled_model_of_another_size_on_disk_is_replaced()
+    {
+        var path = await Resolve(Bundled());
+        await File.WriteAllBytesAsync(path, [9], TestContext.Current.CancellationToken);
+
+        Assert.Equal(Bytes, await File.ReadAllBytesAsync(await Resolve(Bundled()), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_path_set_by_the_user_wins_over_a_bundled_model()
+    {
+        var own = Path.Combine(_temp.Path, "own.onnx");
+        await File.WriteAllBytesAsync(own, [7], TestContext.Current.CancellationToken);
+
+        Assert.Equal(own, await Resolve(Bundled(new() { ["m"] = own })));
+    }
+
     private static Task<string> Resolve(ModelStore store) => store.ResolveAsync("m", CancellationToken.None);
 
     [Fact]

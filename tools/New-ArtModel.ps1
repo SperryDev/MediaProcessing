@@ -18,6 +18,6 @@ try {
 }
 catch {
     Write-Host $_ -ForegroundColor Red
-    Read-Host 'Press Enter to close'
+    if ([Environment]::GetCommandLineArgs() -notcontains '-NonInteractive') { Read-Host 'Press Enter to close' }
     exit 1
 }

@@ -1,3 +1,4 @@
+using MediaProcessing.Analysis;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Tools;
 
@@ -30,10 +31,10 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
-    public void Art_without_a_model_path_is_not_asked_for()
+    public void Art_without_a_model_path_is_asked_for_only_when_built_in()
     {
         using var ai = Compose(Settings.Default with { Ai = ["art"] });
 
-        Assert.Null(ai.Analyzer);
+        Assert.Equal(BundledModels.Has("art"), ai.Analyzer is not null);
     }
 }
