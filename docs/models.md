@@ -29,13 +29,13 @@ hashes ship with the program. Only entries with a source, licence and hash are i
 ## Built models (art and scene)
 
 ```powershell
-dotnet build MediaProcessing.slnx -p:BuildModels=true
+dotnet build MediaProcessing.slnx
 ```
 
-CI builds with this switch. It runs `tools/New-ArtModel.ps1` and `tools/New-SceneModel.ps1` (Python 3.13, about
-1.5 GB of downloads) into `artifacts/models`, and the Analysis assembly embeds what it finds there, so later
-builds embed the files without the switch. The program writes an embedded model to the model folder to load it;
-a path in `modelPaths` wins. Nothing built is committed.
+A build makes any model missing from `artifacts/models`, with `tools/New-ArtModel.ps1` and
+`tools/New-SceneModel.ps1` (Python 3.13, about 1.5 GB of downloads), and the Analysis assembly embeds what it
+finds there. `-p:BuildModels=false` skips the building, for a machine without Python. The program writes an
+embedded model to the model folder to load it; a path in `modelPaths` wins. Nothing built is committed.
 
 | Model | Built from | Licence | Size |
 |---|---|---|---|
