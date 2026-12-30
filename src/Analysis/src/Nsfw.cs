@@ -17,7 +17,7 @@ public static class Nsfw
     private static readonly string[] Explicit = ["FEMALE_GENITALIA_EXPOSED", "MALE_GENITALIA_EXPOSED", "ANUS_EXPOSED"];
     private static readonly string[] Topless = ["FEMALE_BREAST_EXPOSED"];
     private static readonly string[] Context = ["FEET_EXPOSED", "FACE_FEMALE", "FACE_MALE"];
-    private static readonly string[] Suggestive = ["FEMALE_BREAST_COVERED", "BELLY_EXPOSED", "BUTTOCKS_EXPOSED"];
+    private static readonly string[] Suggestive = ["BELLY_EXPOSED", "BUTTOCKS_EXPOSED"];
 
     /// <summary>The best score of each label in a [1, 4 + labels, boxes] output.</summary>
     public static IReadOnlyDictionary<string, float> Scores(Tensor output)

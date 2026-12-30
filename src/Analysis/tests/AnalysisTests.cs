@@ -80,12 +80,13 @@ public sealed class AnalysisTests : IDisposable
     }
 
     [Theory]
-    [InlineData(4, 0.5f, "NSFW:Explicit")]
-    [InlineData(3, 0.5f, "NSFW:Topless")]
-    [InlineData(16, 0.65f, "NSFW:Suggestive")]
-    [InlineData(4, 0.49f, null)]
-    [InlineData(16, 0.64f, null)]
-    public async Task Nsfw_decisions_follow_the_thresholds(int label, float score, string? keyword)
+    [InlineData(4, 0.5f, "NSFW:Explicit", true)]
+    [InlineData(3, 0.5f, "NSFW:Topless", true)]
+    [InlineData(13, 0.65f, "NSFW:Suggestive", false)]
+    [InlineData(16, 0.9f, null, true)]
+    [InlineData(4, 0.49f, null, true)]
+    [InlineData(16, 0.64f, null, true)]
+    public async Task Nsfw_decisions_follow_the_thresholds(int label, float score, string? keyword, bool female)
     {
         var pending = await Analyze(Picture("a.jpg"), new() { ["nsfw"] = NudeNet(label, score) });
 
@@ -96,7 +97,7 @@ public sealed class AnalysisTests : IDisposable
         else
         {
             Assert.Contains(keyword, pending.Keywords);
-            Assert.Contains("NSFW:Female", pending.Keywords);
+            Assert.Equal(female, pending.Keywords.Contains("NSFW:Female"));
         }
     }
 
@@ -374,6 +375,45 @@ public sealed class AnalysisTests : IDisposable
 
         Assert.NotEmpty(media);
         Assert.True(flagged * 10 >= media.Length * 9, $"Only {flagged} of {media.Length} were flagged.");
+    }
+
+    // MEDIAPROCESSING_TEST_CLEAN names folders, separated by the path separator, of pictures that show no nudity;
+    // they are never committed. MEDIAPROCESSING_TEST_CLEAN_MAX is how many may be flagged (default 0).
+    [Fact]
+    public async Task Known_clean_pictures_are_not_flagged_as_nsfw()
+    {
+        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
+            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_CLEAN") is not { } clean)
+        {
+            return;
+        }
+
+        var allowed = int.TryParse(Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_CLEAN_MAX"), out var max) ? max : 0;
+        using var analyzer = new ImageAnalyzer(
+            _runner, ["nsfw"],
+            (_, _) => Task.FromResult<IModel>(OnnxModel.Load(Path.Combine(folder, "nsfw.onnx"), OnnxModel.DirectMl, _warnings.Add)),
+            _warnings.Add);
+        var pictures = clean.Split(Path.PathSeparator)
+            .SelectMany(d => Directory.GetFiles(d, "*", SearchOption.AllDirectories))
+            .Where(f => Path.GetExtension(f) is ".jpg" or ".jpeg" or ".png" or ".heic" or ".JPG" or ".JPEG" or ".HEIC")
+            .ToArray();
+        var flagged = new List<string>();
+        foreach (var picture in pictures)
+        {
+            var pending = new PendingMetadata();
+            await analyzer.AnalyzeAsync(
+                picture, false, new MediaTags(new Dictionary<string, string>()), pending, _temp.Path,
+                CancellationToken.None);
+            if (pending.Keywords.Contains("pipeline:ai-nsfw"))
+            {
+                flagged.Add($"{picture} [{string.Join(", ", pending.Keywords)}]");
+            }
+        }
+
+        Assert.NotEmpty(pictures);
+        Assert.True(
+            flagged.Count <= allowed,
+            $"{flagged.Count} of {pictures.Length} clean pictures were flagged (allowed {allowed}): {string.Join("; ", flagged)}");
     }
 
     // Runs the real models when MEDIAPROCESSING_TEST_MODELS names a folder holding them; CI has none.
