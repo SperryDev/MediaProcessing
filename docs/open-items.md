@@ -51,7 +51,7 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   run on a plain gradient, to check that inputs and outputs fit. Art normalisation is a guess about how the
   user's model was trained; check its decisions on real pictures. Outfit was checked since on 14 real pictures
   (13 tagged); `MEDIAPROCESSING_TEST_OUTFITS` reruns that check. NSFW flagged all 15 files of a
-  set meant to be flagged (`MEDIAPROCESSING_TEST_NSFW`); false positives are unmeasured. Art is still unchecked.
+  set meant to be flagged (`MEDIAPROCESSING_TEST_NSFW`); false positives are unmeasured. Art is checked only on a small set with the CLIP build (`docs/models.md`).
 - The "doctor" and default download of models on first run: NSFW is on by default and downloads 12 MB.
 - Unit 21: the confidence is the model's own claim, not a measured probability. Caption quality was checked on
   one made-up set of facts only. The CPU and Vulkan backends were not timed on a large library.

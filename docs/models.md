@@ -22,9 +22,23 @@ hashes ship with the program. Only entries with a source, licence and hash are i
 | Model | Decision |
 |---|---|
 | NSFW | NudeNet 320n (AGPL-3.0), 18 region labels. Recorded from the GitHub release `v3.4-weights`; downloaded from the `deepghs/nudenet_onnx` mirror, whose bytes have the same hash (GitHub asks anonymous clients to sign in) |
-| Art | The user's own `art-classifier.onnx`, set by path, never downloaded |
+| Art | `art-classifier.onnx` built locally from CLIP (see below) or the user's own, set by path, never downloaded |
 | Scene | The user's own `places365-resnet50.onnx`, set by path. Labels ship from `CSAILVision/places365` (MIT) |
 | Outfit | SegFormer-B2 clothes, non-commercial licence, personal use |
+
+## Art classifier build
+
+```powershell
+tools/New-ArtModel.ps1 -OutputRoot <folder>
+```
+
+Turns `openai/clip-vit-base-patch32` (MIT, `github.com/openai/CLIP`) into `art-classifier.onnx`
+(352 MB): zero-shot prompts baked into the graph, output 1 = art. Photos of paintings, sketches,
+tattoos and sculptures count as art. Set `modelPaths.art` to the file. It is not hosted or committed.
+
+Checked 2026-12-29: 9 of 9 art pictures tagged `art`; of 14 ordinary photos, 13 untagged and 1
+`art:borderline`. The photo-of-artwork prompts were added after seeing the art pictures, so this is
+not an independent measure.
 
 ## Local files (module)
 
