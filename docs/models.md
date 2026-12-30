@@ -26,6 +26,13 @@ hashes ship with the program. Only entries with a source, licence and hash are i
 | Scene | Built from Places365 and embedded, or the user's own by path. Labels ship from `CSAILVision/places365` (MIT) |
 | Outfit | SegFormer-B2 clothes, non-commercial licence, personal use |
 
+## Embedded detection models (NSFW, outfit, face)
+
+The build downloads these from `models.json` and checks each SHA-256 (`tools/Get-DetectionModels.ps1`), then
+embeds them in the Analysis assembly. On first use a model is copied to the model folder as `<name>-bundled.onnx`,
+because ONNX Runtime loads from a file. A path under `modelPaths`, or a different `modelFolder`, overrides the
+embedded model. The download remains as the fallback for a build without the embedded copy.
+
 ## Built models (art and scene)
 
 ```powershell

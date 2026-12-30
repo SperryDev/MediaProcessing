@@ -142,6 +142,13 @@ public sealed class ModelStoreTests : IDisposable
         return [.. Number(1, 8), .. Field(7, graph), .. Field(8, Number(2, 13))];
     }
 
+    [Theory]
+    [InlineData("nsfw")]
+    [InlineData("outfit")]
+    [InlineData("face-detection")]
+    public void The_detection_models_are_embedded(string name) =>
+        Assert.True(BundledModels.Has(name), $"The model '{name}' is not embedded in the assembly.");
+
     [Fact]
     public void A_small_model_runs_on_the_cpu_when_there_is_no_gpu()
     {
