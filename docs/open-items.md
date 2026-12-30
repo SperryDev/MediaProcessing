@@ -16,8 +16,13 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   for `main` and `dev` is set after the first CI run.
 - After the split into component projects, output matched the earlier layout with AI off. No run with real models
   has been compared with old output yet.
-- Old-output comparison in progress: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip`
-  in the test archive) is extracted to `F:/scratch/golden/in`. The .NET run uses AI off and no place lookups. Its result is not recorded here yet.
+- Old-output comparison: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip` in the
+  test archive) is extracted to `F:/scratch/golden/in`. The .NET run (AI off, no place lookups) delivered 369 and set aside
+  6 duplicates, with no errors. Differences, not yet explained:
+  - MOV: 98 kept as `.mov`; the old run converted them to MP4. The run database records no conversion step for any file.
+  - DNG: all 15 kept as `.dng`; conversion needs RawTherapee, which is not installed on the development machine.
+  - 4 extensionless files (`1686263397939`, `1686263883376`, each with a ` (2)` copy) are in neither the output nor the
+    database, so the scan dropped them without an error.
 - Model builds need Python 3.13 and about 1.5 GB of downloads on the first build. The scene weights come over plain HTTP
   and are checked by hash (`docs/models.md`).
 - Tests for most units were written together with the code, without a recorded failing run.
