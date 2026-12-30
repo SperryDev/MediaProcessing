@@ -22,23 +22,32 @@ hashes ship with the program. Only entries with a source, licence and hash are i
 | Model | Decision |
 |---|---|
 | NSFW | NudeNet 320n (AGPL-3.0), 18 region labels. Recorded from the GitHub release `v3.4-weights`; downloaded from the `deepghs/nudenet_onnx` mirror, whose bytes have the same hash (GitHub asks anonymous clients to sign in) |
-| Art | `art-classifier.onnx` built locally from CLIP (see below) or the user's own, set by path, never downloaded |
-| Scene | The user's own `places365-resnet50.onnx`, set by path. Labels ship from `CSAILVision/places365` (MIT) |
+| Art | Built from CLIP and embedded (see below), or the user's own by path |
+| Scene | Built from Places365 and embedded, or the user's own by path. Labels ship from `CSAILVision/places365` (MIT) |
 | Outfit | SegFormer-B2 clothes, non-commercial licence, personal use |
 
-## Art classifier build
+## Built models (art and scene)
 
 ```powershell
-tools/New-ArtModel.ps1 -OutputRoot <folder>
+dotnet build MediaProcessing.slnx -p:BuildModels=true
 ```
 
-Turns `openai/clip-vit-base-patch32` (MIT, `github.com/openai/CLIP`) into `art-classifier.onnx`
-(352 MB): zero-shot prompts baked into the graph, output 1 = art. Photos of paintings, sketches,
-tattoos and sculptures count as art. Set `modelPaths.art` to the file. It is not hosted or committed.
+CI builds with this switch. It runs `tools/New-ArtModel.ps1` and `tools/New-SceneModel.ps1` (Python 3.13, about
+1.5 GB of downloads) into `artifacts/models`, and the Analysis assembly embeds what it finds there, so later
+builds embed the files without the switch. The program writes an embedded model to the model folder to load it;
+a path in `modelPaths` wins. Nothing built is committed.
+
+| Model | Built from | Licence | Size |
+|---|---|---|---|
+| Art | `openai/clip-vit-base-patch32`, zero-shot prompts in the graph, output 1 = art | MIT (`github.com/openai/CLIP`) | 352 MB |
+| Scene | Places365 ResNet-50, `places2.csail.mit.edu` | CC BY: credit the [Places project](http://places2.csail.mit.edu) | 97 MB |
+
+With these the package is about 450 MB, over the 250 MB limit of nuget.org.
 
 Checked 2026-12-29: 9 of 9 art pictures tagged `art`; of 14 ordinary photos, 13 untagged and 1
-`art:borderline`. The photo-of-artwork prompts were added after seeing the art pictures, so this is
-not an independent measure.
+`art:borderline`. Photos of paintings, sketches, tattoos and sculptures count as art. Those prompts were added
+after seeing the art pictures, so this is not an independent measure. Scene tags on the same 9 pictures were
+plausible places (art studio, gallery, museum); its accuracy is unmeasured.
 
 ## Local files (module)
 
