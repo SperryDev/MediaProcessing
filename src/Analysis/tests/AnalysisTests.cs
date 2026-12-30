@@ -316,6 +316,7 @@ public sealed class AnalysisTests : IDisposable
     [Trait("Category", "Integration")]
     public async Task Real_outfit_pictures_are_tagged()
     {
+        IntegrationData.Ensure();
         if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
             || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_OUTFITS") is not { } outfits)
         {
@@ -350,6 +351,7 @@ public sealed class AnalysisTests : IDisposable
     [Trait("Category", "Integration")]
     public async Task Real_nsfw_media_is_flagged()
     {
+        IntegrationData.Ensure();
         if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
             || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_NSFW") is not { } samples)
         {
@@ -381,6 +383,7 @@ public sealed class AnalysisTests : IDisposable
     [Trait("Category", "Integration")]
     public async Task Real_models_accept_the_inputs_and_give_readable_outputs()
     {
+        IntegrationData.Ensure();
         if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder)
         {
             return;

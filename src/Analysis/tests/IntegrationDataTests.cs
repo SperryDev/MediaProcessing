@@ -59,6 +59,7 @@ public sealed class IntegrationDataTests : IDisposable
     [Trait("Category", "Integration")]
     public void Real_archive_extracts_when_configured()
     {
+        IntegrationData.Ensure();
         var zip = Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_DATA_ZIP");
         var folder = Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_DATA");
         if (zip is null || folder is null)

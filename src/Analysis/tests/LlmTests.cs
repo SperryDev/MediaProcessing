@@ -127,6 +127,7 @@ public sealed class LlmTests
     [Trait("Category", "Integration")]
     public async Task The_real_model_answers_in_the_form_asked_for()
     {
+        IntegrationData.Ensure();
         if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_LLM") is not { } path)
         {
             return;
