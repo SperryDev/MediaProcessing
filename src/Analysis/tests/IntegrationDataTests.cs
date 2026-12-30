@@ -64,6 +64,7 @@ public sealed class IntegrationDataTests : IDisposable
     public void Real_archive_extracts_when_configured()
     {
         _files.RequireData();
-        Assert.NotNull(_files.Data);
+        var work = _files.FreshCopy();
+        Assert.Empty(IntegrationFiles.MissingFiles(work, IntegrationFiles.DataFolders));
     }
 }

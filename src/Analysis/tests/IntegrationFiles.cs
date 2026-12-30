@@ -58,6 +58,40 @@ public sealed class IntegrationFiles
         return path;
     }
 
+    // A fresh copy of the master archive, for a test that changes files. The master itself is never written to.
+    public string FreshCopy()
+    {
+        if (Data is null)
+        {
+            Assert.Skip("Set MEDIAPROCESSING_TEST_DATA_ZIP and MEDIAPROCESSING_TEST_DATA to extract the test archive.");
+            return string.Empty;
+        }
+
+        return ResetCopy(Data, Data + "-work");
+    }
+
+    // Deletes `work` and copies `master` into it, so the copy matches the master exactly.
+    public static string ResetCopy(string master, string work)
+    {
+        if (Directory.Exists(work))
+        {
+            Directory.Delete(work, recursive: true);
+        }
+
+        Directory.CreateDirectory(work);
+        foreach (var directory in Directory.EnumerateDirectories(master, "*", SearchOption.AllDirectories))
+        {
+            Directory.CreateDirectory(Path.Combine(work, Path.GetRelativePath(master, directory)));
+        }
+
+        foreach (var file in Directory.EnumerateFiles(master, "*", SearchOption.AllDirectories))
+        {
+            File.Copy(file, Path.Combine(work, Path.GetRelativePath(master, file)), overwrite: true);
+        }
+
+        return work;
+    }
+
     // The names that are neither a file nor a folder under `folder`. Empty when everything is present.
     public static IReadOnlyList<string> MissingFiles(string folder, IEnumerable<string> names) =>
         names.Where(name => !File.Exists(Path.Combine(folder, name)) && !Directory.Exists(Path.Combine(folder, name))).ToList();

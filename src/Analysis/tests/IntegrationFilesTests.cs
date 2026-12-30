@@ -17,6 +17,23 @@ public sealed class IntegrationFilesTests : IDisposable
     }
 
     [Fact]
+    public void Reset_copy_discards_changes_and_leaves_the_master_alone()
+    {
+        var master = Path.Combine(_temp.Path, "master");
+        _temp.File("master/keep.txt");
+        var work = Path.Combine(_temp.Path, "work");
+
+        IntegrationFiles.ResetCopy(master, work);
+        File.WriteAllText(Path.Combine(work, "changed.txt"), "x");
+        File.WriteAllText(Path.Combine(work, "keep.txt"), "changed");
+        IntegrationFiles.ResetCopy(master, work);
+
+        Assert.False(File.Exists(Path.Combine(work, "changed.txt")));
+        Assert.Equal("x", File.ReadAllText(Path.Combine(work, "keep.txt")));
+        Assert.False(File.Exists(Path.Combine(master, "changed.txt")));
+    }
+
+    [Fact]
     public void Folders_count_as_present()
     {
         Directory.CreateDirectory(Path.Combine(_temp.Path, "snap_test"));
