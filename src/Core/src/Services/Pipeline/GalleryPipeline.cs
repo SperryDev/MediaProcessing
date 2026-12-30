@@ -745,8 +745,8 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
     private async Task ConvertAsync(Run run, List<Staged> files, IThumbnailer thumbnails, CancellationToken cancellation)
     {
         using var converter = services.CreateConverter();
-        // The video of a Live Photo stays a MOV, or the pair stops working.
-        var candidates = files.Where(f => !f.Failed && !f.IsPairedVideo).ToList();
+        // The video of a Live Photo is converted too; it keeps the still's name, so the pair stays together.
+        var candidates = files.Where(f => !f.Failed).ToList();
         var results = await converter
             .ConvertAllAsync([.. candidates.Select(f => (f.Path, f.Tags))], cancellation).ConfigureAwait(false);
         for (var i = 0; i < results.Count; i++)

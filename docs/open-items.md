@@ -19,8 +19,9 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - Old-output comparison: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip` in the
   test archive) is extracted to `F:/scratch/golden/in`. The .NET run (AI off, no place lookups) delivered 369 and set aside
   6 duplicates, with no errors. Differences, not yet explained:
-  - MOV: the 98 kept are all Live Photo videos, kept as MOV on purpose so the pairs still work. The other 14 became
-    MP4 (48 MP4 = 34 original + 14 converted). The old output has no MOV at all, so the old run converted Live Photo videos.
+  - MOV: the 98 Live Photo videos are now converted to MP4 and keep their still's name (`LIVE_` stem, one still and one
+    MP4 per pair). Rerun on the old input: 146 MP4, no MOV, matching the old output's count. The ContentIdentifier
+    survives conversion (checked on one file with ffmpeg and exiftool; the app's own encoder is not checked).
   - DNG: all 15 kept as `.dng` because `.dng` is not in the RAW extension list, so conversion returns unchanged and
     RawTherapee is never called for them.
   - 4 extensionless files (`1686263397939`, `1686263883376`, each with a ` (2)` copy) are in neither the output nor the
