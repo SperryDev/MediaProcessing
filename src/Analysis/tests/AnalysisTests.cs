@@ -311,6 +311,39 @@ public sealed class AnalysisTests : IDisposable
         Assert.Equal(outfit, score >= 0.45);
     }
 
+    // MEDIAPROCESSING_TEST_OUTFITS names a folder of pictures that each show an outfit; they are never committed.
+    [Fact]
+    public async Task Real_outfit_pictures_are_tagged()
+    {
+        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
+            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_OUTFITS") is not { } outfits)
+        {
+            return;
+        }
+
+        var files = new Dictionary<string, string>
+        {
+            ["face"] = "face_detection_yunet_2023mar.onnx", ["outfit"] = "segformer_b2_clothes.onnx",
+        };
+        using var analyzer = new ImageAnalyzer(
+            _runner, [.. files.Keys],
+            (name, _) => Task.FromResult<IModel>(OnnxModel.Load(Path.Combine(folder, files[name]), OnnxModel.DirectMl, _warnings.Add)),
+            _warnings.Add);
+        var pictures = Directory.GetFiles(outfits);
+        var tagged = 0;
+        foreach (var picture in pictures)
+        {
+            var pending = new PendingMetadata();
+            await analyzer.AnalyzeAsync(
+                picture, false, new MediaTags(new Dictionary<string, string>()), pending, _temp.Path,
+                CancellationToken.None);
+            tagged += pending.Keywords.Contains("outfit") ? 1 : 0;
+        }
+
+        Assert.NotEmpty(pictures);
+        Assert.True(tagged * 10 >= pictures.Length * 9, $"Only {tagged} of {pictures.Length} were tagged.");
+    }
+
     // Runs the real models when MEDIAPROCESSING_TEST_MODELS names a folder holding them; CI has none.
     [Fact]
     public async Task Real_models_accept_the_inputs_and_give_readable_outputs()
