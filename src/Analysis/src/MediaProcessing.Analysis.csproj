@@ -27,14 +27,14 @@
     <EmbeddedResource Include="places365.txt" LogicalName="places365.txt" />
   </ItemGroup>
 
-  <!-- The art and scene models are built from published weights and embedded. CI builds them with
-       -p:BuildModels=true (Python 3.13, about 1.5 GB of downloads); without them they are set by path. -->
+  <!-- The art and scene models are built from published weights and embedded. A build makes any that are
+       missing (Python 3.13, about 1.5 GB of downloads). -p:BuildModels=false skips that. -->
   <PropertyGroup>
     <ModelRoot>$(MSBuildThisFileDirectory)..\..\..\artifacts\models\</ModelRoot>
     <ModelTools>$(MSBuildThisFileDirectory)..\..\..\tools\</ModelTools>
   </PropertyGroup>
 
-  <Target Name="BuildModels" BeforeTargets="PrepareForBuild" Condition="'$(BuildModels)' == 'true'">
+  <Target Name="BuildModels" BeforeTargets="PrepareForBuild" Condition="'$(BuildModels)' != 'false' And '$(DesignTimeBuild)' != 'true'">
     <Exec Condition="!Exists('$(ModelRoot)art-classifier.onnx')"
           Command="pwsh -NoProfile -NonInteractive -File &quot;$(ModelTools)New-ArtModel.ps1&quot; -OutputRoot &quot;$(ModelRoot.TrimEnd('\'))&quot;" />
     <Exec Condition="!Exists('$(ModelRoot)places365-resnet50.onnx')"
