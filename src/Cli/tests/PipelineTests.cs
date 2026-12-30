@@ -112,6 +112,19 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_live_photo_video_is_converted_and_keeps_its_still_name()
+    {
+        Picture("IMG_1.jpg", "2021:06:16 10:00:00");
+        Clip("IMG_1.mov");
+
+        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Equal("", string.Join(" | ", summary.Errors.Select(e => $"{e.Step} {Path.GetFileName(e.Item)}: {e.Message}")));
+        Assert.Equal(["LIVE_2021-06-16_01.JPG", "LIVE_2021-06-16_01.MP4"],
+            Delivered().Where(n => n.StartsWith("LIVE_", StringComparison.Ordinal)).Order());
+    }
+
+    [Fact]
     public async Task Steps_run_in_order_and_no_source_is_written()
     {
         Picture("a.jpg");
