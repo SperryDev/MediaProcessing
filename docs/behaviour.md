@@ -15,7 +15,7 @@ added by the units that port them.
 
 ## Intended changes
 
-Each one also gets an entry in [allowed-differences.json](../tests/fixtures/allowed-differences.json) when a
+Each one also gets an entry in [allowed-differences.json](../src/Cli/tests/fixtures/allowed-differences.json) when a
 comparison first shows it.
 
 - A source file is removed only after its delivered output is verified, as the last step of a run.

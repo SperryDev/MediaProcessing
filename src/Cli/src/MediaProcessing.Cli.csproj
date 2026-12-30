@@ -9,13 +9,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MediaProcessing.Analysis\MediaProcessing.Analysis.csproj" />
-    <ProjectReference Include="..\MediaProcessing.Conversion\MediaProcessing.Conversion.csproj" />
-    <ProjectReference Include="..\MediaProcessing.Exports\MediaProcessing.Exports.csproj" />
+    <ProjectReference Include="..\..\Analysis\src\MediaProcessing.Analysis.csproj" />
+    <ProjectReference Include="..\..\Conversion\src\MediaProcessing.Conversion.csproj" />
+    <ProjectReference Include="..\..\Exports\src\MediaProcessing.Exports.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MediaProcessing.Core\MediaProcessing.Core.csproj" />
+    <ProjectReference Include="..\..\Core\src\MediaProcessing.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

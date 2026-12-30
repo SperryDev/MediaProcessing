@@ -8,10 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="neutral.pp3" LogicalName="neutral.pp3" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -19,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MediaProcessing.Core\MediaProcessing.Core.csproj" />
+    <ProjectReference Include="..\..\Core\src\MediaProcessing.Core.csproj" />
   </ItemGroup>
 
 </Project>

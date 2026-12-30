@@ -21,10 +21,13 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="MediaProcessing.Core.Tests" />
+    <Compile Include="..\..\Core\tests\TempFolder.cs" Link="TempFolder.cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MediaProcessing.Core\MediaProcessing.Core.csproj" />
+    <ProjectReference Include="..\src\MediaProcessing.Analysis.csproj" />
+    <ProjectReference Include="..\..\Core\src\MediaProcessing.Core.csproj" />
   </ItemGroup>
 
 </Project>

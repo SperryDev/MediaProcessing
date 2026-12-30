@@ -24,8 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MediaProcessing.Exports\MediaProcessing.Exports.csproj" />
-    <ProjectReference Include="..\..\src\MediaProcessing.Core\MediaProcessing.Core.csproj" />
+    <ProjectReference Include="..\src\MediaProcessing.Core.csproj" />
   </ItemGroup>
 
 </Project>

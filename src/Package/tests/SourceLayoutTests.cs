@@ -10,7 +10,7 @@ public sealed class SourceLayoutTests
     [
         .. Directory.EnumerateFiles(Path.Combine(RepoRoot.Path, "src"), "*.cs", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(RepoRoot.Path, file).Replace('\\', '/'))
-            .Where(path => !path.Split('/').Any(part => part is "bin" or "obj")),
+            .Where(path => !path.Split('/').Any(part => part is "bin" or "obj" or "tests")),
     ];
 
     [Fact]
@@ -28,7 +28,8 @@ public sealed class SourceLayoutTests
     public void Core_source_is_only_in_the_layout_folders()
     {
         var strays = Sources.Select(path => path.Split('/'))
-            .Where(parts => parts[1] == "MediaProcessing.Core" && (parts.Length < 4 || !CoreFolders.Contains(parts[2])))
+            .Where(parts => parts.Length >= 3 && parts[0] == "src" && parts[1] == "Core" && parts[2] == "src"
+                && (parts.Length < 5 || !CoreFolders.Contains(parts[3])))
             .Select(parts => string.Join('/', parts));
 
         Assert.Empty(strays);
@@ -39,7 +40,7 @@ public sealed class SourceLayoutTests
     {
         string[] moved = ["MediaConverter", "Thumbnailer", "InstagramImport", "SnapchatImport", "TikTokImport"];
 
-        var found = Sources.Where(path => path.StartsWith("src/MediaProcessing.Core/", StringComparison.Ordinal))
+        var found = Sources.Where(path => path.StartsWith("src/Core/src/", StringComparison.Ordinal))
             .SelectMany(path => SourceRules.TopLevelTypes(File.ReadAllText(Path.Combine(RepoRoot.Path, path))))
             .Intersect(moved);
 

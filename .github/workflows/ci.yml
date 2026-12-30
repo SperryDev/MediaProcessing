@@ -22,8 +22,8 @@ jobs:
       - run: dotnet restore MediaProcessing.slnx
       - run: dotnet build MediaProcessing.slnx -c Release --no-restore
       - run: dotnet test MediaProcessing.slnx -c Release --no-build
-      - run: dotnet pack src/MediaProcessing -c Release --no-build -o artifacts/package
-      - run: dotnet publish src/MediaProcessing.Cli -c Release -r win-x64 --self-contained -o artifacts/cli
+      - run: dotnet pack src/Package/src -c Release --no-build -o artifacts/package
+      - run: dotnet publish src/Cli/src -c Release -r win-x64 --self-contained -o artifacts/cli
       - uses: actions/upload-artifact@v4
         with:
           name: nuget-package

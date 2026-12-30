@@ -24,7 +24,7 @@ only after that check. Core runs the pipeline through contracts, and the program
 ## Install
 
 ```powershell
-dotnet publish src/MediaProcessing.Cli -c Release -r win-x64 --self-contained -o <folder>
+dotnet publish src/Cli/src -c Release -r win-x64 --self-contained -o <folder>
 ```
 
 Then `MediaProcessing.Cli doctor` lists the external tools (ExifTool, FFmpeg, ImageMagick, Defender), and

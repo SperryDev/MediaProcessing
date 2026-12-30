@@ -29,9 +29,12 @@ public static class RepoRules
     public static IEnumerable<string> Names(string path, XDocument project)
     {
         var name = Name(path);
-        if (path.Split('/')[^2] != name)
+        var parts = path.Split('/');
+        var source = name.EndsWith(".Tests", StringComparison.Ordinal) ? name[..^6] : name;
+        var area = source == Product ? "Package" : source.StartsWith(Product + ".", StringComparison.Ordinal) ? source[(Product.Length + 1)..] : source;
+        if (parts.Length < 4 || parts[^3] != area || parts[^2] is not ("src" or "tests"))
         {
-            yield return $"{path}: folder and project names differ";
+            yield return $"{path}: must sit under src/{area}/src or src/{area}/tests";
         }
 
         foreach (var property in new[] { "AssemblyName", "RootNamespace" })
@@ -74,7 +77,8 @@ public static class RepoRules
         foreach (var (folder, name) in folders.Zip(names))
         {
             var project = name == Product ? Product : $"{Product}.{name}";
-            var expected = new[] { $"src/{project}/{project}.csproj", $"tests/{project}.Tests/{project}.Tests.csproj" }
+            var area = name == Product ? "Package" : name;
+            var expected = new[] { $"src/{area}/src/{project}.csproj", $"src/{area}/tests/{project}.Tests.csproj" }
                 .Where(onDisk.Contains);
             var actual = folder.Elements("Project").Select(p => (string)p.Attribute("Path")!);
             if (!expected.SequenceEqual(actual))
