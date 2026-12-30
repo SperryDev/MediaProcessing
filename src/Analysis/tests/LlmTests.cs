@@ -124,6 +124,7 @@ public sealed class LlmTests
 
     // Runs the real model when MEDIAPROCESSING_TEST_LLM names a GGUF file; CI has none.
     [Fact]
+    [Trait("Category", "Integration")]
     public async Task The_real_model_answers_in_the_form_asked_for()
     {
         if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_LLM") is not { } path)
