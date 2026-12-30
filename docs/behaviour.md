@@ -77,6 +77,7 @@ screenshots, burst names, corrupt video. Real exports are used only if supplied.
 - Videos are judged on three frames (10, 50 and 90 percent), not the first one.
 - Art, scene and outfit inputs are normalised with the ImageNet mean and deviation.
 - Outfit: a file name or shape cannot lift a picture with no visible clothing over the threshold.
+- Outfit: a picture without a detected face is scored too; the module skipped it.
 - Blur between the two limits is `pipeline:quality:uncertain-blur`, not unrecoverable.
 - A missing model skips that analysis with a warning; no substitute result is written.
 
