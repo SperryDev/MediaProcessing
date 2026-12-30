@@ -16,3 +16,8 @@ TestResults/
 *.dll.old
 __pycache__/
 *.pyc
+
+# Personal integration-test data: archives and extracted fixtures are never committed
+*.zip
+test-data/
+integration-data/
