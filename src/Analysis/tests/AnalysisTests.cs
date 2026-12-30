@@ -172,14 +172,28 @@ public sealed class AnalysisTests : IDisposable
         Assert.Equal(expected, Faces.Decode(outputs, 640, 640).Count);
     }
 
-    [Fact]
-    public async Task No_outfit_is_judged_without_a_face()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_outfit_is_judged_without_a_face(bool faceFinder)
     {
-        var clothes = Binary(0, 0);
+        var clothes = new Fake((_, _) =>
+        {
+            var data = new float[18 * 16];
+            Array.Fill(data, 1, 4 * 16, 16);
+            return [new Tensor(data, [1, 18, 4, 4])];
+        });
+        var models = new Dictionary<string, Fake> { ["outfit"] = clothes };
+        if (faceFinder)
+        {
+            models["face"] = new((_, _) =>
+                [.. Enumerable.Range(0, 9).Select(o => new Tensor(new float[o < 6 ? 1 : 4], [o < 6 ? 1 : 4]))]);
+        }
 
-        await Analyze(Picture("a.jpg"), new() { ["outfit"] = clothes });
+        var pending = await Analyze(Picture("a.jpg"), models);
 
-        Assert.Equal(0, clothes.Runs);
+        Assert.Equal(1, clothes.Runs);
+        Assert.Contains("outfit", pending.Keywords);
     }
 
     [Theory]

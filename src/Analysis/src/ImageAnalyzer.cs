@@ -86,13 +86,13 @@ public sealed class ImageAnalyzer(
 
         var art = await ArtAsync(picture, group, tags, pending, workFolder, cancellation).ConfigureAwait(false);
 
-        if (!flagged && !art && faces is { Count: > 0 }
+        if (!flagged && !art
             && await ModelAsync("outfit", cancellation).ConfigureAwait(false) is { } clothes)
         {
             var input = await PixelsAsync(picture, 512, letterbox: false, workFolder, cancellation).ConfigureAwait(false);
             var output = clothes.Run(Normalized(input), [1, 3, 512, 512])[0];
             var (score, flags) = Outfits.Classify(
-                output, height > width, faces[0].Y, System.IO.Path.GetFileName(path));
+                output, height > width, faces is { Count: > 0 } ? faces[0].Y : null, System.IO.Path.GetFileName(path));
             if (score >= _needed.Outfit)
             {
                 pending.AddKeyword("outfit");
