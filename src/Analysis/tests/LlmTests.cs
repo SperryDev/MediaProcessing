@@ -8,6 +8,9 @@ namespace MediaProcessing.Core.Tests;
 public sealed class LlmTests
 {
     private readonly List<string> _warnings = [];
+    private readonly IntegrationFiles _files;
+
+    public LlmTests(IntegrationFiles files) => _files = files;
 
     private sealed class Fake(Func<CancellationToken, Task<string>> answer) : ILanguageModel
     {
@@ -127,11 +130,8 @@ public sealed class LlmTests
     [Trait("Category", "Integration")]
     public async Task The_real_model_answers_in_the_form_asked_for()
     {
-        IntegrationData.Ensure();
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_LLM") is not { } path)
-        {
-            return;
-        }
+        _files.RequireData();
+        var path = IntegrationFiles.RequireFile("MEDIAPROCESSING_TEST_LLM");
 
         using var model = LlamaModel.Load(path);
 

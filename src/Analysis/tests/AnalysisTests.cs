@@ -12,6 +12,10 @@ public sealed class AnalysisTests : IDisposable
     private readonly ProcessRunner _runner = new();
     private readonly List<string> _warnings = [];
 
+    private readonly IntegrationFiles _files;
+
+    public AnalysisTests(IntegrationFiles files) => _files = files;
+
     public void Dispose() => _temp.Dispose();
 
     private sealed class Fake(Func<float[], int[], IReadOnlyList<Tensor>> run) : IModel
@@ -316,12 +320,10 @@ public sealed class AnalysisTests : IDisposable
     [Trait("Category", "Integration")]
     public async Task Real_outfit_pictures_are_tagged()
     {
-        IntegrationData.Ensure();
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
-            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_OUTFITS") is not { } outfits)
-        {
-            return;
-        }
+        _files.RequireData();
+        var folder = IntegrationFiles.RequireFolder(
+            "MEDIAPROCESSING_TEST_MODELS", "face_detection_yunet_2023mar.onnx", "segformer_b2_clothes.onnx");
+        var outfits = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_OUTFITS");
 
         var files = new Dictionary<string, string>
         {
@@ -351,12 +353,9 @@ public sealed class AnalysisTests : IDisposable
     [Trait("Category", "Integration")]
     public async Task Real_nsfw_media_is_flagged()
     {
-        IntegrationData.Ensure();
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
-            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_NSFW") is not { } samples)
-        {
-            return;
-        }
+        _files.RequireData();
+        var folder = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_MODELS", "320n.onnx");
+        var samples = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_NSFW");
 
         using var analyzer = new ImageAnalyzer(
             _runner, ["nsfw"],
@@ -383,11 +382,10 @@ public sealed class AnalysisTests : IDisposable
     [Trait("Category", "Integration")]
     public async Task Real_models_accept_the_inputs_and_give_readable_outputs()
     {
-        IntegrationData.Ensure();
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder)
-        {
-            return;
-        }
+        _files.RequireData();
+        var folder = IntegrationFiles.RequireFolder(
+            "MEDIAPROCESSING_TEST_MODELS", "320n.onnx", "face_detection_yunet_2023mar.onnx", "segformer_b2_clothes.onnx",
+            "places365-resnet50.onnx", "art-classifier.onnx");
 
         var files = new Dictionary<string, string>
         {
