@@ -18,6 +18,9 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     /// <summary>Video encoders in the order to try. The first that can encode on this machine is used.</summary>
     public IReadOnlyList<string> VideoEncoderPreference { get; init; } = Ffmpeg.Encoders;
 
+    /// <summary>A video encoder tried before the rest, when it works on this machine.</summary>
+    public string? VideoEncoder { get; init; }
+
     public AiThresholds AiThresholds { get; init; } = new();
 
     /// <summary>Whether delivered zips are removed when there is nobody to ask.</summary>
@@ -52,6 +55,7 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
                 "ai" => settings with { Ai = ReadAi(property) },
                 "modelPaths" => settings with { ModelPaths = ReadPaths(property) },
                 "modelFolder" => settings with { ModelFolder = ReadString(property) },
+                "videoEncoder" => settings with { VideoEncoder = ReadEncoder(property) },
                 "videoEncoderPreference" => settings with { VideoEncoderPreference = ReadEncoders(property) },
                 "aiThresholds" => settings with { AiThresholds = ReadThresholds(property) },
                 "removeZipsUnattended" => settings with { RemoveZipsUnattended = ReadBool(property) },
@@ -85,6 +89,14 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     private static List<string> ReadAi(JsonProperty property) => ReadChoices(property, Analyses);
 
     private static List<string> ReadEncoders(JsonProperty property) => ReadChoices(property, Ffmpeg.Encoders);
+
+    private static string ReadEncoder(JsonProperty property)
+    {
+        var name = ReadString(property);
+        return Ffmpeg.Encoders.Contains(name)
+            ? name
+            : throw Invalid(property, $"the choices are {string.Join(", ", Ffmpeg.Encoders)}");
+    }
 
     private static List<string> ReadChoices(JsonProperty property, IReadOnlyList<string> choices)
     {
