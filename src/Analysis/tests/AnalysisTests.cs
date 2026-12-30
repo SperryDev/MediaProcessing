@@ -344,6 +344,36 @@ public sealed class AnalysisTests : IDisposable
         Assert.True(tagged * 10 >= pictures.Length * 9, $"Only {tagged} of {pictures.Length} were tagged.");
     }
 
+    // MEDIAPROCESSING_TEST_NSFW names a folder of pictures and videos that should each be flagged; never committed.
+    [Fact]
+    public async Task Real_nsfw_media_is_flagged()
+    {
+        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
+            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_NSFW") is not { } samples)
+        {
+            return;
+        }
+
+        using var analyzer = new ImageAnalyzer(
+            _runner, ["nsfw"],
+            (_, _) => Task.FromResult<IModel>(OnnxModel.Load(Path.Combine(folder, "320n.onnx"), OnnxModel.DirectMl, _warnings.Add)),
+            _warnings.Add);
+        var media = Directory.GetFiles(samples)
+            .Where(f => !f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var flagged = 0;
+        foreach (var file in media)
+        {
+            var pending = new PendingMetadata();
+            await analyzer.AnalyzeAsync(
+                file, file.EndsWith(".mov", StringComparison.OrdinalIgnoreCase),
+                new MediaTags(new Dictionary<string, string>()), pending, _temp.Path, CancellationToken.None);
+            flagged += pending.Keywords.Contains("pipeline:ai-nsfw") ? 1 : 0;
+        }
+
+        Assert.NotEmpty(media);
+        Assert.True(flagged * 10 >= media.Length * 9, $"Only {flagged} of {media.Length} were flagged.");
+    }
+
     // Runs the real models when MEDIAPROCESSING_TEST_MODELS names a folder holding them; CI has none.
     [Fact]
     public async Task Real_models_accept_the_inputs_and_give_readable_outputs()
