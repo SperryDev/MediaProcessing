@@ -91,8 +91,8 @@ Paths are repo-relative. Line numbers refer to the files as they stand in this w
 
 ## Encoder arguments
 
-- [keep] Vendor preference: NVIDIA h264_nvenc, hevc_nvenc, h264_qsv, hevc_qsv, libx264; AMD h264_amf, hevc_amf, qsv, libx264; Intel qsv then libx264 (`src/helpers/system/GpuDetection.ps1:164-169`).
-- [keep] Ada (compute capability >= 8.9) prepends av1_nvenc; Turing >= 7.0, Pascal > 0 are labels only (`GpuDetection.ps1:178-186`).
+- [change] Vendor preference: NVIDIA h264_nvenc, hevc_nvenc, h264_qsv, hevc_qsv, libx264; AMD h264_amf, hevc_amf, libx264; Intel qsv then libx264 (`src/helpers/system/GpuDetection.ps1:164-169`). C#: the AMD list drops `qsv`, which is not an ffmpeg encoder name; a GPU with no list falls back to libx264.
+- [change] Ada (compute capability >= 8.9) prepends av1_nvenc; Turing >= 7.0, Pascal > 0 are labels only (`GpuDetection.ps1:178-186`). C#: av1_nvenc is tried only on NVIDIA Ada or newer, and never on an unknown GPU.
 - [keep] av1_nvenc: `-c:v av1_nvenc -preset p7 -cq 28 -b:v 0` (`GpuDetection.ps1:77`).
 - [keep] h264_nvenc / hevc_nvenc: `-preset p7 -cq 19 -b:v 0` (`GpuDetection.ps1:78-79`).
 - [keep] h264_amf: `-quality quality -rc cqp -qp_i 18 -qp_p 20`; hevc_amf: `-qp_i 20 -qp_p 22` (`GpuDetection.ps1:80-81`).

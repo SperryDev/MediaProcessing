@@ -6,7 +6,7 @@ Source of truth for the C# port. Paths are relative to the repo root. Tags: [kee
 
 - [keep] Image date from SubSecDateTimeOriginal + OffsetTime when the sub-second field is present (`src/helpers/core/CommonFunctions.ps1:426-430`).
 - [keep] MOV files use TrackCreateDate before the standard chain (`src/helpers/core/CommonFunctions.ps1:433-436`).
-- [keep] Standard chain order is MediaCreateDate, TrackCreateDate, DateTimeOriginal, CreateDate (`src/helpers/core/CommonFunctions.ps1:439-443`).
+- [change] Standard chain order is MediaCreateDate, TrackCreateDate, DateTimeOriginal, CreateDate (`src/helpers/core/CommonFunctions.ps1:439-443`). C#: stills use the same order as videos (decided 2026-12-30); the PowerShell version used DateTimeOriginal first for stills.
 - [change] A second priority chain exists for video vs image: DateTimeOriginal first for images, MediaCreateDate first for video, plus AllDates, XMP:DateCreated, XMP:CreateDate, metaDate and originalFileDate fallbacks (`src/helpers/core/CommonFunctions.ps1:312-329`). Unify into one chain.
 - [keep] Invalid placeholders are rejected: all-zero `0000:` values and the Instagram midnight 2003-07-04 placeholder (`src/helpers/core/CommonFunctions.ps1:257-268`).
 - [keep] The noon 2003-07-04 12:00:00 sentinel is accepted as a valid value (`src/helpers/core/CommonFunctions.ps1:490`, `src/helpers/core/CommonFunctions.ps1:69`).

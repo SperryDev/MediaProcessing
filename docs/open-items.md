@@ -74,3 +74,13 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   likeness and have not been checked by eye.
 - A raw file judged by its layout is not checked for damage inside a tile. Its face regions are measured on the
   preview.
+## Parity gaps (2026-12-30)
+
+- c106: cjxl with `--quality 90 --effort 7` is not implemented. The rule's input set is undecided, and cjxl is not installed here.
+- c135: the thumbnail retry ladder lacks the software decode step. Thumbnailer uses no hardware decode, so the step is not needed; no change made. Confirm before closing.
+- c101: when ImageMagick is missing, the run fails. Decided: the installer will supply it, so no skip path.
+- a48: outfit scoring runs without a face model (decided; the test asserts this).
+- c179: rotation pairs share a group and role in the output, but the `related-*.md` report line does not show them.
+- a108: the NSFW settings record is nested in `Settings.cs`, not in its own file.
+- m9: the existing test `Videos_prefer_the_media_date_and_stills_the_original_date` was renamed and its still expectation changed to the new order. Confirm.
+- Still open: the 47 untested rules, and D7 (model preprocessing and outfit scoring on real pictures).
