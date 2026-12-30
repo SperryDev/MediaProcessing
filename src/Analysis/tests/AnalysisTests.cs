@@ -80,12 +80,13 @@ public sealed class AnalysisTests : IDisposable
     }
 
     [Theory]
-    [InlineData(4, 0.5f, "NSFW:Explicit")]
-    [InlineData(3, 0.5f, "NSFW:Topless")]
-    [InlineData(16, 0.65f, "NSFW:Suggestive")]
-    [InlineData(4, 0.49f, null)]
-    [InlineData(16, 0.64f, null)]
-    public async Task Nsfw_decisions_follow_the_thresholds(int label, float score, string? keyword)
+    [InlineData(4, 0.5f, "NSFW:Explicit", true)]
+    [InlineData(3, 0.5f, "NSFW:Topless", true)]
+    [InlineData(13, 0.65f, "NSFW:Suggestive", false)]
+    [InlineData(16, 0.9f, null, true)]
+    [InlineData(4, 0.49f, null, true)]
+    [InlineData(16, 0.64f, null, true)]
+    public async Task Nsfw_decisions_follow_the_thresholds(int label, float score, string? keyword, bool female)
     {
         var pending = await Analyze(Picture("a.jpg"), new() { ["nsfw"] = NudeNet(label, score) });
 
@@ -96,7 +97,7 @@ public sealed class AnalysisTests : IDisposable
         else
         {
             Assert.Contains(keyword, pending.Keywords);
-            Assert.Contains("NSFW:Female", pending.Keywords);
+            Assert.Equal(female, pending.Keywords.Contains("NSFW:Female"));
         }
     }
 
@@ -403,7 +404,7 @@ public sealed class AnalysisTests : IDisposable
                 CancellationToken.None);
             if (pending.Keywords.Contains("pipeline:ai-nsfw"))
             {
-                flagged.Add(picture);
+                flagged.Add($"{picture} [{string.Join(", ", pending.Keywords)}]");
             }
         }
 

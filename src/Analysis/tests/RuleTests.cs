@@ -35,7 +35,8 @@ public sealed class RuleTests
     [Theory]
     [InlineData("FEMALE_GENITALIA_EXPOSED", "explicit")]
     [InlineData("FEMALE_BREAST_EXPOSED", "topless")]
-    [InlineData("FEMALE_BREAST_COVERED", "suggestive")]
+    [InlineData("BELLY_EXPOSED", "suggestive")]
+    [InlineData("FEMALE_BREAST_COVERED", "safe")]
     public void The_most_explicit_scene_wins(string high, string expected)
     {
         var scores = Scores((high, 0.9f));
