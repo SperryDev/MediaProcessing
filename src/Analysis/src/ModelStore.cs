@@ -13,8 +13,15 @@ public sealed class ModelStore(
     IReadOnlyList<ModelEntry> manifest, string folder, IReadOnlyDictionary<string, string> customPaths,
     HttpClient? http, TimeSpan? timeout = null, Func<string, Stream?>? bundled = null)
 {
-    // The language model is several gigabytes; the others are small.
-    private TimeSpan Limit(string name) => timeout ?? TimeSpan.FromMinutes(name == "llm" ? 30 : 5);
+    // The language model is several gigabytes; the ONNX Runtime package is large; the others are small.
+    public static TimeSpan TimeLimitFor(string name) => name switch
+    {
+        "llm" => TimeSpan.FromMinutes(30),
+        "onnxRuntime" => TimeSpan.FromMinutes(10),
+        _ => TimeSpan.FromMinutes(5),
+    };
+
+    private TimeSpan Limit(string name) => timeout ?? TimeLimitFor(name);
 
     public async Task<string> ResolveAsync(string name, CancellationToken cancellation)
     {

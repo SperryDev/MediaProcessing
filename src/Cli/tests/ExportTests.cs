@@ -189,6 +189,23 @@ public sealed class ExportTests : IDisposable
     }
 
     [Fact]
+    public async Task Instagram_a_file_under_other_is_imported_not_skipped()
+    {
+        var picture = Picture(Path.Combine(_temp.Path, "in", "b.jpg"));
+        var profile = Text("p.json", """{"profile_user":[{"string_map_data":{"Username":{"value":"sam"}}}]}""");
+        var other = Text("other.json", """
+            [{"title":"kept","media":[{"uri":"media/other/b.jpg","creation_timestamp":1623751200}]}]
+            """);
+        Zip("instagram-sam-2021-07-01-d.zip", ("personal_information/personal_information.json", profile),
+            ("your_instagram_activity/other/other_1.json", other), ("media/other/b.jpg", picture));
+
+        var summary = await Run(PipelineKind.Instagram);
+
+        Assert.Empty(summary.Errors);
+        Assert.Equal("kept", Read(Assert.Single(Delivered())).Find("Description"));
+    }
+
+    [Fact]
     public async Task TikTok_video_without_a_cover_gets_no_cover_art()
     {
         var json = Text(@"source\user_data_tiktok.json", """

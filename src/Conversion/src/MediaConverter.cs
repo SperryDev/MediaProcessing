@@ -49,8 +49,13 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
     private static bool IsRaw(string path) =>
         RawExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
-    private static (string Make, string Model) Camera(MediaTags tags) =>
-        (tags.Find("Make")?.Trim() ?? "", tags.Find("Model")?.Trim() ?? "");
+    private static (string Make, string Model) Camera(MediaTags tags)
+    {
+        var make = tags.Find("Make")?.Trim() ?? "";
+        var model = tags.Find("Model")?.Trim() ?? "";
+        return (Core.Services.Metadata.Camera.NormalizedMake(make) ?? make,
+            Core.Services.Metadata.Camera.NormalizedModel(model, make) ?? model);
+    }
 
     private async Task<ConversionResult> ConvertAsync(
         string source, MediaTags tags, bool ownProfile, CancellationToken cancellation)

@@ -49,6 +49,18 @@ public sealed class ModelStoreTests : IDisposable
         await Assert.ThrowsAsync<ModelUnavailableException>(() => Resolve(store));
     }
 
+    [Fact]
+    public void Each_model_has_its_own_wait_limit()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(300), ModelStore.TimeLimitFor("nsfw"));
+        Assert.Equal(TimeSpan.FromSeconds(300), ModelStore.TimeLimitFor("art"));
+        Assert.Equal(TimeSpan.FromSeconds(300), ModelStore.TimeLimitFor("scene"));
+        Assert.Equal(TimeSpan.FromSeconds(300), ModelStore.TimeLimitFor("outfit"));
+        Assert.Equal(TimeSpan.FromSeconds(300), ModelStore.TimeLimitFor("face"));
+        Assert.Equal(TimeSpan.FromSeconds(600), ModelStore.TimeLimitFor("onnxRuntime"));
+        Assert.Equal(TimeSpan.FromSeconds(1800), ModelStore.TimeLimitFor("llm"));
+    }
+
     private ModelStore Bundled(Dictionary<string, string>? custom = null) =>
         new([], _temp.Path, custom ?? [], null, bundled: name => name == "m" ? new MemoryStream(Bytes) : null);
 

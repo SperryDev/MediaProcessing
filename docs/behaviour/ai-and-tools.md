@@ -45,7 +45,7 @@ Paths are repo-relative. Line numbers refer to the files as they stand in this w
 - [keep] Outfit threshold 0.45 (`Detect-OutfitMedia.ps1:1`, `195`); base score = min(1, clothing fraction x 4) (`Detect-OutfitMedia.ps1:459`).
 - [keep] Outfit boosts: portrait +0.05, entropy < 5.5 +0.05, face y < 0.40 +0.05, mirror/selfie filename +0.08, fashion filename token +0.08, fitting-room software +0.08; capped at 1.0 (`Detect-OutfitMedia.ps1:155-156`, `171-174`, `178-179`, `189-194`).
 - [bug] Outfit filename boosts can push a non-outfit image over threshold on filename alone (`Detect-OutfitMedia.ps1:178-179`).
-- [keep] Outfit gate: no face region, NSFW flagged/positive, or art status = art, skips inference (`Detect-OutfitMedia.ps1:86-106`).
+- [change] Outfit gate: NSFW flagged/positive or art status = art skips inference (`Detect-OutfitMedia.ps1:86-106`). Outfit runs without a face region or face model; the C# port keeps it on (decided 2026-12-30).
 - [change] Blur: variance >= 60 usable; 15 <= variance < 60 borderline sent to LLM; < 15 unrecoverable (`Detect-BlurImages.ps1:6-7`, `141-153`). C#: model delivery and runtime changed.
 - [bug] Borderline LLM result without an explicit `intentional-blur` flag is treated as unrecoverable; placeholder LLM output never contains that flag, so every borderline image is rejected (`Detect-BlurImages.ps1:185-199`, `LocalLlmWrapper.ps1:215`).
 - [keep] NSFW default confidence 0.5 (`src/helpers/system/ContentModeration.ps1:19`; `GlobalSettings.ps1:359`).

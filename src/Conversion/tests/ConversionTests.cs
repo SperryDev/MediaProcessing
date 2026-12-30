@@ -265,6 +265,25 @@ public sealed class ConversionTests : IDisposable
         Assert.Equal("mine", File.ReadAllText(used["4.nef"]));
     }
 
+    [Fact]
+    public async Task Cameras_whose_names_normalise_alike_share_one_profile()
+    {
+        var folder = Path.Combine(_temp.Path, "profiles");
+        var runner = new Refusing();
+        var raw = new MediaTags(new Dictionary<string, string> { ["Make"] = "NIKON CORPORATION", ["Model"] = "NIKON CORPORATION Z6" });
+        var tidy = new MediaTags(new Dictionary<string, string> { ["Make"] = "Nikon", ["Model"] = "Z6" });
+
+        using var converter = new MediaConverter(
+            runner, _exiftool, new ConversionOptions { ProfileFolder = folder, RawTherapee = "rt" });
+        await converter.ConvertAllAsync(
+            [(_temp.File("1.nef", "x"), raw), (_temp.File("2.nef", "x"), tidy), (_temp.File("3.nef", "x"), tidy)],
+            CancellationToken.None);
+
+        var used = runner.Calls.Where(c => c.Tool == "rt")
+            .Select(c => c.Arguments[c.Arguments.IndexOf("-p") + 1]).Distinct().ToList();
+        Assert.Equal([Path.Combine(folder, "Nikon-Z6.pp3")], used);
+    }
+
     [Theory]
     [InlineData("cr2")]
     [InlineData("cr3")]
@@ -396,6 +415,21 @@ public sealed class ConversionTests : IDisposable
         Assert.Contains(runner.Grabs, g => g.IndexOf("-ss", StringComparison.Ordinal) < g.IndexOf("-i ", StringComparison.Ordinal));
         Assert.Contains(runner.Grabs, g => g.IndexOf("-ss", StringComparison.Ordinal) > g.IndexOf("-i ", StringComparison.Ordinal));
         Assert.Contains(runner.Grabs, g => g.Contains("+genpts", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_frame_retry_order_is_fast_seek_then_post_input_seek_then_genpts()
+    {
+        var runner = new NoFrames();
+
+        await new Thumbnailer(runner, _exiftool).EmbedAsync(_temp.File("a.mp4", "x"), CancellationToken.None);
+
+        var first = runner.Grabs.Take(3).ToList();
+        Assert.Equal(3, first.Count);
+        Assert.True(first[0].IndexOf("-ss", StringComparison.Ordinal) < first[0].IndexOf("-i ", StringComparison.Ordinal));
+        Assert.True(first[1].IndexOf("-i ", StringComparison.Ordinal) < first[1].IndexOf("-ss", StringComparison.Ordinal));
+        Assert.DoesNotContain("+genpts", first[1], StringComparison.Ordinal);
+        Assert.Contains("+genpts", first[2], StringComparison.Ordinal);
     }
 
     [Fact]

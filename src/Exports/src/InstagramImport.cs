@@ -14,7 +14,7 @@ public static partial class InstagramImport
     private static readonly (string Pattern, string Key)[] Sections =
     [
         ("posts_", "ig_posts"), ("stories", "ig_stories"), ("reels", "ig_reels_media"),
-        ("archived_posts", "ig_archived_post_media"), ("profile_photos", "ig_profile_picture"),
+        ("archived_posts", "ig_archived_post_media"), ("profile_photos", "ig_profile_picture"), ("other", "ig_other"),
     ];
 
     private static readonly string[] DateNames = ["date_time_original", "date_time_digitized"];

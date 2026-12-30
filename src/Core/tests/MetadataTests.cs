@@ -60,9 +60,9 @@ public sealed class MetadataTests : IDisposable
     }
 
     [Theory]
-    [InlineData(".jpg", 2001)]
+    [InlineData(".jpg", 2002)]
     [InlineData(".mp4", 2002)]
-    public void Videos_prefer_the_media_date_and_stills_the_original_date(string extension, int year)
+    public void Videos_and_stills_prefer_the_media_date(string extension, int year)
     {
         var tags = Tags(
             ("ExifIFD:DateTimeOriginal", "2001:01:01 00:00:00"),
@@ -72,6 +72,17 @@ public sealed class MetadataTests : IDisposable
         var date = CaptureDate.Best(tags, extension)!;
 
         Assert.Equal(year, date.Local.Year);
+    }
+
+    [Fact]
+    public void Stills_use_the_video_date_order()
+    {
+        var tags = Tags(
+            ("ExifIFD:DateTimeOriginal", "2001:01:01 00:00:00"),
+            ("Track1:MediaCreateDate", "2002:01:01 00:00:00"),
+            ("ExifIFD:CreateDate", "2003:01:01 00:00:00"));
+
+        Assert.Equal(CaptureDate.Best(tags, ".mp4")!.Local, CaptureDate.Best(tags, ".jpg")!.Local);
     }
 
     [Theory]

@@ -92,9 +92,7 @@ public sealed partial record CaptureDate(DateTime Local, TimeSpan? Offset)
         }
 
         var isVideo = VideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
-        string[] order = isVideo
-            ? ["MediaCreateDate", "TrackCreateDate", "DateTimeOriginal", "CreateDate", "DateCreated"]
-            : ["DateTimeOriginal", "CreateDate", "MediaCreateDate", "DateCreated"];
+        string[] order = ["MediaCreateDate", "TrackCreateDate", "DateTimeOriginal", "CreateDate", "DateCreated"];
         foreach (var name in order)
         {
             if (Parse(tags.Find(name)) is { } date)
