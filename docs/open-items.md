@@ -112,3 +112,11 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - a108: the NSFW settings record is nested in `Settings.cs`, not in its own file.
 - m9: the existing test `Videos_prefer_the_media_date_and_stills_the_original_date` was renamed and its still expectation changed to the new order. Confirm.
 - Still open: the 47 untested rules, and D7 (model preprocessing and outfit scoring on real pictures).
+
+## Open decisions (2026-12-31)
+
+- DNG: 15 files kept as `.dng` because `.dng` is not in the RAW list, so they are never converted. Decide whether they should be converted.
+- Rights tags: the pipeline writes `DataMining`, `Marked` and `UsageTerms` (`Enricher.cs`). The input has none of them. Decide whether to keep this default.
+- Duplicate match: the `1686263397939` pair was judged a duplicate of another library file. Check which file.
+- Cleanup: remove the merged worktrees and branches (`outfit-check`, `open-items-docs`, `parity-verify`, `undated-date-fix`) once confirmed.
+- Accuracy: scene and art models are unmeasured beyond small sets. Needs a labelled test set.
