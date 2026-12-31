@@ -15,6 +15,16 @@ public sealed class DateRulesTests
             DatePlan.For(Tags(("DateTimeOriginal", "2003:07:04 12:00:00")), "a.jpg").Origin);
 
     [Fact]
+    public void A_file_with_no_date_takes_its_file_time_not_the_sentinel()
+    {
+        var when = new DateTime(2022, 3, 9, 14, 5, 0);
+
+        var plan = DatePlan.For(Tags(), "a.jpg", when);
+
+        Assert.Equal((when, DateOrigin.FileTime), (plan.Date.Local, plan.Origin));
+    }
+
+    [Fact]
     public void A_naive_camera_time_is_local_and_has_no_offset()
     {
         var plan = DatePlan.For(Tags(("DateTimeOriginal", "2021:06:15 10:30:00")), "a.jpg");

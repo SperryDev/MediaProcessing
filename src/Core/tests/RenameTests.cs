@@ -39,8 +39,13 @@ public sealed class RenameTests : IDisposable
             Targets([Item("a.jpg", Taken) with { InstagramBatch = "archived posts" }]));
 
     [Fact]
-    public void A_file_without_a_date_is_named_with_the_sentinel() =>
-        Assert.Equal(["IMG_2003-07-04_001.JXL"], Targets([Item("a.jpg")]));
+    public void A_file_without_a_date_is_named_with_its_file_time()
+    {
+        var item = new RenameItem(_temp.File("a.jpg"), Tags());
+        System.IO.File.SetLastWriteTime(item.Path, new DateTime(2022, 3, 9, 14, 5, 0));
+
+        Assert.Equal(["IMG_2022-03-09_001.JXL"], Targets([item]));
+    }
 
     [Fact]
     public void Numbers_run_per_prefix_for_stills_and_per_date_for_videos_and_pairs_share_a_name()

@@ -66,7 +66,7 @@ public static partial class RenamePlanner
     {
         var extension = System.IO.Path.GetExtension(item.Path);
         var name = System.IO.Path.GetFileName(item.Path);
-        var date = DatePlan.For(item.Tags, name).Date.Local;
+        var date = DatePlan.For(item.Tags, name, DatePlan.FileTime(item.Path)).Date.Local;
         var isVideo = VideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
         if (item.PairedVideo is not null)
         {
