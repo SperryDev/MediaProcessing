@@ -36,6 +36,27 @@ public sealed class RepairTests : IDisposable
         Assert.Equal(expected, ContentSniffer.Extension(Bytes("f", Ftyp(brand))));
 
     [Fact]
+    public void More_stills_and_videos_are_recognised_by_their_content()
+    {
+        var cases = new (string Expected, byte[] Content)[]
+        {
+            (".gif", "GIF89a\0\0\0\0\0\0\0\0\0\0"u8.ToArray()),
+            (".bmp", "BM\0\0\0\0\0\0\0\0\0\0\0\0"u8.ToArray()),
+            (".jxl", [0xFF, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+            (".jxl", [0x00, 0x00, 0x00, 0x0C, 0x4A, 0x58, 0x4C, 0x20, 0x0D, 0x0A, 0x87, 0x0A]),
+            (".mkv", [0x1A, 0x45, 0xDF, 0xA3, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+            (".avi", [.. "RIFF"u8, 0, 0, 0, 0, .. "AVI "u8]),
+            (".avif", Ftyp("avif")),
+            (".3gp", Ftyp("3gp4")),
+        };
+
+        foreach (var (expected, content) in cases)
+        {
+            Assert.Equal(expected, ContentSniffer.Extension(Bytes("f" + expected, content)));
+        }
+    }
+
+    [Fact]
     public void Extensionless_and_misnamed_stills_with_known_content_are_renamed()
     {
         var unknown = _temp.File("mystery", "hello");

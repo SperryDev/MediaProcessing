@@ -35,8 +35,13 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
     survives conversion (checked on one file with ffmpeg and exiftool; the app's own encoder is not checked).
   - DNG: all 15 kept as `.dng` because `.dng` is not in the RAW extension list, so conversion returns unchanged and
     RawTherapee is never called for them.
-  - 4 extensionless files (`1686263397939`, `1686263883376`, each with a ` (2)` copy) are in neither the output nor the
-    database, so the scan dropped them without an error.
+  - 4 extensionless files (`1686263397939`, `1686263883376`, each with a ` (2)` copy) were dropped silently. Fixed:
+    extensionless stills now enter the scan (`adcf5ca`). On the rerun one came out as `IMG_2026-01-04_001.JXL` and
+    three went to `Duplicates`. The `1686263397939` pair was judged a duplicate of another library file; which one
+    is not checked.
+- Undated files take their file time (not 2003-07-04 12:00). File times are extraction dates in the test folder.
+- Extensionless TIFF and raw files are not identified by content, so they stay unprocessed.
+- Cli and Analysis test projects are not run for the format change. Analysis is tied to the integration tests.
 - Model builds need Python 3.13 and about 1.5 GB of downloads on the first build. The scene weights come over plain HTTP
   and are checked by hash (`docs/models.md`).
 - Tests for most units were written together with the code, without a recorded failing run.
@@ -117,3 +122,11 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - c198 decision open: is a dedup exception fatal in C#, as the PowerShell rethrow is?
 - D7: outfit scoring passed on 14 real pictures. Preprocessing a30 has a unit test; a26 has one.
 - The 47 untested rules: 31 candidates are covered by the rule tests; the remaining 16 are unknown (see the plan).
+
+## Open decisions (2026-12-31)
+
+- DNG: 15 files kept as `.dng` because `.dng` is not in the RAW list, so they are never converted. Decide whether they should be converted.
+- Rights tags: the pipeline writes `DataMining`, `Marked` and `UsageTerms` (`Enricher.cs`). The input has none of them. Decide whether to keep this default.
+- Duplicate match: the `1686263397939` pair was judged a duplicate of another library file. Check which file.
+- Cleanup: remove the merged worktrees and branches (`outfit-check`, `open-items-docs`, `parity-verify`, `undated-date-fix`) once confirmed.
+- Accuracy: scene and art models are unmeasured beyond small sets. Needs a labelled test set.
