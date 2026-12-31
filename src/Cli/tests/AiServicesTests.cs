@@ -31,19 +31,24 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
-    public void Art_without_a_model_path_is_not_asked_for_until_it_is_built()
+    public void Art_is_asked_for_without_a_model_file_because_it_is_downloaded()
     {
-        using var ai = Compose(Settings.Default with { Ai = ["art"] });
-
-        Assert.Null(ai.Analyzer);
-    }
-
-    [Fact]
-    public void Art_is_asked_for_once_it_is_built_in_the_model_folder()
-    {
-        _temp.File("art-classifier.onnx", "x");
         using var ai = Compose(Settings.Default with { Ai = ["art"] });
 
         Assert.NotNull(ai.Analyzer);
+    }
+
+    [Fact]
+    public void Scene_is_not_asked_for_until_it_is_built()
+    {
+        using (var before = Compose(Settings.Default with { Ai = ["scene"] }))
+        {
+            Assert.Null(before.Analyzer);
+        }
+
+        _temp.File("places365-resnet50.onnx", "x");
+        using var after = Compose(Settings.Default with { Ai = ["scene"] });
+
+        Assert.NotNull(after.Analyzer);
     }
 }

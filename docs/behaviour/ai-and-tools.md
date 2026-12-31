@@ -5,7 +5,7 @@ Paths are repo-relative. Line numbers refer to the files as they stand in this w
 
 ## Models
 
-- [change] Art classifier is an ONNX file at `src/requirements/models/art-classifier.onnx`, default path resolved in `src/helpers/system/ArtClassificationModel.ps1:39`; a configured `ai.models.artClassification.modelPath` overrides it (`ArtClassificationModel.ps1:27-36`). C#: model delivery and runtime changed.
+- [change] Art classifier is an ONNX file at `src/requirements/models/art-classifier.onnx`, default path resolved in `src/helpers/system/ArtClassificationModel.ps1:39`; a configured `ai.models.artClassification.modelPath` overrides it (`ArtClassificationModel.ps1:27-36`). C#: the art model is the CLIP ViT-B/32 image encoder (Xenova ONNX, MIT), downloaded at install from `models.json` and SHA-256 checked. Its 512-d embedding is scored in `ArtPrompts.cs` against committed prompt embeddings (`art-prompts.json`, from `tools/build-art-prompts.py`). Nothing is built at install for art.
 - [bug] Art model manifest entry points at the Microsoft ResNet-50 ImageNet export (1000 classes), not an art/not-art classifier (`src/requirements/models/model-manifest.json`, `artClassifier.downloadUrl`). `Invoke-OnnxInference` scores any output that is not 1- or 2-wide as 0.0 (`src/helpers/system/OnnxInference.ps1:413`), so such a model yields score 0 for every image.
 - [change] Scene classifier is Places365 ResNet-50 at `src/requirements/models/places365-resnet50.onnx` (`src/helpers/system/SceneClassificationModel.ps1:17`). C#: model delivery and runtime changed.
 - [bug] `Classify-SceneMedia` does not read `sceneClassifier.enabled`; it runs whenever the model file is present (`src/steps/Classify-SceneMedia.ps1:47`). Defaults say disabled (`src/helpers/system/GlobalSettings.ps1:371`).
@@ -24,7 +24,7 @@ Paths are repo-relative. Line numbers refer to the files as they stand in this w
 ## Preprocessing
 
 - [keep] Generic ONNX path: decode, RGB order, scale to [0,1] by /255, no mean/std normalisation, stretch to model H x W, dynamic axis falls back to 224 (`src/helpers/system/OnnxInference.ps1:238-240`, `351-353`, `503-505`).
-- [bug] ImageNet-trained art model and Places365 expect mean/std normalisation; none is applied (`OnnxInference.ps1:503-505`; `SceneClassificationModel.ps1:586-588`, `805-807`).
+- [bug] ImageNet-trained art model and Places365 expect mean/std normalisation; none is applied (`OnnxInference.ps1:503-505`; `SceneClassificationModel.ps1:586-588`, `805-807`). C#: scene uses ImageNet mean/std; art uses CLIP mean/std (the CLIP image encoder); outfit uses plain /255 (rule a30).
 - [change] Stretch to square input without aspect preservation or crop (`SceneClassificationModel.ps1:569-570`, `787-788`; `OnnxInference.ps1` bitmap draw).
 - [change] Parallel inference is capped by `ThrottleLimit`; batch size forced to 1 per run call (`OnnxInference.ps1:244`, `258-261`). C#: model delivery and runtime changed.
 - [keep] Outfit preprocessing: 512x512 bitmap, /255 scale, same channel order (`Detect-OutfitMedia.ps1:301-335`).

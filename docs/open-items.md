@@ -118,8 +118,7 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - m100: the PowerShell AllDates bug (ISO with Z) does not occur in C#; the test checks EXIF form.
 - c14: edit naming (`-edit-N`, core-steps.md:14) is not covered by a C# test. Two edit-signalled records give one edit
   and one ambiguous (core-steps.md:183), which the dedup test asserts.
-- c197, c198: not tested. The C# dedup failure path needs a PipelineServices harness; the two placeholder tests are skipped.
-- c198 decision open: is a dedup exception fatal in C#, as the PowerShell rethrow is?
+- c197, c198: tested in `ParityDedupRuleTests`. The dedup exception is logged and the run continues; PowerShell rethrows and stops (documented difference in `docs/behaviour.md`).
 - D7: outfit scoring passed on 14 real pictures. Preprocessing a30 has a unit test; a26 has one.
 - The 47 untested rules: 31 candidates are covered by the rule tests; the remaining 16 are unknown (see the plan).
 

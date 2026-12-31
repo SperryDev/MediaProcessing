@@ -13,10 +13,9 @@ public sealed class ModelStore(
     IReadOnlyList<ModelEntry> manifest, string folder, IReadOnlyDictionary<string, string> customPaths,
     HttpClient? http, TimeSpan? timeout = null)
 {
-    // Models the install builds from published weights (tools/New-ArtModel.ps1, tools/New-SceneModel.ps1).
+    // Models the install builds from published weights (tools/New-SceneModel.ps1). The art model is downloaded.
     private static readonly Dictionary<string, string> BuiltFiles = new()
     {
-        ["art"] = "art-classifier.onnx",
         ["scene"] = "places365-resnet50.onnx",
     };
 

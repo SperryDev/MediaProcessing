@@ -15,11 +15,12 @@ internal sealed class AiServices : IDisposable
     {
         var store = new ModelStore(
             ModelManifest.Shipped(), settings.ModelFolder ?? defaultModelFolder, FileNames(settings), download);
-        // Art and scene are built by the install, not downloaded: without a path or a built model they are not asked for.
+        // Scene is built by the install, not downloaded: without a path or a built model it is not asked for.
+        // Art is downloaded on first use, so it is always asked for.
         _captions = new LlmEnricher(
             async token => LlamaModel.Load(await store.ResolveAsync("llm", token).ConfigureAwait(false)),
             warn, LlmLimits.Default);
-        var wanted = settings.Ai.Where(a => a is not ("art" or "scene")
+        var wanted = settings.Ai.Where(a => a is not "scene"
             || settings.ModelPaths.ContainsKey(a) || store.IsBuilt(a)).ToList();
         _analyzer = new ImageAnalyzer(
             runner, wanted,

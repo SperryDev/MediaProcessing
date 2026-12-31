@@ -206,18 +206,7 @@ public sealed class ParityRuleTests : IDisposable
         Assert.Equal(rotation, result.Related.Any(r => r.Role == "rotation"));
     }
 
-    // c197: the error entry is written before the rethrow. Deduplicate is private to GalleryPipeline, which needs a
-    // full PipelineServices harness; not built here.
-    [Fact(Skip = "GalleryPipeline.Deduplicate is private; needs a full PipelineServices harness")]
-    public void A_dedup_exception_is_logged_before_it_is_rethrown()
-    {
-    }
-
-    // c198: the rethrow stops the pipeline. Same reason as c197: no harness for GalleryPipeline.RunAsync here.
-    [Fact(Skip = "GalleryPipeline.RunAsync needs a full PipelineServices harness")]
-    public void A_dedup_rethrow_stops_the_pipeline()
-    {
-    }
+    // c197 and c198: tested in src/Cli/tests/ParityDedupRuleTests.cs (the run logs the dedup error and continues).
 
     // c220: the first file that cannot be moved ends the quarantine; later groups are not attempted.
     [Fact]

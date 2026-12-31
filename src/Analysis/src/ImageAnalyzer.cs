@@ -93,7 +93,7 @@ public sealed class ImageAnalyzer(
             && await ModelAsync("outfit", cancellation).ConfigureAwait(false) is { } clothes)
         {
             var input = await PixelsAsync(picture, 512, letterbox: false, workFolder, cancellation).ConfigureAwait(false);
-            var output = clothes.Run(Normalized(input), [1, 3, 512, 512])[0];
+            var output = clothes.Run(Unit(input), [1, 3, 512, 512])[0];
             var (score, flags) = Outfits.Classify(
                 output, height > width, faces is { Count: > 0 } ? faces[0].Y : null, System.IO.Path.GetFileName(path));
             if (score >= _needed.Outfit)
@@ -335,6 +335,9 @@ public sealed class ImageAnalyzer(
     }
 
     private static float[] Normalized(byte[] rgb) => Normalized(rgb, Mean, Deviation);
+
+    /// <summary>Plain 0-1 scaling, no mean or deviation (the outfit model, rule a30).</summary>
+    private static float[] Unit(byte[] rgb) => Planes(rgb, v => v / 255f, swap: false);
 
     private static float[] ClipNormalized(byte[] rgb) => Normalized(rgb, ClipMean, ClipDeviation);
 

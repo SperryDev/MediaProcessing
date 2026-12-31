@@ -23,13 +23,13 @@ public sealed class ModelInstallTests : IDisposable
     }
 
     [Fact]
-    public void The_install_builds_art_and_scene_only_while_they_are_missing()
+    public void The_install_builds_scene_only_while_it_is_missing()
     {
-        Assert.Equal(["art", "scene"], ModelInstallPlan.For([], _temp.Path, "tools").Builds.Select(b => b.Name));
-
-        _temp.File("art-classifier.onnx", "x");
-
         Assert.Equal(["scene"], ModelInstallPlan.For([], _temp.Path, "tools").Builds.Select(b => b.Name));
+
+        _temp.File("places365-resnet50.onnx", "x");
+
+        Assert.Empty(ModelInstallPlan.For([], _temp.Path, "tools").Builds);
     }
 
     [Fact]
