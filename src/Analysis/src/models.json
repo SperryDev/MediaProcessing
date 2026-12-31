@@ -19,14 +19,14 @@
       "file": "nudenet-320n.onnx",
       "url": "https://huggingface.co/deepghs/nudenet_onnx/resolve/44956a058794/320n.onnx",
       "sha256": "c15d8273adad2d0a92f014cc69ab2d6c311a06777a55545f2c4eb46f51911f0f",
-      "licence": "AGPL-3.0"
+      "licence": "AGPL-3.0 (unresolved: deepghs card says Apache-2.0; base YOLOv8 is AGPL-3.0; not cleared for commercial use)"
     },
     {
       "name": "outfit",
       "file": "segformer_b2_clothes.onnx",
       "url": "https://huggingface.co/mattmdjaga/segformer_b2_clothes/resolve/584abc1e1d26/onnx/model.onnx",
       "sha256": "a93a8dac171b5c1fcc53632a8bfc180bfd9759ea69a3e207451bb07f76add54f",
-      "licence": "NVIDIA SegFormer licence, non-commercial use"
+      "licence": "NVIDIA SegFormer licence, non-commercial use (unresolved: GitHub says MIT, HF tag 'other'; not cleared for commercial use)"
     }
   ]
 }

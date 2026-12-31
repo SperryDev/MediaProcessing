@@ -1,6 +1,6 @@
 # Models
 
-Checked 2026-12-28. `src/Analysis/src/models.json` is the list the program downloads from; its
+Checked 2026-12-31 (licences re-checked; two unresolved, see below). `src/Analysis/src/models.json` is the list the program downloads from; its
 hashes ship with the program. Only entries with a source, licence and hash are in it.
 
 ## In the manifest
@@ -8,8 +8,8 @@ hashes ship with the program. Only entries with a source, licence and hash are i
 | Model | Source | Licence | Note |
 |---|---|---|---|
 | Phi-3.5 mini Q4_K_M (text) | `bartowski/Phi-3.5-mini-instruct-GGUF` | MIT | Same bytes as the module's file |
-| NudeNet 320n | `deepghs/nudenet_onnx` | AGPL-3.0 | See below |
-| SegFormer-B2 clothes | `mattmdjaga/segformer_b2_clothes` | NVIDIA, non-commercial | See below |
+| NudeNet 320n | `deepghs/nudenet_onnx` | Unresolved: model card says Apache-2.0; base YOLOv8 is AGPL-3.0 | Treat as AGPL-3.0 until cleared |
+| SegFormer-B2 clothes | `mattmdjaga/segformer_b2_clothes` | Unresolved: GitHub says MIT; HF tag `other`; NVIDIA SegFormer terms may apply | Treat as non-commercial until cleared |
 | YuNet face detection | `opencv/face_detection_yunet` | MIT | Replaces InsightFace `buffalo_sc` (research use only) |
 
 ## Runtime choices
