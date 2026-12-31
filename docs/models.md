@@ -32,23 +32,18 @@ Nothing is embedded in the assembly. `MediaProcessing.Cli install` downloads the
 folder (`%LOCALAPPDATA%\MediaProcessing\models`) and checks each SHA-256. A model not yet downloaded is also fetched
 on first use. A path under `modelPaths`, or a different `modelFolder`, overrides it.
 
-## Built models (scene)
+## Downloaded models (art and scene)
 
-```powershell
-MediaProcessing.Cli install
-```
-
-The install builds the scene model when it is missing from the model folder, with `models-tools\New-SceneModel.ps1`
-(Python 3.13, about 1.5 GB of downloads). Until it has run, scene is not asked for; a path in `modelPaths` wins.
-Nothing built is committed.
-
-The art model is not built. It is the CLIP ViT-B/32 image encoder, downloaded from `models.json` and SHA-256 checked,
-and the art prompts are committed as `art-prompts.json`.
+No model is built any more. `MediaProcessing.Cli install` downloads every model in `models.json` and checks each
+SHA-256. Python is no longer needed.
 
 | Model | Source | Licence | Size |
 |---|---|---|---|
-| Art (downloaded) | Xenova ONNX export of `openai/clip-vit-base-patch32` (revision `6b7c5237`) | MIT (`github.com/openai/CLIP`) | 352 MB |
-| Scene (built) | Places365 ResNet-50, `places2.csail.mit.edu` | CC BY: credit the [Places project](http://places2.csail.mit.edu) | 97 MB |
+| Art | Xenova ONNX export of `openai/clip-vit-base-patch32` (revision `6b7c5237`), zero-shot prompts in `art-prompts.json` | MIT (`github.com/openai/CLIP`) | 352 MB |
+| Scene | `places365_resnet18.onnx` from `TurdiyevIslombek/koz-models` (release `models-v1`): ResNet-18 trained on Places365, converted to ONNX; input 0-255 with normalisation and softmax inside | CC BY (credit the [Places project](http://places2.csail.mit.edu) and the conversion repo, MIT) | 45 MB |
+
+The scene model is ResNet-18, not the ResNet-50 we built before. On 23 sample pictures it agreed with the ResNet-50 on
+the top scene group for 19 (83%) and on the art gate for 22 (96%); top-1 labels agreed for 13. Labels can differ.
 
 Checked 2026-12-29: 9 of 9 art pictures tagged `art`; of 14 ordinary photos, 13 untagged and 1
 `art:borderline`. Photos of paintings, sketches, tattoos and sculptures count as art. Those prompts were added
@@ -61,4 +56,4 @@ plausible places (art studio, gallery, museum); its accuracy is unmeasured.
 |---|---|---|
 | art-encoder.onnx (downloaded) | `fd6e1402a588279d1723c7534d4bcba5bc0b14b47dfab0e46f8c47b8270d7d40` | 351685709 |
 | nsfw_image_detection.onnx | `432763a6899ebc418c55f784b98f90565e5fc694c778d2ffcb0294b12f6a7404` | 88500985 |
-| places365-resnet50.onnx | `682dc874719bec56d3c78080680d682e55458557f50ead0f62a2ccc33328b36b` | 97132069 |
+| places365-resnet18.onnx (downloaded) | `f3ff46af262967b00a3f8cd69f415b722ea8e4c7cbfbdf8bdec67defcd40f124` | 45446901 |

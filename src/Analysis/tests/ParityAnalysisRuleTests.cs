@@ -98,6 +98,22 @@ public sealed class ParityAnalysisRuleTests : IDisposable
         Assert.All(red, v => Assert.Equal(seen[0], v));
     }
 
+    // The scene model (koz-models Places365 ResNet-18) takes RGB 0-255 and normalises inside, so the input is not scaled.
+    [Fact]
+    public async Task The_scene_input_is_raw_rgb_from_0_to_255()
+    {
+        float[] seen = [];
+        var scene = new Fake((data, _) =>
+        {
+            seen = data;
+            return [new Tensor(new float[365], [1, 365])];
+        });
+
+        await Analyze(Picture("white.png", "-size", "64x64", "xc:white"), new() { ["scene"] = scene });
+
+        Assert.Equal(255f, seen[0]);
+    }
+
     // a44: the top-1 scene group is assigned whatever its score, so a barely-likeliest place still sets it.
     [Fact]
     public void The_top_scene_group_is_used_however_small_its_lead()

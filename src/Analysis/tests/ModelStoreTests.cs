@@ -61,34 +61,23 @@ public sealed class ModelStoreTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(1800), ModelStore.TimeLimitFor("llm"));
     }
 
-    private ModelStore Built(Dictionary<string, string>? custom = null) => new([], _temp.Path, custom ?? [], null);
+    private ModelStore Stored(Dictionary<string, string>? custom = null) => new([], _temp.Path, custom ?? [], null);
 
     [Fact]
-    public async Task A_built_model_is_used_from_the_model_folder()
+    public async Task A_path_set_by_the_user_is_used()
     {
-        var built = _temp.File("places365-resnet50.onnx", "x");
-
-        Assert.Equal(built, await Built().ResolveAsync("scene", CancellationToken.None));
-        Assert.True(Built().IsBuilt("scene"));
-    }
-
-    [Fact]
-    public async Task A_model_that_is_not_built_yet_says_to_run_install()
-    {
-        var store = Built();
-
-        Assert.False(store.IsBuilt("scene"));
-        var error = await Assert.ThrowsAsync<ModelUnavailableException>(() => store.ResolveAsync("scene", CancellationToken.None));
-        Assert.Contains("install", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_path_set_by_the_user_wins_over_a_built_model()
-    {
-        _temp.File("places365-resnet50.onnx", "x");
         var own = _temp.File("own.onnx", "y");
 
-        Assert.Equal(own, await Built(new() { ["scene"] = own }).ResolveAsync("scene", CancellationToken.None));
+        Assert.Equal(own, await Stored(new() { ["scene"] = own }).ResolveAsync("scene", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_missing_path_set_by_the_user_says_so()
+    {
+        var store = Stored(new() { ["scene"] = Path.Combine(_temp.Path, "gone.onnx") });
+
+        var error = await Assert.ThrowsAsync<ModelUnavailableException>(() => store.ResolveAsync("scene", CancellationToken.None));
+        Assert.Contains("does not exist", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

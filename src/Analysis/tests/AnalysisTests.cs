@@ -439,12 +439,12 @@ public sealed class AnalysisTests : IDisposable
     {
         var folder = IntegrationFiles.RequireFolder(
             "MEDIAPROCESSING_TEST_MODELS", "320n.onnx", "face_detection_yunet_2023mar.onnx", "segformer_b2_clothes.onnx",
-            "places365-resnet50.onnx", "art-encoder.onnx");
+            "places365-resnet18.onnx", "art-encoder.onnx");
 
         var files = new Dictionary<string, string>
         {
             ["nsfw"] = "320n.onnx", ["face"] = "face_detection_yunet_2023mar.onnx", ["outfit"] = "segformer_b2_clothes.onnx",
-            ["scene"] = "places365-resnet50.onnx", ["art"] = "art-encoder.onnx",
+            ["scene"] = "places365-resnet18.onnx", ["art"] = "art-encoder.onnx",
         };
         using var analyzer = new ImageAnalyzer(
             _runner, [.. files.Keys, "blur"],

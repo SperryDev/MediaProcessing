@@ -13,16 +13,6 @@ public sealed class ModelStore(
     IReadOnlyList<ModelEntry> manifest, string folder, IReadOnlyDictionary<string, string> customPaths,
     HttpClient? http, TimeSpan? timeout = null)
 {
-    // Models the install builds from published weights (tools/New-SceneModel.ps1). The art model is downloaded.
-    private static readonly Dictionary<string, string> BuiltFiles = new()
-    {
-        ["scene"] = "places365-resnet50.onnx",
-    };
-
-    public static string? BuiltFileName(string name) => BuiltFiles.GetValueOrDefault(name);
-
-    public bool IsBuilt(string name) => BuiltFileName(name) is { } file && File.Exists(Path.Combine(folder, file));
-
     // The language model is several gigabytes; the ONNX Runtime package is large; the others are small.
     public static TimeSpan TimeLimitFor(string name) => name switch
     {
@@ -40,14 +30,6 @@ public sealed class ModelStore(
             return File.Exists(custom)
                 ? custom
                 : throw new ModelUnavailableException($"The path set for model '{name}' does not exist: {custom}");
-        }
-
-        if (BuiltFiles.TryGetValue(name, out var builtFile))
-        {
-            var built = Path.Combine(folder, builtFile);
-            return File.Exists(built)
-                ? built
-                : throw new ModelUnavailableException($"Model '{name}' is not built yet. Run 'MediaProcessing.Cli install'.");
         }
 
         var entry = manifest.FirstOrDefault(e => e.Name == name)

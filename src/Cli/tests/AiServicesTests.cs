@@ -39,16 +39,10 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
-    public void Scene_is_not_asked_for_until_it_is_built()
+    public void Scene_is_asked_for_without_a_model_file_because_it_is_downloaded()
     {
-        using (var before = Compose(Settings.Default with { Ai = ["scene"] }))
-        {
-            Assert.Null(before.Analyzer);
-        }
+        using var ai = Compose(Settings.Default with { Ai = ["scene"] });
 
-        _temp.File("places365-resnet50.onnx", "x");
-        using var after = Compose(Settings.Default with { Ai = ["scene"] });
-
-        Assert.NotNull(after.Analyzer);
+        Assert.NotNull(ai.Analyzer);
     }
 }
