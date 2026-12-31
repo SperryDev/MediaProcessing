@@ -1,5 +1,5 @@
 # Adopt SperryDev.Logger as the host logger
-State: draft
+State: approved
 
 ## Units
 
