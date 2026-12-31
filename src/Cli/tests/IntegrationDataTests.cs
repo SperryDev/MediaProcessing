@@ -52,17 +52,15 @@ public sealed class IntegrationDataTests : IDisposable
     }
 
     [Fact]
-    public void Rebuilds_a_folder_without_the_completion_marker()
+    public void Does_not_extract_again_when_the_folder_exists()
     {
         var zip = MakeZip("two.txt");
         var folder = Path.Combine(_temp.Path, "extracted");
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "one.txt"), "x");
 
         IntegrationData.Ensure(zip, folder);
 
-        Assert.True(File.Exists(Path.Combine(folder, "two.txt")));
-        Assert.False(File.Exists(Path.Combine(folder, "one.txt")));
+        Assert.False(File.Exists(Path.Combine(folder, "two.txt")));
     }
 
     [Fact]

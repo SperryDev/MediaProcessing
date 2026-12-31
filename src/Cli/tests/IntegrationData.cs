@@ -18,8 +18,8 @@ internal static class IntegrationData
             return null;
         }
 
-        // A folder counts as extracted only when its marker exists; anything else is an interrupted run.
-        if (File.Exists(Path.Combine(folder, Marker)))
+        // Extract only when the folder is missing. It appears only after a complete extraction (it is moved into place).
+        if (Directory.Exists(folder))
         {
             return folder;
         }
