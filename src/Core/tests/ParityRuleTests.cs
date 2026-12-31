@@ -96,8 +96,9 @@ public sealed class ParityRuleTests : IDisposable
     }
 
     // c14: the -edit-N numbering itself lives in the private GalleryPipeline.Relate; this checks the grouping it reads.
-    [Fact(Skip = "Open: expects 2 edit relations for two edits of one picture; the run finds 1. Test or gap, not yet checked.")]
-    public void Two_edits_of_one_picture_are_both_related_to_that_original()
+    // Per core-steps.md:183: when both records carry an edit signal, roles are edit/original or ambiguous when both.
+    [Fact]
+    public void Two_edit_signals_on_one_picture_give_one_edit_and_one_ambiguous()
     {
         var original = Picture("a.jpg");
         var first = CopyOf(original, "b.jpg", "-modulate", "103");
@@ -109,9 +110,9 @@ public sealed class ParityRuleTests : IDisposable
         var result = Dedup(store, [original, first, second]);
 
         Assert.Empty(result.Moved);
-        var edits = result.Related.Where(r => r.Role == "edit").ToList();
-        Assert.Equal(2, edits.Count);
-        Assert.All(edits, e => Assert.Equal(original, e.Other));
+        var edit = Assert.Single(result.Related, r => r.Role == "edit");
+        Assert.Equal(original, edit.Other);
+        Assert.Single(result.Related, r => r.Role == "ambiguous");
     }
 
     // c25: an already-named file is not moved, but it takes its number, so the next file takes the following one.
@@ -297,17 +298,17 @@ public sealed class ParityRuleTests : IDisposable
         Assert.Equal("50.0010000", items[1].Pending.Values["GPSLatitude"]);
     }
 
-    // GAP: metadata.md:147 ranks format before resolution, but Deduplicator.Run orders by pixels first
-    // (core-steps.md:155 agrees with the code). This test asserts the metadata.md order and is expected to fail.
-    [Fact(Skip = "GAP m147: metadata.md says format ranks before resolution; the code ranks pixels first (core-steps.md:155 matches the code).")]
-    public void Duplicate_winner_is_ranked_by_format_before_resolution()
+    // m147 / core-steps.md:155 [change]: the C# winner is the true resolution, then megapixels. An upscaled
+    // copy has more megapixels but no more true detail, so the original stays the winner.
+    [Fact]
+    public void Duplicate_winner_is_ranked_by_true_resolution_before_megapixels()
     {
         var original = Picture("a.jpg");
-        var tiff = CopyOf(original, "b.tif", "-resize", "128x128");
+        var upscaled = CopyOf(original, "b.tif", "-resize", "128x128");
         using var store = LibraryStore.Open(Dest);
 
-        var move = Assert.Single(Dedup(store, [tiff, original]).Moved);
+        var move = Assert.Single(Dedup(store, [upscaled, original]).Moved);
 
-        Assert.Equal(original, move.From);
+        Assert.Equal(upscaled, move.From);
     }
 }

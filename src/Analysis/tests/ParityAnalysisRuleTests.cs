@@ -118,33 +118,73 @@ public sealed class ParityAnalysisRuleTests : IDisposable
     }
 
     // a48: NSFW flags skip the outfit judgement.
-    [Fact(Skip = "Open a48: the outfit is still judged when NSFW flags the picture in this test setup. Possible gap; not yet checked.")]
+    [Fact]
     public async Task An_outfit_is_not_judged_when_nsfw_flags_the_picture()
     {
         var clothes = new Fake((_, _) => [new Tensor(new float[18 * 16], [1, 18, 4, 4])]);
 
-        await Analyze(Picture("a.jpg"), new()
+        await Analyze(Picture("a.jpg", "-size", "64x64", "plasma:fractal"), new()
         {
             ["nsfw"] = NudeNet(4, 0.9f),
             ["outfit"] = clothes,
         });
 
-        Assert.Equal(0, clothes.Runs);
+        Assert.True(clothes.Runs == 0, $"nsfw run; warnings: {string.Join(" | ", _warnings)}");
     }
 
     // a48: art status skips the outfit judgement.
-    [Fact(Skip = "Open a48: the outfit is still judged when the picture is art in this test setup. Possible gap; not yet checked.")]
+    [Fact]
     public async Task An_outfit_is_not_judged_when_the_picture_is_art()
     {
         var clothes = new Fake((_, _) => [new Tensor(new float[18 * 16], [1, 18, 4, 4])]);
 
-        await Analyze(Picture("a.jpg"), new()
+        await Analyze(Picture("a.jpg", "-size", "64x64", "plasma:fractal"), new()
         {
             ["art"] = Binary(0, 5),
             ["outfit"] = clothes,
         });
 
-        Assert.Equal(0, clothes.Runs);
+        Assert.True(clothes.Runs == 0, $"art run; warnings: {string.Join(" | ", _warnings)}");
+    }
+
+    // a30: the outfit model takes a 512 x 512 input with values scaled to [0, 1].
+    [Fact]
+    public async Task Outfit_input_is_512_square()
+    {
+        int[] shape = [];
+        var clothes = new Fake((_, s) =>
+        {
+            shape = s;
+            return [new Tensor(new float[18 * 16], [1, 18, 4, 4])];
+        });
+
+        await Analyze(Picture("wide.png", "-size", "64x32", "xc:white"), new() { ["outfit"] = clothes });
+
+        Assert.Equal([1, 3, 512, 512], shape);
+    }
+
+    // a46: the portrait, face-height and selfie-name boosts are added to the clothing score (base 0.5 here).
+    [Fact]
+    public void Outfit_boosts_are_added_to_the_clothing_score()
+    {
+        var output = ClothesCovering(pixels: 2);
+
+        Assert.Equal(0.5, Outfits.Classify(output, false, null, "IMG_1.jpg").Score, 6);
+        Assert.Equal(0.55, Outfits.Classify(output, true, null, "IMG_1.jpg").Score, 6);
+        Assert.Equal(0.55, Outfits.Classify(output, false, 0.3, "IMG_1.jpg").Score, 6);
+        Assert.Equal(0.58, Outfits.Classify(output, false, null, "selfie.jpg").Score, 6);
+    }
+
+    // Sixteen pixels; the first `pixels` of them are clothing (class 4), the rest background.
+    private static Tensor ClothesCovering(int pixels)
+    {
+        var data = new float[18 * 16];
+        for (var p = 0; p < pixels; p++)
+        {
+            data[(4 * 16) + p] = 1f;
+        }
+
+        return new Tensor(data, [1, 18, 4, 4]);
     }
 
     // a112: outfit is not among the default analyses; its threshold default is 0.45.

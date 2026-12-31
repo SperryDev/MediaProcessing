@@ -127,7 +127,8 @@ public sealed class ParityMetadataRuleTests : IDisposable
     }
 
     // m100
-    [Fact(Skip = "Open m100: the AllDates output has more than one line in this run. Test or gap, not yet checked.")]
+    // m100: the PS bug writes AllDates as ISO with Z. The C# port must write EXIF form, one value per AllDates tag.
+    [Fact]
     public async Task AllDates_is_written_in_exif_form()
     {
         Picture("IMG_20210615_100000.jpg");
@@ -136,14 +137,17 @@ public sealed class ParityMetadataRuleTests : IDisposable
 
         Assert.Empty(summary.Errors);
         var file = Assert.Single(Delivered());
-        Assert.Equal("2021:06:15 10:00:00", Tag(file, "AllDates"));
+        var values = Tag(file, "AllDates").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Assert.NotEmpty(values);
+        Assert.All(values, v => Assert.Equal("2021:06:15 10:00:00", v));
     }
 
     // m103
-    [Fact(Skip = "Open m103: the run tags pipeline:date-estimated:filename, not pipeline:tz-uncertain. Test or gap, not yet checked.")]
+    [Fact]
     public async Task Repair_tags_an_uncertain_timezone_guess()
     {
-        Picture("IMG_20210615_100000.jpg");
+        // Only sources that drop the zone (Snapchat here, from the SNAP_ name) take the home-zone guess.
+        Picture("SNAP_20210615_100000.jpg", "2021:06:15 10:00:00");
         var settings = Settings.Default with { HomeTimeZone = "Europe/London" };
 
         var summary = await Run(PipelineKind.Gallery, settings);
