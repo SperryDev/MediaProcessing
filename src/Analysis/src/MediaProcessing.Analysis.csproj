@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\src\MediaProcessing.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LLamaSharp" />
+    <PackageReference Include="LLamaSharp.Backend.Cpu" />
+    <PackageReference Include="LLamaSharp.Backend.Vulkan.Windows" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="models.json" LogicalName="models.json" />
+    <EmbeddedResource Include="places365.txt" LogicalName="places365.txt" />
+  </ItemGroup>
+
+  <!-- The art and scene models are built from published weights and embedded. A build makes any that are
+       missing (Python 3.13, about 1.5 GB of downloads). -p:BuildModels=false skips that. -->
+  <PropertyGroup>
+    <ModelRoot>$(MSBuildThisFileDirectory)..\..\..\artifacts\models\</ModelRoot>
+    <ModelTools>$(MSBuildThisFileDirectory)..\..\..\tools\</ModelTools>
+  </PropertyGroup>
+
+  <Target Name="BuildModels" BeforeTargets="PrepareForBuild" Condition="'$(BuildModels)' != 'false' And '$(DesignTimeBuild)' != 'true'">
+    <Exec Condition="!Exists('$(ModelRoot)art-classifier.onnx')"
+          Command="pwsh -NoProfile -NonInteractive -File &quot;$(ModelTools)New-ArtModel.ps1&quot; -OutputRoot &quot;$(ModelRoot.TrimEnd('\'))&quot;" />
+    <Exec Condition="!Exists('$(ModelRoot)places365-resnet50.onnx')"
+          Command="pwsh -NoProfile -NonInteractive -File &quot;$(ModelTools)New-SceneModel.ps1&quot; -OutputRoot &quot;$(ModelRoot.TrimEnd('\'))&quot;" />
+    <Exec Condition="!Exists('$(ModelRoot)nsfw.onnx') Or !Exists('$(ModelRoot)outfit.onnx') Or !Exists('$(ModelRoot)face-detection.onnx')"
+          Command="pwsh -NoProfile -NonInteractive -File &quot;$(ModelTools)Get-DetectionModels.ps1&quot; -OutputRoot &quot;$(ModelRoot.TrimEnd('\'))&quot; -Manifest &quot;$(MSBuildThisFileDirectory)models.json&quot;" />
+  </Target>
+
+  <Target Name="EmbedModels" BeforeTargets="PrepareForBuild" DependsOnTargets="BuildModels">
+    <ItemGroup>
+      <EmbeddedResource Include="$(ModelRoot)art-classifier.onnx" LogicalName="art.onnx" Condition="Exists('$(ModelRoot)art-classifier.onnx')" />
+      <EmbeddedResource Include="$(ModelRoot)places365-resnet50.onnx" LogicalName="scene.onnx" Condition="Exists('$(ModelRoot)places365-resnet50.onnx')" />
+      <EmbeddedResource Include="$(ModelRoot)nsfw.onnx" LogicalName="nsfw.onnx" Condition="Exists('$(ModelRoot)nsfw.onnx')" />
+      <EmbeddedResource Include="$(ModelRoot)outfit.onnx" LogicalName="outfit.onnx" Condition="Exists('$(ModelRoot)outfit.onnx')" />
+      <EmbeddedResource Include="$(ModelRoot)face-detection.onnx" LogicalName="face-detection.onnx" Condition="Exists('$(ModelRoot)face-detection.onnx')" />
+    </ItemGroup>
+  </Target>
+
+</Project>

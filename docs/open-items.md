@@ -8,7 +8,37 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   RawTherapee and cjxl are not installed on the development machine.
 - `rescan` is not wired to the CLI (unit 13).
 - Peak memory of the 100,000-record store test is not recorded (unit 3).
-- CI has never run: the repository has no remote.
+- `ExifCheck` reports date, offset and GPS tag problems, but nothing calls it yet: the repair pass and output do not
+  use it. Its date rule ignores ModifyDate, unlike the module's consistency check. Wiring it in needs a decision on
+  what a finding does (repair, skip or report).
+- The Quick Sync arguments carry over the module's `-preset p1`, which is an NVENC preset name, so the Quick Sync
+  test encode probably fails and libx264 is used. No Intel hardware was available to check.
+- `pipeline:tz-uncertain` marks an offset that came only from the home time zone. The module wrote it on a low
+  timezone confidence that none of its own code ever set, so this trigger is a new choice.
+- CI has never run and the package has never been published: nothing is pushed to GitHub yet. Branch protection
+  for `main` and `dev` is set after the first CI run.
+- After the split into component projects, output matched the earlier layout with AI off. No run with real models
+  has been compared with old output yet.
+- Old-output comparison: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip` in the
+  test archive) is extracted to `F:/scratch/golden/in`. The .NET run (AI off, no place lookups) delivered 369 and set aside
+  6 duplicates, with no errors. Dates, layout and metadata compared by counts only (no file matches the old output by
+  content, because metadata writes change the bytes):
+  - Layout: the old output keeps original names in one flat `library` folder with 128 sidecars; the new run renames
+    to PhotoPrism names and writes 271 sidecars. The old run's settings are not recorded here.
+  - Dates: DateTimeOriginal on 368 of 369 new files, against 214 of 379 old files.
+  - Place and camera: Make and Model on 245 new files, against 141 old; GPS on 239 against 143. Not checked per file.
+  - Keywords on 171 new files against 212 old, and Subject on 191 against 261. AI tags are off in the new run, so the
+    difference is probably those tags. Not confirmed.
+  Differences, not yet explained:
+  - MOV: the 98 Live Photo videos are now converted to MP4 and keep their still's name (`LIVE_` stem, one still and one
+    MP4 per pair). Rerun on the old input: 146 MP4, no MOV, matching the old output's count. The ContentIdentifier
+    survives conversion (checked on one file with ffmpeg and exiftool; the app's own encoder is not checked).
+  - DNG: all 15 kept as `.dng` because `.dng` is not in the RAW extension list, so conversion returns unchanged and
+    RawTherapee is never called for them.
+  - 4 extensionless files (`1686263397939`, `1686263883376`, each with a ` (2)` copy) are in neither the output nor the
+    database, so the scan dropped them without an error.
+- Model builds need Python 3.13 and about 1.5 GB of downloads on the first build. The scene weights come over plain HTTP
+  and are checked by hash (`docs/models.md`).
 - Tests for most units were written together with the code, without a recorded failing run.
 - Golden comparison of enrichment (unit 9) also runs in unit 13. Lens fields EXIF:FocalLength and
   EXIF:FocalLengthIn35mmFormat are not approved fields and are not written.
@@ -41,8 +71,10 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - `--dry-run` is refused for export pipelines.
 - Unit 20: no decision or score comparison with the module was run. NSFW and face use replacement models and
   there is no labelled fixture set with real content, so their accuracy is unmeasured. The real models were only
-  run on a plain gradient, to check that inputs and outputs fit. Art normalisation is a guess about how the
-  user's model was trained; check its decisions on real pictures.
+  run on a plain gradient, to check that inputs and outputs fit. Outfit was checked on 14 real pictures
+  (13 tagged); `MEDIAPROCESSING_TEST_OUTFITS` reruns that check. NSFW flagged all 15 files of a
+  set meant to be flagged (`MEDIAPROCESSING_TEST_NSFW`); false positives are unmeasured. Art (CLIP build) and scene (Places365, built and embedded) are checked only on small sets; see
+  `docs/models.md`. Scene accuracy is unmeasured, and its export was not compared with the original weights' output.
 - The "doctor" and default download of models on first run: NSFW is on by default and downloads 12 MB.
 - Unit 21: the confidence is the model's own claim, not a measured probability. Caption quality was checked on
   one made-up set of facts only. The CPU and Vulkan backends were not timed on a large library.

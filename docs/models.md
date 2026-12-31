@@ -1,6 +1,6 @@
 # Models
 
-Checked 2026-12-28. `src/MediaProcessing.Core/Models/models.json` is the list the program downloads from; its
+Checked 2026-12-28. `src/Analysis/src/models.json` is the list the program downloads from; its
 hashes ship with the program. Only entries with a source, licence and hash are in it.
 
 ## In the manifest
@@ -22,9 +22,39 @@ hashes ship with the program. Only entries with a source, licence and hash are i
 | Model | Decision |
 |---|---|
 | NSFW | NudeNet 320n (AGPL-3.0), 18 region labels. Recorded from the GitHub release `v3.4-weights`; downloaded from the `deepghs/nudenet_onnx` mirror, whose bytes have the same hash (GitHub asks anonymous clients to sign in) |
-| Art | The user's own `art-classifier.onnx`, set by path, never downloaded |
-| Scene | The user's own `places365-resnet50.onnx`, set by path. Labels ship from `CSAILVision/places365` (MIT) |
+| Art | Built from CLIP and embedded (see below), or the user's own by path |
+| Scene | Built from Places365 and embedded, or the user's own by path. Labels ship from `CSAILVision/places365` (MIT) |
 | Outfit | SegFormer-B2 clothes, non-commercial licence, personal use |
+
+## Embedded detection models (NSFW, outfit, face)
+
+The build downloads these from `models.json` and checks each SHA-256 (`tools/Get-DetectionModels.ps1`), then
+embeds them in the Analysis assembly. On first use a model is copied to the model folder as `<name>-bundled.onnx`,
+because ONNX Runtime loads from a file. A path under `modelPaths`, or a different `modelFolder`, overrides the
+embedded model. The download remains as the fallback for a build without the embedded copy.
+
+## Built models (art and scene)
+
+```powershell
+dotnet build MediaProcessing.slnx
+```
+
+A build makes any model missing from `artifacts/models`, with `tools/New-ArtModel.ps1` and
+`tools/New-SceneModel.ps1` (Python 3.13, about 1.5 GB of downloads), and the Analysis assembly embeds what it
+finds there. `-p:BuildModels=false` skips the building, for a machine without Python. The program writes an
+embedded model to the model folder to load it; a path in `modelPaths` wins. Nothing built is committed.
+
+| Model | Built from | Licence | Size |
+|---|---|---|---|
+| Art | `openai/clip-vit-base-patch32`, zero-shot prompts in the graph, output 1 = art | MIT (`github.com/openai/CLIP`) | 352 MB |
+| Scene | Places365 ResNet-50, `places2.csail.mit.edu` | CC BY: credit the [Places project](http://places2.csail.mit.edu) | 97 MB |
+
+With these the package is about 450 MB, over the 250 MB limit of nuget.org.
+
+Checked 2026-12-29: 9 of 9 art pictures tagged `art`; of 14 ordinary photos, 13 untagged and 1
+`art:borderline`. Photos of paintings, sketches, tattoos and sculptures count as art. Those prompts were added
+after seeing the art pictures, so this is not an independent measure. Scene tags on the same 9 pictures were
+plausible places (art studio, gallery, museum); its accuracy is unmeasured.
 
 ## Local files (module)
 

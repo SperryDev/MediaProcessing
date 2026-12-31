@@ -12,10 +12,12 @@ TestResults/
 *.onnx.data
 *.gguf
 *.pth
-powershell/tests/test-data/*
-!powershell/tests/test-data/system/
-!powershell/tests/test-data/error-reports/
 *.dll
 *.dll.old
 __pycache__/
 *.pyc
+
+# Personal integration-test data: archives and extracted fixtures are never committed
+*.zip
+test-data/
+integration-data/

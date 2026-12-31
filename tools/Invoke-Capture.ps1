@@ -7,6 +7,8 @@
 param(
     [Parameter(Mandatory)][string]$FixturePath,
     [Parameter(Mandatory)][string]$WorkPath,
+    # The module's src folder. The module is kept outside this repository.
+    [Parameter(Mandatory)][string]$ModulePath,
     [string]$Pipeline = 'gallery',
     [string]$Step
 )
@@ -23,7 +25,7 @@ try {
     # The module as committed stops at its first step, so the capture runs a copy with that one line fixed.
     # Without the leading commas the summary rows flatten to text and Copy-ToTemp throws.
     $moduleCopy = Join-Path $WorkPath 'module'
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../powershell/src') -Destination $moduleCopy -Recurse
+    Copy-Item -LiteralPath $ModulePath -Destination $moduleCopy -Recurse
     $copyToTemp = Join-Path $moduleCopy 'steps/Copy-ToTemp.ps1'
     $text = Get-Content -LiteralPath $copyToTemp -Raw
     $patched = $text -replace '(?m)^(\s+)(\[string\[\]\]@\(''(Still Media|MOV \(->MP4\)|MP4|Other)'')', '$1,$2'
