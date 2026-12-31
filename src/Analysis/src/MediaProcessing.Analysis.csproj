@@ -25,6 +25,7 @@
   <ItemGroup>
     <EmbeddedResource Include="models.json" LogicalName="models.json" />
     <EmbeddedResource Include="places365.txt" LogicalName="places365.txt" />
+    <EmbeddedResource Include="art-prompts.json" LogicalName="art-prompts.json" />
   </ItemGroup>
 
 

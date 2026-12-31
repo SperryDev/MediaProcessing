@@ -26,6 +26,9 @@ public sealed class ImageAnalyzer(
         ["pipeline:quality:filter-effects", "pipeline:quality:intentional-blur"];
     private static readonly float[] Mean = [0.485f, 0.456f, 0.406f];
     private static readonly float[] Deviation = [0.229f, 0.224f, 0.225f];
+    private static readonly float[] ClipMean = [0.48145466f, 0.4578275f, 0.40821073f];
+    private static readonly float[] ClipDeviation = [0.26862954f, 0.26130258f, 0.27577711f];
+    private static readonly Lazy<ArtPrompts> Prompts = new(ArtPrompts.Load);
     private readonly Dictionary<string, IModel?> _models = [];
 
     public async Task AnalyzeAsync(
@@ -195,7 +198,7 @@ public sealed class ImageAnalyzer(
         }
 
         var input = await PixelsAsync(path, 224, letterbox: false, work, cancellation).ConfigureAwait(false);
-        var score = Scores.Softmax(model.Run(Normalized(input), [1, 3, 224, 224])[0].Data)[1];
+        var score = Prompts.Value.ArtProbability(model.Run(ClipNormalized(input), [1, 3, 224, 224])[0].Data);
         if (score < (float)_needed.ArtBorderline)
         {
             return false;
@@ -331,13 +334,17 @@ public sealed class ImageAnalyzer(
         return data;
     }
 
-    private static float[] Normalized(byte[] rgb)
+    private static float[] Normalized(byte[] rgb) => Normalized(rgb, Mean, Deviation);
+
+    private static float[] ClipNormalized(byte[] rgb) => Normalized(rgb, ClipMean, ClipDeviation);
+
+    private static float[] Normalized(byte[] rgb, float[] mean, float[] deviation)
     {
         var data = Planes(rgb, v => v / 255f, swap: false);
         var count = rgb.Length / 3;
         for (var i = 0; i < data.Length; i++)
         {
-            data[i] = (data[i] - Mean[i / count]) / Deviation[i / count];
+            data[i] = (data[i] - mean[i / count]) / deviation[i / count];
         }
 
         return data;

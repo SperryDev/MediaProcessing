@@ -111,7 +111,17 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - c179: rotation pairs share a group and role in the output, but the `related-*.md` report line does not show them.
 - a108: the NSFW settings record is nested in `Settings.cs`, not in its own file.
 - m9: the existing test `Videos_prefer_the_media_date_and_stills_the_original_date` was renamed and its still expectation changed to the new order. Confirm.
-- Still open: the 47 untested rules, and D7 (model preprocessing and outfit scoring on real pictures).
+- a31, a46: the C# outfit scorer has no entropy input, so the entropy boost (< 5.5, +0.05) is not applied. The
+  fashion filename token (+0.08) and the fitting-room software boost (+0.08) are not implemented either. Gap; not fixed.
+- m147: metadata.md describes the PowerShell order (format, then resolution). The C# order is true resolution, then
+  megapixels (core-steps.md:155, [change]). Documented difference; the test asserts the C# order.
+- m100: the PowerShell AllDates bug (ISO with Z) does not occur in C#; the test checks EXIF form.
+- c14: edit naming (`-edit-N`, core-steps.md:14) is not covered by a C# test. Two edit-signalled records give one edit
+  and one ambiguous (core-steps.md:183), which the dedup test asserts.
+- c197, c198: not tested. The C# dedup failure path needs a PipelineServices harness; the two placeholder tests are skipped.
+- c198 decision open: is a dedup exception fatal in C#, as the PowerShell rethrow is?
+- D7: outfit scoring passed on 14 real pictures. Preprocessing a30 has a unit test; a26 has one.
+- The 47 untested rules: 31 candidates are covered by the rule tests; the remaining 16 are unknown (see the plan).
 
 ## Open decisions (2026-12-31)
 
