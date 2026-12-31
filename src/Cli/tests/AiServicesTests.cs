@@ -31,10 +31,19 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
-    public void Art_without_a_model_path_is_asked_for_only_when_built_in()
+    public void Art_without_a_model_path_is_not_asked_for_until_it_is_built()
     {
         using var ai = Compose(Settings.Default with { Ai = ["art"] });
 
-        Assert.Equal(BundledModels.Has("art"), ai.Analyzer is not null);
+        Assert.Null(ai.Analyzer);
+    }
+
+    [Fact]
+    public void Art_is_asked_for_once_it_is_built_in_the_model_folder()
+    {
+        _temp.File("art-classifier.onnx", "x");
+        using var ai = Compose(Settings.Default with { Ai = ["art"] });
+
+        Assert.NotNull(ai.Analyzer);
     }
 }

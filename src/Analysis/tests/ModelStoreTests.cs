@@ -61,34 +61,42 @@ public sealed class ModelStoreTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(1800), ModelStore.TimeLimitFor("llm"));
     }
 
-    private ModelStore Bundled(Dictionary<string, string>? custom = null) =>
-        new([], _temp.Path, custom ?? [], null, bundled: name => name == "m" ? new MemoryStream(Bytes) : null);
+    private ModelStore Built(Dictionary<string, string>? custom = null) => new([], _temp.Path, custom ?? [], null);
 
     [Fact]
-    public async Task A_bundled_model_is_written_to_the_model_folder()
+    public async Task A_built_model_is_used_from_the_model_folder()
     {
-        var path = await Resolve(Bundled());
+        var built = _temp.File("art-classifier.onnx", "x");
 
-        Assert.Equal(_temp.Path, Path.GetDirectoryName(path));
-        Assert.Equal(Bytes, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
+        Assert.Equal(built, await Built().ResolveAsync("art", CancellationToken.None));
+        Assert.True(Built().IsBuilt("art"));
     }
 
     [Fact]
-    public async Task A_bundled_model_of_another_size_on_disk_is_replaced()
+    public async Task A_model_that_is_not_built_yet_says_to_run_install()
     {
-        var path = await Resolve(Bundled());
-        await File.WriteAllBytesAsync(path, [9], TestContext.Current.CancellationToken);
+        var store = Built();
 
-        Assert.Equal(Bytes, await File.ReadAllBytesAsync(await Resolve(Bundled()), TestContext.Current.CancellationToken));
+        Assert.False(store.IsBuilt("scene"));
+        var error = await Assert.ThrowsAsync<ModelUnavailableException>(() => store.ResolveAsync("scene", CancellationToken.None));
+        Assert.Contains("install", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_path_set_by_the_user_wins_over_a_bundled_model()
+    public async Task A_path_set_by_the_user_wins_over_a_built_model()
     {
-        var own = Path.Combine(_temp.Path, "own.onnx");
-        await File.WriteAllBytesAsync(own, [7], TestContext.Current.CancellationToken);
+        _temp.File("art-classifier.onnx", "x");
+        var own = _temp.File("own.onnx", "y");
 
-        Assert.Equal(own, await Resolve(Bundled(new() { ["m"] = own })));
+        Assert.Equal(own, await Built(new() { ["art"] = own }).ResolveAsync("art", CancellationToken.None));
+    }
+
+    [Fact]
+    public void No_model_is_embedded_in_the_assembly()
+    {
+        var names = typeof(ModelManifest).Assembly.GetManifestResourceNames();
+
+        Assert.DoesNotContain(names, name => name.EndsWith(".onnx", StringComparison.Ordinal));
     }
 
     private static Task<string> Resolve(ModelStore store) => store.ResolveAsync("m", CancellationToken.None);
@@ -153,13 +161,6 @@ public sealed class ModelStoreTests : IDisposable
         var graph = (byte[])[.. Field(1, node), .. Text(2, "g"), .. Field(11, Value("x")), .. Field(12, Value("y"))];
         return [.. Number(1, 8), .. Field(7, graph), .. Field(8, Number(2, 13))];
     }
-
-    [Theory]
-    [InlineData("nsfw")]
-    [InlineData("outfit")]
-    [InlineData("face-detection")]
-    public void The_detection_models_are_embedded(string name) =>
-        Assert.True(BundledModels.Has(name), $"The model '{name}' is not embedded in the assembly.");
 
     [Fact]
     public void A_small_model_runs_on_the_cpu_when_there_is_no_gpu()

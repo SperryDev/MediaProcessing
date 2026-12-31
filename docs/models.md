@@ -1,6 +1,6 @@
 # Models
 
-Checked 2026-12-28. `src/Analysis/src/models.json` is the list the program downloads from; its
+Checked 2026-12-31 (licences re-checked; two unresolved, see below). `src/Analysis/src/models.json` is the list the program downloads from; its
 hashes ship with the program. Only entries with a source, licence and hash are in it.
 
 ## In the manifest
@@ -8,8 +8,8 @@ hashes ship with the program. Only entries with a source, licence and hash are i
 | Model | Source | Licence | Note |
 |---|---|---|---|
 | Phi-3.5 mini Q4_K_M (text) | `bartowski/Phi-3.5-mini-instruct-GGUF` | MIT | Same bytes as the module's file |
-| NudeNet 320n | `deepghs/nudenet_onnx` | AGPL-3.0 | See below |
-| SegFormer-B2 clothes | `mattmdjaga/segformer_b2_clothes` | NVIDIA, non-commercial | See below |
+| NudeNet 320n | `deepghs/nudenet_onnx` | Unresolved: model card says Apache-2.0; base YOLOv8 is AGPL-3.0 | Treat as AGPL-3.0 until cleared |
+| SegFormer-B2 clothes | `mattmdjaga/segformer_b2_clothes` | Unresolved: GitHub says MIT; HF tag `other`; NVIDIA SegFormer terms may apply | Treat as non-commercial until cleared |
 | YuNet face detection | `opencv/face_detection_yunet` | MIT | Replaces InsightFace `buffalo_sc` (research use only) |
 
 ## Runtime choices
@@ -26,23 +26,21 @@ hashes ship with the program. Only entries with a source, licence and hash are i
 | Scene | Built from Places365 and embedded, or the user's own by path. Labels ship from `CSAILVision/places365` (MIT) |
 | Outfit | SegFormer-B2 clothes, non-commercial licence, personal use |
 
-## Embedded detection models (NSFW, outfit, face)
+## Downloaded detection models (NSFW, outfit, face)
 
-The build downloads these from `models.json` and checks each SHA-256 (`tools/Get-DetectionModels.ps1`), then
-embeds them in the Analysis assembly. On first use a model is copied to the model folder as `<name>-bundled.onnx`,
-because ONNX Runtime loads from a file. A path under `modelPaths`, or a different `modelFolder`, overrides the
-embedded model. The download remains as the fallback for a build without the embedded copy.
+Nothing is embedded in the assembly. `MediaProcessing.Cli install` downloads these from `models.json` into the model
+folder (`%LOCALAPPDATA%\MediaProcessing\models`) and checks each SHA-256. A model not yet downloaded is also fetched
+on first use. A path under `modelPaths`, or a different `modelFolder`, overrides it.
 
 ## Built models (art and scene)
 
 ```powershell
-dotnet build MediaProcessing.slnx
+MediaProcessing.Cli install
 ```
 
-A build makes any model missing from `artifacts/models`, with `tools/New-ArtModel.ps1` and
-`tools/New-SceneModel.ps1` (Python 3.13, about 1.5 GB of downloads), and the Analysis assembly embeds what it
-finds there. `-p:BuildModels=false` skips the building, for a machine without Python. The program writes an
-embedded model to the model folder to load it; a path in `modelPaths` wins. Nothing built is committed.
+The install builds any model missing from the model folder, with `models-tools\New-ArtModel.ps1` and
+`models-tools\New-SceneModel.ps1` (Python 3.13, about 1.5 GB of downloads). Until it has run, art and scene are not
+asked for; a path in `modelPaths` wins. Nothing built is committed.
 
 | Model | Built from | Licence | Size |
 |---|---|---|---|
