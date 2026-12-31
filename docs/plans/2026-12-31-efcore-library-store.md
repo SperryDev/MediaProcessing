@@ -1,6 +1,7 @@
 # Move LibraryStore to EF Core
 State: approved
 Change: Review found blockers in the approved plan: legacy databases without migration history, a runs table that does not exist yet, backups that miss WAL rows, a port that breaks existing tests, and raw SQL needed for WAL setup. Revised; open decisions are marked OPEN.
+Change: User decided repository async comes after smells-and-perf units 3 and 10; unit 8 is updated to match.
 
 ## Units
 
@@ -73,10 +74,20 @@ LibraryStore stays as a facade, so its existing tests keep their assertions and 
 
 - [ ] Test: existing LibraryStore tests pass unchanged against the facade.
 - [ ] Logging: Debug on success and Error on failure, each tested. The ILogger injection follows logger-plan unit 3.
-- [ ] OPEN: repositories async or synchronous. Decide before this unit starts (see questions).
 - [ ] Done when the existing tests pass.
 
-### Unit 9: Raw SQL allowed, upserts as read-then-write
+### Unit 9: Async repositories after smells-and-perf units 3 and 10
+Status: pending
+
+Decision (user): do smells-and-perf units 3 and 10 first; repositories become async only after them.
+
+- [ ] Confirm smells-and-perf units 3 and 10 are merged.
+- [ ] Test: repository methods accept a CancellationToken and are async; existing tests pass.
+- [ ] Done when the async repository tests pass.
+
+Do not start until smells-and-perf units 3 and 10 are merged.
+
+### Unit 10: Raw SQL allowed, upserts as read-then-write
 Status: pending
 
 Allowed raw SQL: PRAGMA journal_mode=WAL outside any migration transaction; WAL checkpoint; VACUUM. Each carries a why comment.
