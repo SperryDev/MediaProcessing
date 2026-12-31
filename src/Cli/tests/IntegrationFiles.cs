@@ -58,8 +58,9 @@ public sealed class IntegrationFiles
         return path;
     }
 
-    // A fresh copy of the master archive, for a test that changes files. The master itself is never written to.
-    public string FreshCopy()
+    // A fresh copy of one test set (a folder of the master) under MEDIAPROCESSING_TEST_RUN/<set>, for a test that
+    // changes files. The master itself is never written to.
+    public string FreshCopy(string set)
     {
         if (Data is null)
         {
@@ -67,7 +68,52 @@ public sealed class IntegrationFiles
             return string.Empty;
         }
 
-        return ResetCopy(Data, Data + "-work");
+        var run = Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_RUN");
+        var problem = RunProblem(Data, set, run, Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_DATA_ZIP"));
+        if (problem is not null)
+        {
+            Assert.Skip(problem);
+            return string.Empty;
+        }
+
+        return ResetCopy(Path.Combine(Data, set), Path.Combine(run!, set));
+    }
+
+    // Why `source` cannot be copied from `master` to `run`, or null when it can. The run folder is deleted
+    // before each copy, so it must not overlap the master or hold the archive.
+    public static string? RunProblem(string master, string? source, string? run, string? archive = null)
+    {
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            return "Set MEDIAPROCESSING_TEST_SOURCE to the name of the folder in the test data to copy.";
+        }
+
+        if (string.IsNullOrWhiteSpace(run))
+        {
+            return "Set MEDIAPROCESSING_TEST_RUN to the folder the test run works in.";
+        }
+
+        var folder = Path.GetFullPath(Path.Combine(master, source));
+        var parent = Path.GetDirectoryName(folder);
+        if (parent is null || Path.GetRelativePath(master, parent) != "." || !Directory.Exists(folder))
+        {
+            return "MEDIAPROCESSING_TEST_SOURCE must name an existing folder directly inside the test data.";
+        }
+
+        if (IsWithin(run, master) || IsWithin(master, run) || (!string.IsNullOrWhiteSpace(archive) && IsWithin(archive, run)))
+        {
+            return "MEDIAPROCESSING_TEST_RUN is deleted on each run, so it must be separate from the test data and archive.";
+        }
+
+        return null;
+    }
+
+    private static bool IsWithin(string path, string folder)
+    {
+        var relative = Path.GetRelativePath(folder, path);
+        return !Path.IsPathRooted(relative)
+            && relative != ".."
+            && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     }
 
     // Deletes `work` and copies `master` into it, so the copy matches the master exactly.

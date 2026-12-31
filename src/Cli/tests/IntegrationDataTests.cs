@@ -39,7 +39,20 @@ public sealed class IntegrationDataTests : IDisposable
     }
 
     [Fact]
-    public void Leaves_an_existing_folder_alone()
+    public void Leaves_a_completed_folder_alone()
+    {
+        var zip = MakeZip("two.txt");
+        var folder = Path.Combine(_temp.Path, "extracted");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, ".complete"), "x");
+
+        IntegrationData.Ensure(zip, folder);
+
+        Assert.False(File.Exists(Path.Combine(folder, "two.txt")));
+    }
+
+    [Fact]
+    public void Rebuilds_a_folder_without_the_completion_marker()
     {
         var zip = MakeZip("two.txt");
         var folder = Path.Combine(_temp.Path, "extracted");
@@ -48,7 +61,8 @@ public sealed class IntegrationDataTests : IDisposable
 
         IntegrationData.Ensure(zip, folder);
 
-        Assert.False(File.Exists(Path.Combine(folder, "two.txt")));
+        Assert.True(File.Exists(Path.Combine(folder, "two.txt")));
+        Assert.False(File.Exists(Path.Combine(folder, "one.txt")));
     }
 
     [Fact]
@@ -59,12 +73,17 @@ public sealed class IntegrationDataTests : IDisposable
         Assert.Null(IntegrationData.Ensure(MakeZip("a.txt"), null));
     }
 
-    [Fact]
+    [Theory]
     [Trait("Category", "Integration")]
-    public void Real_archive_extracts_when_configured()
+    [InlineData("insta_test")]
+    [InlineData("snap_test")]
+    [InlineData("main_gallery_test")]
+    [InlineData("gallary_test")]
+    [InlineData("tiktok_test")]
+    public void Each_test_set_copies_into_the_run_folder(string set)
     {
         _files.RequireData();
-        var work = _files.FreshCopy();
-        Assert.Empty(IntegrationFiles.MissingFiles(work, IntegrationFiles.DataFolders));
+        var work = _files.FreshCopy(set);
+        Assert.NotEmpty(Directory.EnumerateFileSystemEntries(work));
     }
 }
