@@ -1,18 +1,19 @@
 # Hardening follow-ups for the service and data layer
 State: draft
+Change: User asked to add the EF Core move to this plan. Unit 1 (schema versioning) is replaced by the EF Core plan's migrations unit, and the rest are unchanged.
 
 ## Units
 
-### Unit 1: Schema versioning and migrations
+### Unit 1: Schema versioning via EF Core migrations (see 2026-12-31-efcore-library-store)
 Status: pending
 
-Problem: LibraryStore creates tables with CREATE TABLE IF NOT EXISTS and has no version, so new tables (run record, job queue) cannot be upgraded safely.
+Replaced: schema versioning moves to the EF Core plan, which uses migrations with a baseline from the current schema.
 
-- [ ] Test: opening a v1 library.db (fixture) upgrades it to the current version and keeps its rows. It fails today.
-- [ ] Add a schema_version table and ordered migrations; take a backup copy of library.db before any migration runs.
-- [ ] Done when the upgrade test passes and existing LibraryStore tests stay green.
+- [ ] Do not implement separately; deliver through 2026-12-31-efcore-library-store units 1-6.
+- [ ] Test: upgrading a v1 library.db fixture keeps every row (owned by the EF Core plan's migrations unit).
+- [ ] Done when the EF Core plan's upgrade test passes.
 
-Blocks Units 16-19 of 2026-12-31-smells-and-perf. The database rules file named in the request was not found in .claude/rules or claude_rules/rules; check its rules here once located.
+Blocks smells-and-perf units 16-19. The database rules were read from C:/Users/rsper/claude_rules/rules/ef-data-access.md; the earlier database.md was not found.
 
 ### Unit 2: Restrict the service pipe to its owning user
 Status: pending
@@ -23,7 +24,7 @@ Problem: the named pipe for CLI requests (smells-and-perf unit 18) must not acce
 - [ ] Set the pipe ACL to the owning user and the service account only.
 - [ ] Done when the refusal test passes.
 
-Depends on unit 18.
+Depends on smells-and-perf unit 18.
 
 ### Unit 3: Integration lane, approval-gated
 Status: pending
@@ -59,10 +60,10 @@ Depends on smells-and-perf unit 20.
 ### Unit 6: Record decisions in docs
 Status: pending
 
-Problem: decisions made in chat (service owns the lock; unattended removal of originals defaults to off) exist only in plans.
+Problem: decisions made in chat (service owns the lock; unattended removal of originals defaults to off; EF Core for LibraryStore) exist only in plans.
 
-- [ ] Add both decisions to docs/behaviour.md; add open items to docs/open-items.md.
-- [ ] Done when a reader can find both decisions without the plan files.
+- [ ] Add the three decisions to docs/behaviour.md; add open items to docs/open-items.md.
+- [ ] Done when a reader can find all three decisions without the plan files.
 
 ### Unit 7: Pin external tool versions
 Status: pending
