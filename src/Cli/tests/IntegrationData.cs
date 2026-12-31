@@ -5,6 +5,8 @@ namespace MediaProcessing.Core.Tests;
 // Extracts the personal integration-test archive once. Both paths come from the environment and are never committed.
 internal static class IntegrationData
 {
+    private const string Marker = ".complete";
+
     public static string? Ensure() => Ensure(
         Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_DATA_ZIP"),
         Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_DATA"));
@@ -16,7 +18,8 @@ internal static class IntegrationData
             return null;
         }
 
-        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
+        // Extract only when the folder is missing. It appears only after a complete extraction (it is moved into place).
+        if (Directory.Exists(folder))
         {
             return folder;
         }
@@ -26,7 +29,7 @@ internal static class IntegrationData
             return null;
         }
 
-        // Extract beside the target, then move it into place, so an interrupted run never looks finished.
+        // Extract beside the target, mark it complete, then move it into place.
         var partial = folder + ".extracting";
         if (Directory.Exists(partial))
         {
@@ -34,9 +37,10 @@ internal static class IntegrationData
         }
 
         ZipFile.ExtractToDirectory(archive, partial);
+        File.WriteAllText(Path.Combine(partial, Marker), archive);
         if (Directory.Exists(folder))
         {
-            Directory.Delete(folder);
+            Directory.Delete(folder, recursive: true);
         }
 
         Directory.Move(partial, folder);

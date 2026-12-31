@@ -314,14 +314,11 @@ public sealed class AnalysisTests : IDisposable
 
     // MEDIAPROCESSING_TEST_OUTFITS names a folder of pictures that each show an outfit; they are never committed.
     [Fact]
-    [Trait("Category", "Integration")]
     public async Task Real_outfit_pictures_are_tagged()
     {
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
-            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_OUTFITS") is not { } outfits)
-        {
-            return;
-        }
+        var folder = IntegrationFiles.RequireFolder(
+            "MEDIAPROCESSING_TEST_MODELS", "face_detection_yunet_2023mar.onnx", "segformer_b2_clothes.onnx");
+        var outfits = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_OUTFITS");
 
         var files = new Dictionary<string, string>
         {
@@ -348,14 +345,10 @@ public sealed class AnalysisTests : IDisposable
 
     // MEDIAPROCESSING_TEST_NSFW names a folder of pictures and videos that should each be flagged; never committed.
     [Fact]
-    [Trait("Category", "Integration")]
     public async Task Real_nsfw_media_is_flagged()
     {
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
-            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_NSFW") is not { } samples)
-        {
-            return;
-        }
+        var folder = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_MODELS", "320n.onnx");
+        var samples = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_NSFW");
 
         using var analyzer = new ImageAnalyzer(
             _runner, ["nsfw"],
@@ -418,13 +411,11 @@ public sealed class AnalysisTests : IDisposable
 
     // Runs the real models when MEDIAPROCESSING_TEST_MODELS names a folder holding them; CI has none.
     [Fact]
-    [Trait("Category", "Integration")]
     public async Task Real_models_accept_the_inputs_and_give_readable_outputs()
     {
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder)
-        {
-            return;
-        }
+        var folder = IntegrationFiles.RequireFolder(
+            "MEDIAPROCESSING_TEST_MODELS", "320n.onnx", "face_detection_yunet_2023mar.onnx", "segformer_b2_clothes.onnx",
+            "places365-resnet50.onnx", "art-classifier.onnx");
 
         var files = new Dictionary<string, string>
         {

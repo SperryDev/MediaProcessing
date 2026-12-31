@@ -6,6 +6,10 @@ public sealed class IntegrationDataTests : IDisposable
 {
     private readonly TempFolder _temp = new();
 
+    private readonly IntegrationFiles _files;
+
+    public IntegrationDataTests(IntegrationFiles files) => _files = files;
+
     public void Dispose() => _temp.Dispose();
 
     private string MakeZip(params string[] names)
@@ -35,12 +39,24 @@ public sealed class IntegrationDataTests : IDisposable
     }
 
     [Fact]
-    public void Leaves_an_existing_folder_alone()
+    public void Leaves_a_completed_folder_alone()
     {
         var zip = MakeZip("two.txt");
         var folder = Path.Combine(_temp.Path, "extracted");
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "one.txt"), "x");
+        File.WriteAllText(Path.Combine(folder, ".complete"), "x");
+
+        IntegrationData.Ensure(zip, folder);
+
+        Assert.False(File.Exists(Path.Combine(folder, "two.txt")));
+    }
+
+    [Fact]
+    public void Does_not_extract_again_when_the_folder_exists()
+    {
+        var zip = MakeZip("two.txt");
+        var folder = Path.Combine(_temp.Path, "extracted");
+        Directory.CreateDirectory(folder);
 
         IntegrationData.Ensure(zip, folder);
 
@@ -55,18 +71,17 @@ public sealed class IntegrationDataTests : IDisposable
         Assert.Null(IntegrationData.Ensure(MakeZip("a.txt"), null));
     }
 
-    [Fact]
+    [Theory]
     [Trait("Category", "Integration")]
-    public void Real_archive_extracts_when_configured()
+    [InlineData("insta_test")]
+    [InlineData("snap_test")]
+    [InlineData("main_gallery_test")]
+    [InlineData("gallary_test")]
+    [InlineData("tiktok_test")]
+    public void Each_test_set_copies_into_the_run_folder(string set)
     {
-        var zip = Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_DATA_ZIP");
-        var folder = Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_DATA");
-        if (zip is null || folder is null)
-        {
-            Assert.Skip("Set MEDIAPROCESSING_TEST_DATA_ZIP and MEDIAPROCESSING_TEST_DATA to run.");
-            return;
-        }
-
-        Assert.NotNull(IntegrationData.Ensure(zip, folder));
+        _files.RequireData();
+        var work = _files.FreshCopy(set);
+        Assert.NotEmpty(Directory.EnumerateFileSystemEntries(work));
     }
 }

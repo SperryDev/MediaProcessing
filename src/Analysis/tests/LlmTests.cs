@@ -8,7 +8,6 @@ namespace MediaProcessing.Core.Tests;
 public sealed class LlmTests
 {
     private readonly List<string> _warnings = [];
-
     private sealed class Fake(Func<CancellationToken, Task<string>> answer) : ILanguageModel
     {
         public List<string> Prompts { get; } = [];
@@ -124,13 +123,9 @@ public sealed class LlmTests
 
     // Runs the real model when MEDIAPROCESSING_TEST_LLM names a GGUF file; CI has none.
     [Fact]
-    [Trait("Category", "Integration")]
     public async Task The_real_model_answers_in_the_form_asked_for()
     {
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_LLM") is not { } path)
-        {
-            return;
-        }
+        var path = IntegrationFiles.RequireFile("MEDIAPROCESSING_TEST_LLM");
 
         using var model = LlamaModel.Load(path);
 
