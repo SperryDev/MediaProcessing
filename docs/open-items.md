@@ -129,3 +129,10 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - Duplicate match: the `1686263397939` pair was judged a duplicate of another library file. Check which file.
 - Cleanup: remove the merged worktrees and branches (`outfit-check`, `open-items-docs`, `parity-verify`, `undated-date-fix`) once confirmed.
 - Accuracy: scene and art models are unmeasured beyond small sets. Needs a labelled test set.
+
+## Release and CI (2026-12-31)
+
+- CI does not run on pushes to `wip`: the workflow triggers on pushes to `main` and on PRs only. Decide whether `wip` needs a trigger.
+- Licences: NudeNet 320n (deepghs card says Apache-2.0; base YOLOv8 is AGPL-3.0) and SegFormer-B2 clothes (GitHub says MIT; Hugging Face tag `other`; NVIDIA terms may apply) are unresolved. Both are marked in `models.json` and `docs/models.md`. Needs a legal decision before commercial use.
+- Package size: about 450 MB with the embedded models, over the 250 MB nuget.org limit.
+- Worktree `D:\MediaProcessing\MediaProcessing-wt\exif-repair-merge` is an empty folder that is locked by a running process. Restart the app, then delete it.
