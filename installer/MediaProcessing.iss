@@ -1,0 +1,26 @@
+; MediaProcessing installer (Inno Setup 6). Built by scripts/build-installer.ps1 from artifacts/package.
+; Per-user install: no elevation and no HKLM or HKCU writes from the script. Inno records its own uninstall entry for the user.
+
+#ifndef AppVersion
+#define AppVersion "1.0.0"
+#endif
+
+[Setup]
+AppId={{6B1D4E2A-3C8F-4A7B-9E05-2F7C1A9D8E40}
+AppName=MediaProcessing
+AppVersion={#AppVersion}
+AppPublisher=SperryDev
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+DefaultDirName={localappdata}\Programs\MediaProcessing
+DisableProgramGroupPage=yes
+DisableDirPage=yes
+UninstallDisplayName=MediaProcessing {#AppVersion}
+OutputDir=..\artifacts\installer
+OutputBaseFilename=MediaProcessing-Setup-{#AppVersion}
+Compression=lzma2
+SolidCompression=yes
+
+[Files]
+Source: "..\artifacts\package\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
