@@ -18,6 +18,9 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     /// <summary>Video encoders in the order to try. The first that can encode on this machine is used.</summary>
     public IReadOnlyList<string> VideoEncoderPreference { get; init; } = Ffmpeg.Encoders;
 
+    /// <summary>A video encoder tried before the rest, when it works on this machine.</summary>
+    public string? VideoEncoder { get; init; }
+
     public AiThresholds AiThresholds { get; init; } = new();
 
     /// <summary>Whether delivered zips are removed when there is nobody to ask.</summary>
@@ -25,6 +28,9 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
 
     /// <summary>Quality of converted pictures, 1 to 100.</summary>
     public int JpegQuality { get; init; } = 90;
+
+    /// <summary>The NSFW detector: on/off, the confidence it needs, and the execution provider.</summary>
+    public NsfwDetectorSettings NsfwDetector { get; init; } = new();
 
     public static Settings Default { get; } = new(OriginalsPolicy.DeleteAfterVerify, TempRoot: null, NetworkLookups: true);
 
@@ -49,10 +55,12 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
                 "ai" => settings with { Ai = ReadAi(property) },
                 "modelPaths" => settings with { ModelPaths = ReadPaths(property) },
                 "modelFolder" => settings with { ModelFolder = ReadString(property) },
+                "videoEncoder" => settings with { VideoEncoder = ReadEncoder(property) },
                 "videoEncoderPreference" => settings with { VideoEncoderPreference = ReadEncoders(property) },
                 "aiThresholds" => settings with { AiThresholds = ReadThresholds(property) },
                 "removeZipsUnattended" => settings with { RemoveZipsUnattended = ReadBool(property) },
                 "jpegQuality" => settings with { JpegQuality = ReadQuality(property) },
+                "nsfwDetector" => settings with { NsfwDetector = ReadNsfwDetector(property) },
                 _ => throw new FormatException($"Unknown setting '{property.Name}'."),
             };
         }
@@ -81,6 +89,14 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     private static List<string> ReadAi(JsonProperty property) => ReadChoices(property, Analyses);
 
     private static List<string> ReadEncoders(JsonProperty property) => ReadChoices(property, Ffmpeg.Encoders);
+
+    private static string ReadEncoder(JsonProperty property)
+    {
+        var name = ReadString(property);
+        return Ffmpeg.Encoders.Contains(name)
+            ? name
+            : throw Invalid(property, $"the choices are {string.Join(", ", Ffmpeg.Encoders)}");
+    }
 
     private static List<string> ReadChoices(JsonProperty property, IReadOnlyList<string> choices)
     {
@@ -129,6 +145,33 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
         return thresholds;
     }
 
+    private static NsfwDetectorSettings ReadNsfwDetector(JsonProperty property)
+    {
+        if (property.Value.ValueKind != JsonValueKind.Object)
+        {
+            throw Invalid(property, "an object expected");
+        }
+
+        var detector = new NsfwDetectorSettings();
+        foreach (var entry in property.Value.EnumerateObject())
+        {
+            detector = entry.Name switch
+            {
+                "enabled" => detector with { Enabled = ReadBool(entry) },
+                "confidence" => detector with
+                {
+                    Confidence = entry.Value.ValueKind == JsonValueKind.Number && entry.Value.GetDouble() is >= 0 and <= 1
+                        ? entry.Value.GetDouble()
+                        : throw Invalid(entry, "a number from 0 to 1 expected"),
+                },
+                "provider" => detector with { Provider = ReadString(entry) },
+                _ => throw new FormatException($"Unknown nsfwDetector setting '{entry.Name}'."),
+            };
+        }
+
+        return detector;
+    }
+
     private static int ReadQuality(JsonProperty property) =>
         property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out var value) && value is >= 1 and <= 100
             ? value
@@ -146,4 +189,16 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
 
     private static FormatException Invalid(JsonProperty property, string why) =>
         new($"Invalid setting '{property.Name}': {why}.");
+
+    /// <summary>NSFW detector settings. Defaults follow docs/behaviour/ai-and-tools.md.</summary>
+    public sealed record NsfwDetectorSettings
+    {
+        public bool Enabled { get; init; } = true;
+
+        /// <summary>Confidence from 0 to 1 that a picture must reach to be flagged.</summary>
+        public double Confidence { get; init; } = 0.5;
+
+        /// <summary>Execution provider: auto, cpu, gpu or directml.</summary>
+        public string Provider { get; init; } = "auto";
+    }
 }

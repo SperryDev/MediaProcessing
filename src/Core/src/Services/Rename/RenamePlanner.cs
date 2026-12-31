@@ -46,14 +46,15 @@ public static partial class RenamePlanner
             }
             // A pair needs one stem that is free for both files; singles take a " (n)" instead.
             while (item.PairedVideo is not null
-                && (File.Exists(Target(folder, stem, item.Path)) || File.Exists(Target(folder, stem, item.PairedVideo))));
+                && (File.Exists(Target(folder, stem, StillExtension(item)))
+                    || File.Exists(Target(folder, stem, System.IO.Path.GetExtension(item.PairedVideo)))));
 
             numbers[key] = number;
-            stem = FreeStem(folder, stem, item.Path, names);
-            Add(moves, item.Path, Target(folder, stem, item.Path));
+            stem = FreeStem(folder, stem, StillExtension(item), names);
+            Add(moves, item.Path, Target(folder, stem, StillExtension(item)));
             if (item.PairedVideo is { } video)
             {
-                var target = names.Reserve(folder, System.IO.Path.GetFileName(Target(folder, stem, video)));
+                var target = names.Reserve(folder, System.IO.Path.GetFileName(Target(folder, stem, System.IO.Path.GetExtension(video))));
                 Add(moves, video, target);
             }
         }
@@ -99,19 +100,27 @@ public static partial class RenamePlanner
             $@"^{Regex.Escape(prefix)}_{day}_\d{{{digits},}}{Regex.Escape(item.Suffix)}( \(\d+\)|_\d{{3}})?$",
             RegexOptions.CultureInvariant);
 
-    private static string Target(string folder, string stem, string source) =>
-        System.IO.Path.Combine(folder, stem + System.IO.Path.GetExtension(source).ToUpperInvariant());
+    private static string Target(string folder, string stem, string extension) =>
+        System.IO.Path.Combine(folder, stem + extension.ToUpperInvariant());
 
-    private static string FreeStem(string folder, string stem, string source, NameReservations names)
+    /// <summary>The extension a still is delivered with: JPEG and PNG become JPEG XL, except Display P3 pictures.</summary>
+    private static string StillExtension(RenameItem item)
+    {
+        var extension = System.IO.Path.GetExtension(item.Path);
+        var wide = item.Tags.Find("ProfileDescription")?.Contains("Display P3", StringComparison.OrdinalIgnoreCase) == true;
+        return extension.ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" && !wide ? ".jxl" : extension;
+    }
+
+    private static string FreeStem(string folder, string stem, string extension, NameReservations names)
     {
         var candidate = stem;
-        for (var i = 1; File.Exists(Target(folder, candidate, source)); i++)
+        for (var i = 1; File.Exists(Target(folder, candidate, extension)); i++)
         {
             candidate = string.Create(CultureInfo.InvariantCulture, $"{stem} ({i})");
         }
 
         return System.IO.Path.GetFileNameWithoutExtension(
-            names.Reserve(folder, System.IO.Path.GetFileName(Target(folder, candidate, source))));
+            names.Reserve(folder, System.IO.Path.GetFileName(Target(folder, candidate, extension))));
     }
 
     // The media file and the sidecars that belong to it: name.xmp and name.ext.json.
