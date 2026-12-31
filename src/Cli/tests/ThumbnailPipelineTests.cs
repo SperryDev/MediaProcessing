@@ -33,7 +33,7 @@ public sealed class ThumbnailPipelineTests : IDisposable
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), (_, _) => Task.FromResult(true))
         {
             Importers = ExportImporters.All(),
-            CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
+            CreateConverter = () => new MediaConverter(new CjxlStub(_runner), _exiftool, new ConversionOptions()),
             CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
         };
         var settings = Settings.Default with { TempRoot = Path.Combine(_temp.Path, "tmp"), OutputLayout = OutputLayout.None };
@@ -64,7 +64,7 @@ public sealed class ThumbnailPipelineTests : IDisposable
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), (_, _) => Task.FromResult(true))
         {
             Importers = ExportImporters.All(),
-            CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
+            CreateConverter = () => new MediaConverter(new CjxlStub(_runner), _exiftool, new ConversionOptions()),
             CreateThumbnailer = () => new NoPreview(),
         };
         var settings = Settings.Default with { TempRoot = Path.Combine(_temp.Path, "tmp"), OutputLayout = OutputLayout.None };
