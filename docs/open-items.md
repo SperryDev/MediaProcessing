@@ -20,7 +20,7 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - After the split into component projects, output matched the earlier layout with AI off. No run with real models
   has been compared with old output yet.
 - Old-output comparison: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip` in the
-  test archive) is extracted to `F:/scratch/golden/in`. The .NET run (AI off, no place lookups) delivered 369 and set aside
+  test archive) is extracted to `D:/MediaProcessing/scratch/golden/in`. The .NET run (AI off, no place lookups) delivered 369 and set aside
   6 duplicates, with no errors. Dates, layout and metadata compared by counts only (no file matches the old output by
   content, because metadata writes change the bytes):
   - Layout: the old output keeps original names in one flat `library` folder with 128 sidecars; the new run renames

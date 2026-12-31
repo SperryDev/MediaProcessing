@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 <# Publishes the CLI, runs it over generated fixtures and records what it wrote, to compare before and after a change. #>
 param(
-    [string]$OutputRoot = 'F:\scratch\layout-baseline',
+    [string]$OutputRoot = 'D:\MediaProcessing\scratch\layout-baseline',
     # A folder holding 320n.onnx and art-classifier.onnx; when given, a second run uses the real models.
     [string]$ModelFolder
 )
