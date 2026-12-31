@@ -30,9 +30,9 @@ comparison first shows it.
 ## Capturing
 
 ```powershell
-pwsh -File tools/New-Fixtures.ps1 -OutputRoot F:\scratch\golden\fx
-pwsh -File tools/Invoke-Capture.ps1 -FixturePath F:\scratch\golden\fx\gallery -WorkPath F:\scratch\golden\run -ModulePath <module>\src
-pwsh -File tools/Export-Snapshot.ps1 -Path F:\scratch\golden\run\dest -SnapshotPath dest.json
+pwsh -File tools/New-Fixtures.ps1 -OutputRoot D:\MediaProcessing\scratch\golden\fx
+pwsh -File tools/Invoke-Capture.ps1 -FixturePath D:\MediaProcessing\scratch\golden\fx\gallery -WorkPath D:\MediaProcessing\scratch\golden\run -ModulePath <module>\src
+pwsh -File tools/Export-Snapshot.ps1 -Path D:\MediaProcessing\scratch\golden\run\dest -SnapshotPath dest.json
 ```
 
 The committed module stops at its first step (`Copy-ToTemp.ps1` flattens its summary rows), so the capture
