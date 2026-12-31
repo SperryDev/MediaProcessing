@@ -2,7 +2,7 @@
 
 Run once when the prompts change. Needs Python with torch and transformers, and the CLIP weights
 (downloaded on first run). Output: src/Analysis/src/art-prompts.json, read by ArtPrompts.cs.
-The prompts and the revision are the same as build-art-model.py, so scores match the old model.
+The prompts and the revision are the ones the retired art builder used, so scores match the old model.
 Usage: build-art-prompts.py <output-json> <hf-cache-folder>
 """
 import json

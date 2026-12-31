@@ -32,22 +32,23 @@ Nothing is embedded in the assembly. `MediaProcessing.Cli install` downloads the
 folder (`%LOCALAPPDATA%\MediaProcessing\models`) and checks each SHA-256. A model not yet downloaded is also fetched
 on first use. A path under `modelPaths`, or a different `modelFolder`, overrides it.
 
-## Built models (art and scene)
+## Built models (scene)
 
 ```powershell
 MediaProcessing.Cli install
 ```
 
-The install builds any model missing from the model folder, with `models-tools\New-ArtModel.ps1` and
-`models-tools\New-SceneModel.ps1` (Python 3.13, about 1.5 GB of downloads). Until it has run, art and scene are not
-asked for; a path in `modelPaths` wins. Nothing built is committed.
+The install builds the scene model when it is missing from the model folder, with `models-tools\New-SceneModel.ps1`
+(Python 3.13, about 1.5 GB of downloads). Until it has run, scene is not asked for; a path in `modelPaths` wins.
+Nothing built is committed.
 
-| Model | Built from | Licence | Size |
+The art model is not built. It is the CLIP ViT-B/32 image encoder, downloaded from `models.json` and SHA-256 checked,
+and the art prompts are committed as `art-prompts.json`.
+
+| Model | Source | Licence | Size |
 |---|---|---|---|
-| Art | `openai/clip-vit-base-patch32`, zero-shot prompts in the graph, output 1 = art | MIT (`github.com/openai/CLIP`) | 352 MB |
-| Scene | Places365 ResNet-50, `places2.csail.mit.edu` | CC BY: credit the [Places project](http://places2.csail.mit.edu) | 97 MB |
-
-With these the package is about 450 MB, over the 250 MB limit of nuget.org.
+| Art (downloaded) | Xenova ONNX export of `openai/clip-vit-base-patch32` (revision `6b7c5237`) | MIT (`github.com/openai/CLIP`) | 352 MB |
+| Scene (built) | Places365 ResNet-50, `places2.csail.mit.edu` | CC BY: credit the [Places project](http://places2.csail.mit.edu) | 97 MB |
 
 Checked 2026-12-29: 9 of 9 art pictures tagged `art`; of 14 ordinary photos, 13 untagged and 1
 `art:borderline`. Photos of paintings, sketches, tattoos and sculptures count as art. Those prompts were added

@@ -21,6 +21,9 @@ public sealed record PipelineServices(
     /// <summary>Asks whether delivered zips may be removed. Null means there is nobody to ask.</summary>
     public Func<IReadOnlyList<string>, OriginalsPolicy, bool?> AskAboutZips { get; init; } = (_, _) => null;
 
+    /// <summary>Makes the fingerprinter for duplicate detection from the process runner; null uses <see cref="MediaFingerprinter"/>.</summary>
+    public Func<IProcessRunner, IFileFingerprinter>? CreateFingerprinter { get; init; }
+
     /// <summary>Image analysis; null leaves it out.</summary>
     public IImageAnalyzer? Analyzer { get; init; }
 

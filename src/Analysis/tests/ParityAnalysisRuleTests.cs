@@ -150,18 +150,22 @@ public sealed class ParityAnalysisRuleTests : IDisposable
 
     // a30: the outfit model takes a 512 x 512 input with values scaled to [0, 1].
     [Fact]
-    public async Task Outfit_input_is_512_square()
+    public async Task Outfit_input_is_512_square_scaled_to_unit_range()
     {
         int[] shape = [];
-        var clothes = new Fake((_, s) =>
+        float[] data = [];
+        var clothes = new Fake((d, s) =>
         {
             shape = s;
+            data = d;
             return [new Tensor(new float[18 * 16], [1, 18, 4, 4])];
         });
 
         await Analyze(Picture("wide.png", "-size", "64x32", "xc:white"), new() { ["outfit"] = clothes });
 
         Assert.Equal([1, 3, 512, 512], shape);
+        Assert.All(data, v => Assert.InRange(v, 0f, 1f));
+        Assert.Equal(1f, data[0]);
     }
 
     // a46: the portrait, face-height and selfie-name boosts are added to the clothing score (base 0.5 here).

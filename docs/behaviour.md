@@ -80,7 +80,8 @@ screenshots, burst names, corrupt video. Real exports are used only if supplied.
 
 - NSFW uses NudeNet 320n. Each label group has its own threshold (explicit and topless 0.5, suggestive 0.65).
 - Videos are judged on three frames (10, 50 and 90 percent), not the first one.
-- Art, scene and outfit inputs are normalised with the ImageNet mean and deviation.
+- Dedup: an exception from duplicate detection is logged in the run's errors and the run continues with no duplicates removed. PowerShell rethrows and stops the run.
+- Scene input is normalised with the ImageNet mean and deviation. Art input uses the CLIP mean and deviation. Outfit input is plain /255 scaling, with no mean or deviation (rule a30).
 - Outfit: a file name or shape cannot lift a picture with no visible clothing over the threshold.
 - Outfit: a picture without a detected face is scored too; the module skipped it.
 - Blur between the two limits is `pipeline:quality:uncertain-blur`, not unrecoverable.

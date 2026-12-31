@@ -5,7 +5,7 @@ namespace MediaProcessing.Cli;
 
 /// <summary>
 /// What the install does for the models: downloads and checks every shipped model except the language model (it stays
-/// a download on first use), and builds the art and scene models that are not in the model folder yet.
+/// a download on first use), and builds the scene model when it is not in the model folder yet.
 /// </summary>
 internal sealed record ModelInstallPlan(IReadOnlyList<string> Downloads, IReadOnlyList<ModelBuild> Builds)
 {
@@ -13,7 +13,6 @@ internal sealed record ModelInstallPlan(IReadOnlyList<string> Downloads, IReadOn
 
     private static readonly (string Name, string Script)[] BuildSteps =
     [
-        ("art", "New-ArtModel.ps1"),
         ("scene", "New-SceneModel.ps1"),
     ];
 

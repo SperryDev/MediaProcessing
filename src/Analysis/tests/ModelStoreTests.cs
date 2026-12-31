@@ -66,10 +66,10 @@ public sealed class ModelStoreTests : IDisposable
     [Fact]
     public async Task A_built_model_is_used_from_the_model_folder()
     {
-        var built = _temp.File("art-classifier.onnx", "x");
+        var built = _temp.File("places365-resnet50.onnx", "x");
 
-        Assert.Equal(built, await Built().ResolveAsync("art", CancellationToken.None));
-        Assert.True(Built().IsBuilt("art"));
+        Assert.Equal(built, await Built().ResolveAsync("scene", CancellationToken.None));
+        Assert.True(Built().IsBuilt("scene"));
     }
 
     [Fact]
@@ -85,10 +85,10 @@ public sealed class ModelStoreTests : IDisposable
     [Fact]
     public async Task A_path_set_by_the_user_wins_over_a_built_model()
     {
-        _temp.File("art-classifier.onnx", "x");
+        _temp.File("places365-resnet50.onnx", "x");
         var own = _temp.File("own.onnx", "y");
 
-        Assert.Equal(own, await Built(new() { ["art"] = own }).ResolveAsync("art", CancellationToken.None));
+        Assert.Equal(own, await Built(new() { ["scene"] = own }).ResolveAsync("scene", CancellationToken.None));
     }
 
     [Fact]

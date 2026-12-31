@@ -22,10 +22,10 @@ try {
     & dotnet publish (Join-Path $repo 'src\Cli\src') -c $Configuration -r win-x64 --self-contained -o $app
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (exit code $LASTEXITCODE)" }
 
-    # The install builds the art and scene models with these scripts (the CLI's install command runs them from models-tools).
+    # The install builds the scene model with these scripts (the CLI's install command runs them from models-tools).
     $modelTools = Join-Path $app 'models-tools'
     New-Item -ItemType Directory -Path $modelTools -Force | Out-Null
-    foreach ($name in 'New-ArtModel.ps1', 'New-SceneModel.ps1', 'build-art-model.py', 'build-scene-model.py') {
+    foreach ($name in 'New-SceneModel.ps1', 'build-scene-model.py') {
         Copy-Item -LiteralPath (Join-Path $repo "tools\$name") -Destination $modelTools -Force
     }
 

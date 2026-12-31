@@ -513,7 +513,8 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         try
         {
             result = new Deduplicator(
-                run.Store, run.Options.Destination, new MediaFingerprinter(services.Runner),
+                run.Store, run.Options.Destination,
+                services.CreateFingerprinter?.Invoke(services.Runner) ?? new MediaFingerprinter(services.Runner),
                 new ExifToolMetadataReader(services.ExifTool), services.ExifTool)
                 .Run(
                     [.. files.Where(f => !f.IsPairedVideo).Select(f => f.Path)], work, subGallery,
@@ -521,10 +522,10 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         }
         catch (Exception ex)
         {
-            // The run stops here, so the report is written now or never.
+            // Log and continue: the files are kept as they are and the run goes on (documented difference from PowerShell).
             run.Errors.Add(run.Options.Source, "dedup", ex);
             WriteErrors(run);
-            throw;
+            return;
         }
 
         foreach (var failure in result.Failed)
