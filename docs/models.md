@@ -59,7 +59,6 @@ plausible places (art studio, gallery, museum); its accuracy is unmeasured.
 
 | File | SHA-256 | Bytes |
 |---|---|---|
-| art-classifier.onnx | `dc6e6030b1df8f102a1883f0b91192085182e3b173d31a1ee247fbe5b1b3e192` | 100686 |
-| art-classifier.onnx.data | `769ce22bb487eb6b7537f5756c667b93e6f9651c34623b6567948cfa55d4f23a` | 44957696 |
+| art-encoder.onnx (downloaded) | `fd6e1402a588279d1723c7534d4bcba5bc0b14b47dfab0e46f8c47b8270d7d40` | 351685709 |
 | nsfw_image_detection.onnx | `432763a6899ebc418c55f784b98f90565e5fc694c778d2ffcb0294b12f6a7404` | 88500985 |
 | places365-resnet50.onnx | `682dc874719bec56d3c78080680d682e55458557f50ead0f62a2ccc33328b36b` | 97132069 |

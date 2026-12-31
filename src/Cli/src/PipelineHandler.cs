@@ -171,7 +171,7 @@ internal sealed class PipelineHandler(
             error.WriteLine(missing.Message);
         }
 
-        // The art and scene builds need PowerShell 7 and Python 3.13. Without them the downloads still run.
+        // The scene build needs PowerShell 7 and Python 3.13. Without them the downloads still run.
         var buildsBlocked = prerequisites.Any(p => p.Tool is "pwsh" or "py");
         var blockedModels = buildsBlocked ? plan.Builds.Select(b => b.Name).ToList() : [];
         if (buildsBlocked)
