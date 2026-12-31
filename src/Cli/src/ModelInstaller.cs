@@ -28,20 +28,6 @@ internal static class ModelInstaller
             }
         }
 
-        foreach (var build in plan.Builds)
-        {
-            output($"Building {build.Name} (needs Python 3.13 and about 1.5 GB of downloads)");
-            var result = await runner.RunAsync(
-                "pwsh",
-                ["-NoProfile", "-NonInteractive", "-File", build.Script, "-OutputRoot", build.OutputRoot],
-                TimeSpan.FromHours(2), cancellation).ConfigureAwait(false);
-            if (result.ExitCode != 0)
-            {
-                error($"The {build.Name} model could not be built (exit code {result.ExitCode}): {result.Errors}");
-                failed.Add(build.Name);
-            }
-        }
-
         return failed;
     }
 }

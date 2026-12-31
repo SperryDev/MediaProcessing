@@ -22,13 +22,6 @@ try {
     & dotnet publish (Join-Path $repo 'src\Cli\src') -c $Configuration -r win-x64 --self-contained -o $app
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (exit code $LASTEXITCODE)" }
 
-    # The install builds the scene model with these scripts (the CLI's install command runs them from models-tools).
-    $modelTools = Join-Path $app 'models-tools'
-    New-Item -ItemType Directory -Path $modelTools -Force | Out-Null
-    foreach ($name in 'New-SceneModel.ps1', 'build-scene-model.py') {
-        Copy-Item -LiteralPath (Join-Path $repo "tools\$name") -Destination $modelTools -Force
-    }
-
     # Package folder: binaries, documentation and a manifest. No elevated scripts, runtime downloads or runtime-verified helpers ship in this build.
     Copy-Item -LiteralPath (Join-Path $repo 'README.md') -Destination $pkg -Force
     if (Test-Path -LiteralPath (Join-Path $repo 'LICENSE')) {
