@@ -26,6 +26,11 @@ comparison first shows it.
 - The language model never writes placeholder text.
 - Borderline blur is reported as uncertain, not unrecoverable.
 - Existing libraries are rescanned; old batch JSON is not imported.
+- A file with no capture date takes its last-write time and is tagged `pipeline:date-estimated:filetime`. It no
+  longer takes 2003-07-04 12:00, the old placeholder. Where the file is copied, that time is the copy time.
+- A file with no extension is named by its content when the content is a still or video: JPEG, PNG, WebP, GIF,
+  BMP, JPEG XL, HEIC/HEIF, AVIF, MOV, MP4, M4V, 3GP, AVI and MKV. TIFF-based raw files are not sniffed, because an
+  extensionless raw file would be named `.tif`.
 
 ## Capturing
 
