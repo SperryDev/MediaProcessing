@@ -3,6 +3,7 @@ State: draft
 Change: Subagent review (Sonnet, read-only) disproved or narrowed several units: Unit 2 premise wrong (PLINQ already caps at ProcessorCount); Unit 4 has no sync-over-async; Unit 6 File.Exists duplicates do not exist; Unit 10 test claim false. Folding all findings in.
 Change: User answered the open questions: public signature changes allowed (bump the package version); tests use fakes only; oversubscription was observed, so Unit 2 is reinstated with a cap.
 Change: User asked to add the host-separation units (composition root, typed progress, host-supplied settings, abstractions project, stable result shapes) so the core can be hosted as a service, GUI or MCP server.
+Change: User decided: the service owns the destination lock; the CLI works through the service. Unattended removal of originals becomes a config item. User asked for resume and watcher units.
 
 ## Units
 
@@ -163,3 +164,83 @@ Problem: RunSummary, DedupResult and the events are records with no serialised c
 - [ ] Write a golden-file test that serialises RunSummary and DedupResult to JSON and compares against a committed fixture. It fails today (no fixture).
 - [ ] Add explicit property names and a schema version field; keep the existing record shapes unchanged for Cli output.
 - [ ] Done when the golden test passes and Cli output is unchanged.
+
+### Unit 16: Run record: resume identity and options check
+Status: pending
+
+Problem: no run record. A restart cannot tell an interrupted run from a finished one, or that options changed.
+
+- [ ] Write a test: start a run, cancel it after step N, restart with the same options; assert it resumes the same run id and finishes. It fails today.
+- [ ] Write a test: restart with changed options is refused unless the user forces it. It fails today.
+- [ ] Add a runs table in LibraryStore (run id, options hash, status, started, finished, current stage).
+- [ ] Done when both tests pass and existing PipelineTests stay green.
+
+Depends on Unit 11 (host creates the run).
+
+### Unit 17: Crash safety: idempotent delivery
+Status: pending
+
+Problem: a crash between a move and CompleteStep can redo or double-deliver a file.
+
+- [ ] Write a test: a fake fault after the move and before CompleteStep; rerun must not deliver the file twice. It fails today.
+- [ ] On startup, reconcile renames.jsonl and duplicates.jsonl against disk: a move with the target present and the source gone is marked done; the reverse is retried or reported.
+- [ ] Done when the fault test and reconciliation tests pass.
+
+Depends on Unit 16.
+
+### Unit 18: Service owns the destination lock
+Status: pending
+
+Decision (user): the service owns the destination; the CLI works through it. Problem: LibraryStore.Open takes an exclusive lock, so the CLI and a running service block each other.
+
+- [ ] Write a test: while a service holds the destination, a CLI run is refused with a clear message, or forwarded to the service. It fails today.
+- [ ] Add a local IPC endpoint on the service (named pipe on Windows) for run, status and undo requests.
+- [ ] CLI sends requests to the service when it is running; otherwise it runs in-process as now.
+- [ ] Done when both paths pass the tests and the lock is never taken twice.
+
+Depends on Units 11 and 16.
+
+### Unit 19: Persistent job queue in the service
+Status: pending
+
+Problem: a service loses queued runs on restart.
+
+- [ ] Write a test: enqueue two jobs, restart the host, both run once in order. It fails today.
+- [ ] Store jobs in library.db with state (queued, running, done, failed); one run at a time per destination.
+- [ ] Done when the restart test passes.
+
+Depends on Units 16 and 18.
+
+### Unit 20: Watcher host: settle, group, overflow, pause
+Status: pending
+
+Problem: no watcher exists. Files can be half-written when seen; Live Photo halves and zip exports can arrive minutes apart; buffer overflows drop events.
+
+- [ ] Write fake-clock tests: a file still growing is not enqueued; a Live Photo pair arriving 3 minutes apart is grouped; a zip is enqueued only when its central directory reads; an overflow triggers a full rescan. All fail today.
+- [ ] Add a watcher in the service host (not Core) that enqueues settled groups as jobs.
+- [ ] Pause enqueueing while a run is active; resume after it ends.
+- [ ] Done when the fake-clock and overflow tests pass.
+
+Depends on Unit 19.
+
+### Unit 21: Reconciliation against the files table
+Status: pending
+
+Problem: missed watcher events leave files unprocessed.
+
+- [ ] Write a test: a file present in the source but absent from the files table is enqueued by the periodic reconcile. It fails today.
+- [ ] Add a timer in the service that compares the source folders with the files table and enqueues the difference.
+- [ ] Done when the reconcile test passes.
+
+Depends on Unit 20.
+
+### Unit 22: Config: unattended removal of originals (default off)
+Status: pending
+
+Decision (user): removing originals with the watcher is a config item.
+
+- [ ] Write a test: with the watcher on and the default settings, originals are kept after delivery. It fails today.
+- [ ] Add a setting (for example UnattendedRemoveOriginals, default false) in Settings; the service honours it and the CLI keeps its current prompt.
+- [ ] Done when the default test passes and the setting round-trips through Settings parsing.
+
+Depends on Unit 13.
