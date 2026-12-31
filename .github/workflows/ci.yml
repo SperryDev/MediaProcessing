@@ -8,8 +8,8 @@ on:
 env:
   # The GitHub repo uses SHA-256 object hashes; the runner git defaults to SHA-1 and cannot fetch it.
   GIT_DEFAULT_HASH: sha256
-  # Nerdbank.GitVersioning's built-in git reader cannot read SHA-256 repos; use the git command line.
-  NBGV_GitEngine: Cli
+  # Nerdbank.GitVersioning cannot read SHA-256 repos with any git engine; take the version from version.json only.
+  NBGV_GitEngine: Disabled
 
 permissions:
   contents: read
