@@ -19,8 +19,15 @@ try {
     $pkg = Join-Path $repo 'artifacts\package'
     $app = Join-Path $pkg 'app'
     if (Test-Path -LiteralPath $pkg) { Remove-Item -LiteralPath $pkg -Recurse -Force }
-    & dotnet publish (Join-Path $repo 'src\MediaProcessing.Cli') -c $Configuration -r win-x64 --self-contained -o $app
+    & dotnet publish (Join-Path $repo 'src\Cli\src') -c $Configuration -r win-x64 --self-contained -o $app
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (exit code $LASTEXITCODE)" }
+
+    # The install builds the art and scene models with these scripts (the CLI's install command runs them from models-tools).
+    $modelTools = Join-Path $app 'models-tools'
+    New-Item -ItemType Directory -Path $modelTools -Force | Out-Null
+    foreach ($name in 'New-ArtModel.ps1', 'New-SceneModel.ps1', 'build-art-model.py', 'build-scene-model.py') {
+        Copy-Item -LiteralPath (Join-Path $repo "tools\$name") -Destination $modelTools -Force
+    }
 
     # Package folder: binaries, documentation and a manifest. No elevated scripts, runtime downloads or runtime-verified helpers ship in this build.
     Copy-Item -LiteralPath (Join-Path $repo 'README.md') -Destination $pkg -Force
