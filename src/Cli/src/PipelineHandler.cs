@@ -1,3 +1,4 @@
+using MediaProcessing.Analysis;
 using MediaProcessing.Conversion;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Dedup;
@@ -162,8 +163,19 @@ internal sealed class PipelineHandler(
             error.WriteLine($"{package} could not be installed. Install it with winget, then run 'doctor'.");
         }
 
-        output.WriteLine("Open a new terminal so that new tools are found. Models download when first used.");
-        return failed.Count == 0 ? ExitCodes.Success : ExitCodes.Failed;
+        var modelFolder = Path.Combine(AppFolder, "models");
+        var plan = ModelInstallPlan.For(ModelManifest.Shipped(), modelFolder, Path.Combine(AppContext.BaseDirectory, "models-tools"));
+        using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        var modelsFailed = ModelInstaller.RunAsync(
+            plan, ModelManifest.Shipped(), modelFolder, http, new ProcessRunner(), output.WriteLine, error.WriteLine, cancellation)
+            .GetAwaiter().GetResult();
+        foreach (var model in modelsFailed)
+        {
+            error.WriteLine($"{model} could not be installed. Run 'install' again when the connection is back.");
+        }
+
+        output.WriteLine("Open a new terminal so that new tools are found.");
+        return failed.Count == 0 && modelsFailed.Count == 0 ? ExitCodes.Success : ExitCodes.Failed;
     }
 
     private static string AppFolder => Path.Combine(
