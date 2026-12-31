@@ -8,9 +8,9 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   RawTherapee and cjxl are not installed on the development machine.
 - `rescan` is not wired to the CLI (unit 13).
 - Peak memory of the 100,000-record store test is not recorded (unit 3).
-- `ExifCheck` reports date, offset and GPS tag problems, but nothing calls it yet: the repair pass and output do not
-  use it. Its date rule ignores ModifyDate, unlike the module's consistency check. Wiring it in needs a decision on
-  what a finding does (repair, skip or report).
+- `ExifCheck` findings are repaired in the pipeline only for a GPS value whose sign contradicts its reference. Every
+  other finding is written as a `pipeline:exif-check:<Field>` keyword and not fixed. Date findings are reported only,
+  since choosing the right date needs a decision. Its date rule ignores ModifyDate, unlike the module's consistency check.
 - The Quick Sync arguments carry over the module's `-preset p1`, which is an NVENC preset name, so the Quick Sync
   test encode probably fails and libx264 is used. No Intel hardware was available to check.
 - `pipeline:tz-uncertain` marks an offset that came only from the home time zone. The module wrote it on a low
