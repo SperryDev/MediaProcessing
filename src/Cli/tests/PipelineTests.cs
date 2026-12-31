@@ -120,7 +120,7 @@ public sealed class PipelineTests : IDisposable
         var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
 
         Assert.Equal("", string.Join(" | ", summary.Errors.Select(e => $"{e.Step} {Path.GetFileName(e.Item)}: {e.Message}")));
-        Assert.Equal(["LIVE_2021-06-16_01.JPG", "LIVE_2021-06-16_01.MP4"],
+        Assert.Equal(["LIVE_2021-06-16_01.JXL", "LIVE_2021-06-16_01.MP4"],
             Delivered().Where(n => n.StartsWith("LIVE_", StringComparison.Ordinal)).Order());
     }
 
