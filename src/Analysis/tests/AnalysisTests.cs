@@ -63,7 +63,30 @@ public sealed class AnalysisTests : IDisposable
         return [new Tensor(data, [1, 22, 2])];
     });
 
-    private static Fake Binary(float notArt, float art) => new((_, _) => [new Tensor([notArt, art], [1, 2])]);
+    private static Fake Embedding(float[] embedding) => new((_, _) => [new Tensor(embedding, [1, 512])]);
+
+    // An embedding on the line from a "not art" prompt to an "art" prompt whose art score is the target.
+    private static float[] EmbeddingWithArtScore(double target)
+    {
+        var prompts = ArtPrompts.Load();
+        float[] Mix(double w) =>
+            [.. Enumerable.Range(0, 512).Select(i => (float)((w * prompts.Art[0][i]) + ((1 - w) * prompts.NotArt[0][i])))];
+        var (low, high) = (0.0, 1.0);
+        for (var step = 0; step < 60; step++)
+        {
+            var middle = (low + high) / 2;
+            if (prompts.ArtProbability(Mix(middle)) < target)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+
+        return Mix((low + high) / 2);
+    }
 
     [Theory]
     [InlineData("""{"explicit":0.9}""", "safe")]
@@ -221,7 +244,7 @@ public sealed class AnalysisTests : IDisposable
     {
         var logits = new float[365];
         logits[Scenes.Categories.ToList().IndexOf(place)] = 10;
-        var art = Binary(0, 5);
+        var art = Embedding(ArtPrompts.Load().Art[0]);
 
         var pending = await Analyze(Picture("a.jpg"), new()
         {
@@ -235,11 +258,12 @@ public sealed class AnalysisTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0f, 0f, "art:borderline")]
-    [InlineData(1f, 0f, null)]
-    public async Task An_unsure_art_score_is_marked_borderline(float notArt, float art, string? keyword)
+    [InlineData(0.5, "art:borderline")]
+    [InlineData(0.0001, null)]
+    [InlineData(0.99, "art")]
+    public async Task An_unsure_art_score_is_marked_borderline(double target, string? keyword)
     {
-        var pending = await Analyze(Picture("a.jpg"), new() { ["art"] = Binary(notArt, art) });
+        var pending = await Analyze(Picture("a.jpg"), new() { ["art"] = Embedding(EmbeddingWithArtScore(target)) });
 
         Assert.Equal(keyword is null ? [] : [keyword], pending.Keywords);
     }

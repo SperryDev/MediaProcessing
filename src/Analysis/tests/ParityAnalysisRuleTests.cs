@@ -60,7 +60,8 @@ public sealed class ParityAnalysisRuleTests : IDisposable
         return [new Tensor(data, [1, 22, 2])];
     });
 
-    private static Fake Binary(float notArt, float art) => new((_, _) => [new Tensor([notArt, art], [1, 2])]);
+    // The art model returns a CLIP image embedding; the first "art" prompt embedding scores as art.
+    private static Fake ArtEmbedding() => new((_, _) => [new Tensor(ArtPrompts.Load().Art[0], [1, 512])]);
 
     // a26: generic ONNX input is scaled by 1/255 (values in [0, 1]), with no mean/std normalisation.
     [Fact]
@@ -140,7 +141,7 @@ public sealed class ParityAnalysisRuleTests : IDisposable
 
         await Analyze(Picture("a.jpg", "-size", "64x64", "plasma:fractal"), new()
         {
-            ["art"] = Binary(0, 5),
+            ["art"] = ArtEmbedding(),
             ["outfit"] = clothes,
         });
 
