@@ -23,4 +23,4 @@
   `docs/open-items.md`.
 - Staging paths must stay short: ImageMagick fails past 260 characters.
 - Model files are never committed; add downloads to `src/Analysis/src/models.json` with hash and licence.
-- Do not run the integration tests without asking first; they use installed tools (cjxl, ffmpeg, ImageMagick) and are slow.
+- Ask before running integration tests (`src/Cli/tests/Integration*`): they use installed tools and are slow.
