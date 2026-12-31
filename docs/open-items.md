@@ -18,7 +18,15 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   has been compared with old output yet.
 - Old-output comparison: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip` in the
   test archive) is extracted to `F:/scratch/golden/in`. The .NET run (AI off, no place lookups) delivered 369 and set aside
-  6 duplicates, with no errors. Differences, not yet explained:
+  6 duplicates, with no errors. Dates, layout and metadata compared by counts only (no file matches the old output by
+  content, because metadata writes change the bytes):
+  - Layout: the old output keeps original names in one flat `library` folder with 128 sidecars; the new run renames
+    to PhotoPrism names and writes 271 sidecars. The old run's settings are not recorded here.
+  - Dates: DateTimeOriginal on 368 of 369 new files, against 214 of 379 old files.
+  - Place and camera: Make and Model on 245 new files, against 141 old; GPS on 239 against 143. Not checked per file.
+  - Keywords on 171 new files against 212 old, and Subject on 191 against 261. AI tags are off in the new run, so the
+    difference is probably those tags. Not confirmed.
+  Differences, not yet explained:
   - MOV: the 98 Live Photo videos are now converted to MP4 and keep their still's name (`LIVE_` stem, one still and one
     MP4 per pair). Rerun on the old input: 146 MP4, no MOV, matching the old output's count. The ContentIdentifier
     survives conversion (checked on one file with ffmpeg and exiftool; the app's own encoder is not checked).
