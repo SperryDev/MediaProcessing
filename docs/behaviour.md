@@ -1,5 +1,7 @@
 # Behaviour of the PowerShell module
 
+Source paths in this file and in `behaviour/` refer to the module, which is kept outside this repository.
+
 The rules the C# version is checked against. Each rule in the files below is tagged `keep`, `change` or `bug`.
 
 - [Core steps](behaviour/core-steps.md)
@@ -13,7 +15,7 @@ added by the units that port them.
 
 ## Intended changes
 
-Each one also gets an entry in [allowed-differences.json](../tests/fixtures/allowed-differences.json) when a
+Each one also gets an entry in [allowed-differences.json](../src/Cli/tests/fixtures/allowed-differences.json) when a
 comparison first shows it.
 
 - A source file is removed only after its delivered output is verified, as the last step of a run.
@@ -29,7 +31,7 @@ comparison first shows it.
 
 ```powershell
 pwsh -File tools/New-Fixtures.ps1 -OutputRoot F:\scratch\golden\fx
-pwsh -File tools/Invoke-Capture.ps1 -FixturePath F:\scratch\golden\fx\gallery -WorkPath F:\scratch\golden\run
+pwsh -File tools/Invoke-Capture.ps1 -FixturePath F:\scratch\golden\fx\gallery -WorkPath F:\scratch\golden\run -ModulePath <module>\src
 pwsh -File tools/Export-Snapshot.ps1 -Path F:\scratch\golden\run\dest -SnapshotPath dest.json
 ```
 
@@ -75,6 +77,7 @@ screenshots, burst names, corrupt video. Real exports are used only if supplied.
 - Videos are judged on three frames (10, 50 and 90 percent), not the first one.
 - Art, scene and outfit inputs are normalised with the ImageNet mean and deviation.
 - Outfit: a file name or shape cannot lift a picture with no visible clothing over the threshold.
+- Outfit: a picture without a detected face is scored too; the module skipped it.
 - Blur between the two limits is `pipeline:quality:uncertain-blur`, not unrecoverable.
 - A missing model skips that analysis with a warning; no substitute result is written.
 

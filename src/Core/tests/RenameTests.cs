@@ -1,0 +1,153 @@
+using MediaProcessing.Core.Models;
+using MediaProcessing.Core.Services.Metadata;
+using MediaProcessing.Core.Services.Rename;
+
+namespace MediaProcessing.Core.Tests;
+
+public sealed class RenameTests : IDisposable
+{
+    private readonly TempFolder _temp = new();
+
+    public void Dispose() => _temp.Dispose();
+
+    private static MediaTags Tags(params (string Name, string Value)[] tags) =>
+        new(tags.ToDictionary(t => "X:" + t.Name, t => t.Value));
+
+    private static (string, string) Taken => ("DateTimeOriginal", "2021:06:15 10:00:00");
+
+    private RenameItem Item(string name, params (string, string)[] tags) =>
+        new(_temp.File(name, name), Tags(tags));
+
+    private static string[] Targets(IReadOnlyList<RenameItem> items) =>
+        [.. RenamePlanner.Plan(items).Select(m => Path.GetFileName(m.To))];
+
+    [Theory]
+    [InlineData("a.jpg", "Make", "Apple", "CAM_IMG_2021-06-15_001.JPG")]
+    [InlineData("a.jpg", "BurstUUID", "x", "IMG_2021-06-15_001.JPG")]
+    [InlineData("a.jpg", "CameraType", "1", "IMG_2021-06-15_001.JPG")]
+    [InlineData("a.jpg", "Software", "scanner", "IMG_2021-06-15_001.JPG")]
+    [InlineData("cm-chat-media-1.jpg", "Make", "", "IMG_2021-06-15_001.JPG")]
+    [InlineData("a.jpg", "Software", "Instagram", "INSTA_IMG_2021-06-15_001.JPG")]
+    [InlineData("a.jpg", "UserComment", "Screenshot", "SCREEN_SHOT_2021-06-15_001.JPG")]
+    [InlineData("a.mp4", "Software", "Instagram", "INSTA_VID_2021-06-15_01.MP4")]
+    public void Each_case_gets_its_prefix(string name, string tag, string value, string expected) =>
+        Assert.Equal([expected], Targets([Item(name, Taken, (tag, value))]));
+
+    [Fact]
+    public void An_instagram_batch_names_the_prefix() =>
+        Assert.Equal(["INSTA_ARCHIVED_POSTS_IMG_2021-06-15_001.JPG"],
+            Targets([Item("a.jpg", Taken) with { InstagramBatch = "archived posts" }]));
+
+    [Fact]
+    public void A_file_without_a_date_is_named_with_the_sentinel() =>
+        Assert.Equal(["IMG_2003-07-04_001.JPG"], Targets([Item("a.jpg")]));
+
+    [Fact]
+    public void Numbers_run_per_prefix_for_stills_and_per_date_for_videos_and_pairs_share_a_name()
+    {
+        var pair = Item("IMG_9.heic", Taken) with { PairedVideo = _temp.File("IMG_9.mov") };
+
+        var targets = Targets(
+        [
+            Item("b.jpg", ("DateTimeOriginal", "2021:06:15 11:00:00")), Item("a.jpg", Taken),
+            Item("c.mp4", Taken), Item("d.mp4", ("MediaCreateDate", "2021:06:15 12:00:00"), ("Software", "Instagram")),
+            pair with { Suffix = "" },
+        ]);
+
+        Assert.Equal(
+            new List<string> { "LIVE_2021-06-15_01.HEIC", "LIVE_2021-06-15_01.MOV", "IMG_2021-06-15_001.JPG", "VID_2021-06-15_01.MP4",
+                "IMG_2021-06-15_002.JPG", "INSTA_VID_2021-06-15_02.MP4" }
+                .Order(StringComparer.Ordinal),
+            targets.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_second_run_changes_nothing_and_new_files_do_not_take_used_names()
+    {
+        var first = Item("IMG_2021-06-15_001.JPG", Taken);
+        Assert.Empty(RenamePlanner.Plan([first]));
+
+        var added = Item("new.jpg", Taken);
+
+        Assert.Equal(["IMG_2021-06-15_002.JPG"], Targets([first, added]));
+    }
+
+    [Theory]
+    [InlineData("Instagram", "INSTAGRAM-Art__2021-06-15_001.JPG")]
+    [InlineData("Photoshop", "ART__2021-06-15_001.JPG")]
+    public void Only_social_sources_name_the_art_prefix(string software, string expected) =>
+        Assert.Equal([expected],
+            Targets([Item("a.jpg", Taken, ("Software", software)) with { IsArt = true }]));
+
+    [Fact]
+    public void Nothing_to_name_gives_no_moves() => Assert.Empty(RenamePlanner.Plan([]));
+
+    [Fact]
+    public void A_snapchat_photo_is_named_as_one() =>
+        Assert.Equal(["SNAP_IMG_2021-06-15_001.JPG"], Targets([Item("a.jpg", Taken, ("Software", "Snapchat"))]));
+
+    [Fact]
+    public void A_live_pair_that_is_already_named_is_left_alone() =>
+        Assert.Empty(RenamePlanner.Plan(
+            [Item("LIVE_2021-06-15_01.HEIC", Taken) with { PairedVideo = _temp.File("LIVE_2021-06-15_01.MOV") }]));
+
+    [Fact]
+    public void A_live_pair_takes_one_name_that_is_free_for_both_files()
+    {
+        _temp.File("LIVE_2021-06-15_01.MOV");
+        var pair = Item("a.heic", Taken) with { PairedVideo = _temp.File("a.mov") };
+
+        Assert.Equal(["LIVE_2021-06-15_02.HEIC", "LIVE_2021-06-15_02.MOV"], Targets([pair]));
+    }
+
+    private (RenameJournal Journal, IReadOnlyList<PlannedMove> Plan) Planned()
+    {
+        var item = Item("a.jpg", Taken);
+        _temp.File("a.xmp", "side");
+        _temp.File("a.jpg.json", "google");
+        return (new RenameJournal(Path.Combine(_temp.Path, "journal.jsonl")), RenamePlanner.Plan([item]));
+    }
+
+    private string[] Files() => [.. Directory.GetFiles(_temp.Path).Select(f => Path.GetFileName(f)!)
+        .Where(f => f != "journal.jsonl").Order(StringComparer.Ordinal)];
+
+    [Fact]
+    public void Planning_alone_changes_nothing() 
+    {
+        var (_, plan) = Planned();
+
+        Assert.Equal(3, plan.Count);
+        Assert.Equal(["a.jpg", "a.jpg.json", "a.xmp"], Files());
+    }
+
+    [Fact]
+    public void Undo_restores_media_and_sidecars()
+    {
+        var (journal, plan) = Planned();
+        journal.Apply(plan);
+        Assert.Equal(["IMG_2021-06-15_001.JPG", "IMG_2021-06-15_001.JPG.json", "IMG_2021-06-15_001.xmp"], Files());
+
+        var result = journal.Undo();
+
+        Assert.Equal((3, 0), (result.Restored, result.Refused.Count));
+        Assert.Equal(["a.jpg", "a.jpg.json", "a.xmp"], Files());
+    }
+
+    [Fact]
+    public void Undo_after_an_interruption_restores_what_had_moved_and_never_overwrites()
+    {
+        var (journal, plan) = Planned();
+        // The third move fails, as if the run had stopped there.
+        _temp.File(Path.GetFileName(plan[2].To), "in the way");
+        Assert.Throws<IOException>(() => journal.Apply(plan));
+        File.Delete(plan[2].To);
+        _temp.File(Path.GetFileName(plan[0].From), "someone else");
+
+        var result = journal.Undo();
+
+        Assert.Equal(1, result.Restored);
+        Assert.Equal([plan[0]], result.Refused);
+        Assert.Equal("someone else", File.ReadAllText(plan[0].From));
+        Assert.True(File.Exists(plan[0].To));
+    }
+}

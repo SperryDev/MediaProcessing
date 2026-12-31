@@ -1,0 +1,158 @@
+[Version]
+AppVersion=5.8
+Version=348
+
+[General]
+Rank=0
+ColorLabel=0
+InTrash=false
+
+[Exposure]
+Auto=false
+Clip=0.02
+Compensation=0
+Brightness=0
+Contrast=0
+Saturation=0
+Black=0
+HighlightCompr=0
+HighlightComprThreshold=33
+ShadowCompr=50
+ClampOOG=true
+
+[White Balance]
+Setting=Camera
+Temperature=6504
+Green=1
+Equal=1
+TemperatureBias=0
+
+[HLRecovery]
+Enabled=true
+Method=Blend
+Hlth=0
+
+[Sharpening]
+Enabled=false
+
+[Microcontrast]
+Enabled=false
+
+[Impulse Denoising]
+Enabled=false
+
+[Directional Pyramid Denoising]
+Enabled=false
+
+[Defringing]
+Enabled=false
+
+[Dehaze]
+Enabled=false
+
+[Vibrance]
+Enabled=false
+
+[Color appearance]
+Enabled=false
+
+[EPD]
+Enabled=false
+
+[FattalToneMapping]
+Enabled=false
+
+[LogEncoding]
+Enabled=false
+
+[Wavelet]
+Enabled=false
+
+[Directional Pyramid Equalizer]
+Enabled=false
+
+[HSV Equalizer]
+Enabled=false
+
+[SoftLight]
+Enabled=false
+
+[Film Simulation]
+Enabled=false
+
+[Grain]
+Enabled=false
+
+[Color Correction]
+Enabled=false
+
+[RGB Curves]
+Enabled=false
+
+[Color Toning]
+Enabled=false
+
+[Lens Correction]
+Enabled=false
+
+[Distortion]
+Amount=0
+
+[CAC]
+Enabled=false
+
+[Vignetting Correction]
+Amount=0
+Radius=50
+Strength=1
+
+[ICM]
+InputProfile=cameraICC
+ToneCurve=false
+BlendCMSMatrix=false
+PreferredProfile=true
+WorkingProfile=ProPhoto
+OutputProfile=RT_sRGB
+OutputProfileIntent=Relative
+FreeGamma=false
+OutputGamut=false
+Softproofing=false
+
+[RAW]
+DarkFrame=/
+DarkFrameAuto=false
+FlatFieldFile=/
+FlatFieldAutoSelect=false
+FlatFieldBlurRadius=32
+FlatFieldBlurType=Area Flatfield
+FlatFieldAutoClipControl=0
+FlatFieldHighlightControl=0
+CA=false
+CAAvoidColourshift=true
+CARedChrism=0
+CABlueChrism=0
+HotPixelFilter=false
+DeadPixelFilter=false
+HotDeadPixelThresh=100
+PreExposure=1
+PrePreserv=0
+
+[RAW Bayer]
+Method=amaze
+BorderFactor=4
+ImageNum=0
+CcSteps=0
+GreenEqThreshold=0
+DCBIterations=2
+DCBEnhanced=false
+LMMSEIterations=2
+DualDemosaicAutoContrast=true
+DualDemosaicContrast=0
+PDAFLinesFilter=false
+
+[RAW X-Trans]
+Method=3-pass (best)
+DualDemosaicAutoContrast=true
+DualDemosaicContrast=0
+BorderFactor=7
+CcSteps=0

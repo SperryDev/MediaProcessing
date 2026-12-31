@@ -6,8 +6,8 @@ on:
   pull_request:
 
 env:
-  # The GitHub repo uses SHA-256 object hashes; the runner git defaults to SHA-1 and cannot fetch it.
-  GIT_DEFAULT_HASH: sha256
+  # The GitHub repo uses SHA-1 object hashes; the runner git must match or checkout fails.
+  GIT_DEFAULT_HASH: sha1
   # Nerdbank.GitVersioning cannot read SHA-256 repos with any git engine; take the version from version.json only.
   NBGV_GitEngine: Disabled
 
@@ -15,14 +15,45 @@ permissions:
   contents: read
 
 jobs:
-  build-test:
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - run: choco install exiftool ffmpeg imagemagick -y --no-progress
-      - run: dotnet test MediaProcessing.slnx -c Release
+      - run: dotnet restore MediaProcessing.slnx
+      - run: dotnet build MediaProcessing.slnx -c Release --no-restore -p:BuildModels=true
+      - run: dotnet test MediaProcessing.slnx -c Release --no-build
+      - run: dotnet pack src/Package/src -c Release --no-build -o artifacts/package
+      - run: dotnet publish src/Cli/src -c Release -r win-x64 --self-contained -o artifacts/cli -p:BuildModels=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: artifacts/package/*.nupkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-win-x64
+          path: artifacts/cli
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget-package
+      - run: dotnet nuget push "*.nupkg" --source https://nuget.pkg.github.com/SperryDev/index.json --api-key ${{ secrets.GITHUB_TOKEN }} --skip-duplicate
