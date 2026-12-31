@@ -99,8 +99,8 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   preview.
 ## Parity gaps (2026-12-30)
 
-- c106: cjxl with `--quality 90 --effort 7` is not implemented. The rule's input set is undecided, and cjxl is not installed here.
-- c135: the thumbnail retry ladder lacks the software decode step. Thumbnailer uses no hardware decode, so the step is not needed; no change made. Confirm before closing.
+- c106: done. JPEG and PNG stills (not Display P3) are encoded with cjxl `--quality 90 --effort 7` (JPEG with `--lossless_jpeg=0`) and named `.JXL`. Base tests stub cjxl (`CjxlStub`); integration tests use the installed cjxl.
+- c135: closed as no gap. Thumbnailer uses no hardware decode, so the software decode step is not needed; no change made.
 - c101: when ImageMagick is missing, the run fails. Decided: the installer will supply it, so no skip path.
 - a48: outfit scoring runs without a face model (decided; the test asserts this).
 - c179: rotation pairs share a group and role in the output, but the `related-*.md` report line does not show them.

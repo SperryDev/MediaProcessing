@@ -103,7 +103,7 @@ Source of truth for the C# port. Paths are relative to the worktree root. Tags: 
 - [change] Records with step `converted-image` skipped — `src/steps/ConvertStillMedia.ps1:131-132` C#: the library store replaces the batch JSON.
 - [keep] HEIC with `captureMode` `hdr` or `proraw` is not re-encoded: `imageProcessingMode = metadata-only`, reason set, action `MetadataOnly` — `src/steps/ConvertStillMedia.ps1:135-156`
 - [keep] Display-P3 sources get a P3→sRGB ImageMagick transform for jpeg, webp, png, bmp, tiff — `src/steps/ConvertStillMedia.ps1:249-261`
-- [keep] JPEG and HEIC quality from `JpegQuality`; cjxl uses `--quality 90 --effort 7` — `src/steps/ConvertStillMedia.ps1:255-267`
+- [change] JPEG and PNG stills (not Display P3) are encoded with cjxl `--quality 90 --effort 7` (JPEG with `--lossless_jpeg=0`) and named `.JXL`. HEIC quality comes from `JpegQuality`. C#: `src/Conversion/src/MediaConverter.cs`. PowerShell (old): `src/steps/ConvertStillMedia.ps1:255-267`
 - [change] Same-extension re-encode writes `<base>.converting.tmp.<ext>`, then replaces the original — `src/steps/ConvertStillMedia.ps1:243`, `:497-499` C#: staging then delivery replaces in-place work, copy-back and drive choice.
 - [change] Re-encode is committed even when output is not smaller (test `tests/local/local.steps.convert-still-media.tests.ps1:306`) C#: a failure delivers or keeps the source and records an error.
 - [bug] Comment at `:242` says "commit only if smaller". Code and test commit always. The comment is wrong.

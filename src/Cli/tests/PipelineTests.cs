@@ -34,7 +34,7 @@ public sealed class PipelineTests : IDisposable
             AskAboutZips = (_, _) => answer,
             Analyzer = analyzer,
             Importers = ExportImporters.All(),
-            CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
+            CreateConverter = () => new MediaConverter(new CjxlStub(_runner), _exiftool, new ConversionOptions()),
             CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
             OnStep = step =>
             {

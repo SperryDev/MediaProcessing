@@ -38,7 +38,7 @@ public sealed class AnalysisFailureTests : IDisposable
             _runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), (_, _) => Task.FromResult(true))
         {
             Importers = ExportImporters.All(),
-            CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
+            CreateConverter = () => new MediaConverter(new CjxlStub(_runner), _exiftool, new ConversionOptions()),
             CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
             Analyzer = analyzer,
         };
