@@ -4,7 +4,7 @@ namespace MediaProcessing.Cli;
 
 /// <summary>
 /// The programs the install runs by name. Each is checked by running it, so a program that is on PATH but broken counts as missing.
-/// winget installs the tools; PowerShell 7 and the py launcher with Python 3.13 build the art and scene models.
+/// winget installs the tools; PowerShell 7 and the py launcher with Python 3.13 build the scene model.
 /// </summary>
 internal static class Prerequisites
 {
