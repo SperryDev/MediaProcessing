@@ -22,6 +22,8 @@ public sealed class Deduplicator(
     private const int NearDistance = 10;
     private const double HistogramMinimum = 0.85;
     private const double AspectTolerance = 0.02;
+    private const double CropChange = 0.05;
+    private const double CropCoverage = 0.95;
 
     private static readonly string[] Editors = ["Photoshop", "Lightroom", "Snapseed", "Picsart", "GIMP"];
 
@@ -118,7 +120,8 @@ public sealed class Deduplicator(
                 continue;
             }
 
-            moved.Add(new DuplicateMove(loser.Path, target, winner.Path));
+            var role = loser.Print.ContentHash == winner.Print.ContentHash ? null : "near-duplicate";
+            moved.Add(new DuplicateMove(loser.Path, target, winner.Path) { Role = role });
             if (loser.InLibrary)
             {
                 store.Remove(Relative(loser.Path));
@@ -164,7 +167,7 @@ public sealed class Deduplicator(
                     : new RelatedFile(other.Path, candidate.Path, "edit");
             }
 
-            if (Aspect(candidate.Tags) is { } a && Aspect(tags) is { } b && Math.Abs(a - b) > AspectTolerance)
+            if (Cropped(candidate.Tags, tags))
             {
                 return new RelatedFile(candidate.Path, other.Path, "crop");
             }
@@ -181,9 +184,12 @@ public sealed class Deduplicator(
             var tags = o.InLibrary ? reader.Read(o.Path) : o.Tags;
             return CameraIdentity(tags) == camera
                 && CaptureDate.Parse(tags.Find("DateTimeOriginal")) is { } second
-                && (second.Local - taken.Local).Duration() <= TimeSpan.FromDays(30);
+                && (second.Local - taken.Local).Duration() <= TimeSpan.FromDays(30)
+                && Transposed(candidate.Tags, tags);
         });
-        return turned is null ? null : new RelatedFile(candidate.Path, turned.Path, "rotation");
+        return turned is null
+            ? null
+            : new RelatedFile(candidate.Path, turned.Path, "rotation", Guid.NewGuid().ToString("N"));
     }
 
     private Candidate? Match(
@@ -253,6 +259,37 @@ public sealed class Deduplicator(
 
     private static double? Aspect(MediaTags tags) =>
         Pixels(tags) > 0 ? (double)Number(tags, "ImageWidth") / Number(tags, "ImageHeight") : null;
+
+    // A turned copy has the other picture's width and height swapped, within the tolerance. Unknown sizes are not held against it.
+    private static bool Transposed(MediaTags a, MediaTags b)
+    {
+        var (wa, ha) = (Number(a, "ImageWidth"), Number(a, "ImageHeight"));
+        var (wb, hb) = (Number(b, "ImageWidth"), Number(b, "ImageHeight"));
+        if (wa <= 0 || ha <= 0 || wb <= 0 || hb <= 0)
+        {
+            return true;
+        }
+
+        return Math.Abs(wa - hb) / Math.Max(1.0, hb) <= AspectTolerance
+            && Math.Abs(ha - wb) / Math.Max(1.0, wb) <= AspectTolerance;
+    }
+
+    // A crop changes a side by more than 5% and keeps less than 95% of the picture. A resize that keeps the area is not one.
+    private static bool Cropped(MediaTags a, MediaTags b)
+    {
+        var (wa, ha) = (Number(a, "ImageWidth"), Number(a, "ImageHeight"));
+        var (wb, hb) = (Number(b, "ImageWidth"), Number(b, "ImageHeight"));
+        if (wa <= 0 || ha <= 0 || wb <= 0 || hb <= 0)
+        {
+            return false;
+        }
+
+        var widthChange = (double)Math.Abs(wa - wb) / Math.Max(wa, wb);
+        var heightChange = (double)Math.Abs(ha - hb) / Math.Max(ha, hb);
+        var smaller = (double)Math.Min(wa * ha, wb * hb);
+        var larger = (double)Math.Max(wa * ha, wb * hb);
+        return (widthChange > CropChange || heightChange > CropChange) && smaller / larger < CropCoverage;
+    }
 
     private static int FormatRank(string path) => System.IO.Path.GetExtension(path).ToUpperInvariant() switch
     {

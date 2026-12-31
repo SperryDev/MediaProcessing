@@ -135,6 +135,92 @@ public sealed class DedupTests : IDisposable
         Assert.Equal(role, Assert.Single(result.Related).Role);
     }
 
+    private string Landscape(string name, int width, int height)
+    {
+        var path = Path.Combine(Source, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        Run("magick", "-size", $"{width}x{height}", "plasma:fractal", "-quality", "92", path);
+        return path;
+    }
+
+    [Fact]
+    public void A_rotated_copy_with_transposed_dimensions_is_recognised()
+    {
+        var original = Landscape("a.jpg", 512, 256);
+        Tag(original, "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00");
+        var copy = CopyOf(original, "b.jpg", "-rotate", "90");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, copy]);
+
+        Assert.Empty(result.Moved);
+        Assert.Equal("rotation", Assert.Single(result.Related).Role);
+    }
+
+    [Fact]
+    public void A_rotated_copy_whose_dimensions_do_not_transpose_is_not_recognised_as_a_rotation()
+    {
+        var original = Landscape("a.jpg", 512, 256);
+        Tag(original, "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00");
+        var copy = CopyOf(original, "b.jpg", "-rotate", "90", "-resize", "256x400!");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, copy]);
+
+        Assert.DoesNotContain(result.Related, r => r.Role == "rotation");
+    }
+
+    [Fact]
+    public void A_rotated_copy_shares_a_group_and_is_recorded_as_a_rotation()
+    {
+        var original = Image("a.jpg", 512, "plasma:fractal");
+        Tag(original, "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00");
+        var copy = CopyOf(original, "b.jpg", "-rotate", "90");
+        using var store = LibraryStore.Open(Dest);
+
+        var related = Assert.Single(Dedup(store, [original, copy]).Related);
+
+        Assert.Equal("rotation", related.Role);
+        Assert.False(string.IsNullOrEmpty(related.Group));
+    }
+
+    [Fact]
+    public void A_crop_is_recognised_when_only_the_width_changes_by_more_than_five_percent()
+    {
+        var original = Image("a.jpg", 512, "plasma:fractal");
+        var copy = CopyOf(original, "b.jpg", "-gravity", "center", "-crop", "92%x100%+0+0", "+repage");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, copy]);
+
+        Assert.Empty(result.Moved);
+        Assert.Equal("crop", Assert.Single(result.Related).Role);
+    }
+
+    [Fact]
+    public void A_stretched_copy_with_full_coverage_is_not_recognised_as_a_crop()
+    {
+        var original = Image("a.jpg", 512, "plasma:fractal");
+        var copy = CopyOf(original, "b.jpg", "-resize", "500x540!");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, copy]);
+
+        Assert.DoesNotContain(result.Related, r => r.Role == "crop");
+    }
+
+    [Fact]
+    public void A_near_duplicate_that_is_moved_records_the_near_duplicate_role()
+    {
+        var original = Picture("a.jpg");
+        var smaller = CopyOf(original, "c.jpg", "-resize", "128x128", "-quality", "70");
+        using var store = LibraryStore.Open(Dest);
+
+        var result = Dedup(store, [original, smaller]);
+
+        Assert.Equal("near-duplicate", Assert.Single(result.Moved, m => m.From == smaller).Role);
+    }
+
     [Fact]
     public void Pictures_of_the_same_shape_but_different_tones_are_both_kept()
     {

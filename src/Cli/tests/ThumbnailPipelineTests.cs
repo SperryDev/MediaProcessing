@@ -44,7 +44,7 @@ public sealed class ThumbnailPipelineTests : IDisposable
 
         Assert.Empty(summary.Errors);
         var delivered = Directory.GetFiles(Path.Combine(dest, "library"));
-        Assert.True(HasTag(delivered.Single(f => f.EndsWith(".JPG", StringComparison.Ordinal)), "ThumbnailImage"));
+        Assert.True(HasTag(delivered.Single(f => f.EndsWith(".JXL", StringComparison.Ordinal)), "ThumbnailImage"));
         Assert.True(HasTag(delivered.Single(f => f.EndsWith(".MP4", StringComparison.Ordinal)), "CoverArt"));
     }
 
