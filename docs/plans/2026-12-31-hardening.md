@@ -3,6 +3,7 @@ State: draft
 Change: User asked to add the EF Core move to this plan. Unit 1 (schema versioning) is replaced by the EF Core plan's migrations unit, and the rest are unchanged.
 Change: Review findings and answers folded in: dedicated service account, local-only integration tests, warn-only tool versions, green build as the merge gate. Open decisions are marked OPEN.
 Change: User answered the open questions: a separate user group may connect and use the service's actions (group name still to be chosen); tool versions use an accepted range (same major.minor); a file still held open stays unqueued; repository async waits for smells-and-perf units 3 and 10. The batch rule moves to the plan header; the stale change notes are removed.
+Change: User named the group: MediaProcessingAdmins. Recorded in unit 2 and the decisions record. The group is separate from the built-in Administrators group, as decided earlier.
 
 ## Units
 
@@ -15,18 +16,17 @@ Pointer only; not a unit of work. Done when 2026-12-31-efcore-library-store is c
 
 Blocks smells-and-perf units 16-19.
 
-### Unit 2: Pipe ACL: service account, owner, and a named user group
+### Unit 2: Pipe ACL: service account, owner, and MediaProcessingAdmins
 Status: pending
 
-Decision: the service runs as a dedicated Windows account. Decision (user): a separate user group may connect and use the service's actions. The group name is still to be chosen. Fold into smells-and-perf unit 18's creation step.
+Decision: the service runs as a dedicated Windows account. Decision (user): members of the MediaProcessingAdmins group may connect and use the service's actions. This group is separate from the built-in Administrators group. Fold into smells-and-perf unit 18's creation step.
 
-- [ ] Test: assert the exact PipeSecurity rules: the service account, the owning user and the chosen group only; no Everyone, Anonymous or Network. It fails until the ACL is set.
+- [ ] Test: assert the exact PipeSecurity rules: the service account, the owning user and MediaProcessingAdmins only; no Everyone, Anonymous or Network. It fails until the ACL is set.
 - [ ] Create the pipe with FirstPipeInstance and deny NETWORK.
 - [ ] Test: the CLI verifies the server's owner before sending a request; a positive owner-connect test.
-- [ ] Test: a member of the chosen group connects and runs an action; a non-member is refused (manual, needs a second account).
+- [ ] Test: a MediaProcessingAdmins member connects and runs an action; a non-member is refused (manual, needs a second account).
+- [ ] Create the MediaProcessingAdmins group, if it does not exist, as a separate approved system change.
 - [ ] Done when the ACL and owner-check tests pass.
-
-OPEN: the group's name.
 
 ### Unit 3: Integration tests run locally, never on a public runner
 Status: pending
@@ -65,7 +65,7 @@ Status: pending
 
 Decisions go in a labelled decisions section of docs/behaviour.md, since its existing content is differences from the PowerShell module.
 
-- [ ] Record: the service owns the destination lock; the CLI works through it; unattended removal of originals defaults to off; EF Core for LibraryStore; a dedicated service account; a named user group may use the service; integration tests run locally only; tool versions warn in doctor; accepted version ranges; stalled open files stay unqueued; repository async after smells-and-perf units 3 and 10.
+- [ ] Record: the service owns the destination lock; the CLI works through it; unattended removal of originals defaults to off; EF Core for LibraryStore; a dedicated service account; the MediaProcessingAdmins group may use the service; integration tests run locally only; tool versions warn in doctor; accepted version ranges; stalled open files stay unqueued; repository async after smells-and-perf units 3 and 10.
 - [ ] List unbuilt items in docs/open-items.md: pipe ACL, watcher, service lock, originals config, integration lane.
 - [ ] Done when a reader finds every decision and open item without the plan files.
 
