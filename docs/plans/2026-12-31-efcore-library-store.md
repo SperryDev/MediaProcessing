@@ -1,66 +1,88 @@
 # Move LibraryStore to EF Core
 State: approved
+Change: Review found blockers in the approved plan: legacy databases without migration history, a runs table that does not exist yet, backups that miss WAL rows, a port that breaks existing tests, and raw SQL needed for WAL setup. Revised; open decisions are marked OPEN.
 
 ## Units
 
-### Unit 1: Add EF Core SQLite provider, declared centrally
+### Unit 1: Add EF Core SQLite packages, declared centrally
 Status: pending
 
-Decision (user): move LibraryStore to EF Core. Problem: LibraryStore uses Microsoft.Data.Sqlite with raw SQL.
+Check packages with dependency-selection first. EF Core version matches Microsoft.Data.Sqlite 11.0.1. Design package is PrivateAssets=all. Runtime package is declared in Directory.Packages.props and src/Package/src (CLAUDE.md).
 
-- [ ] Check the new packages with the dependency-selection skill before adding them.
-- [ ] Declare Microsoft.EntityFrameworkCore.Sqlite and its design package in Directory.Packages.props, and in src/Package/src per CLAUDE.md.
-- [ ] Test: the solution restores with no NU1605 or NU1608 warnings and builds with warnings as errors.
-- [ ] Done when the build is green.
+- [ ] Test: restore has no NU1605 or NU1608 warnings; PackageTests passes with the design package as private.
+- [ ] Done when the build is green with warnings as errors.
 
-### Unit 2: Entity configurations (Fluent API only)
+### Unit 2: Characterisation tests before any port
 Status: pending
 
-Rule (ef-data-access.md): entity configurations use the Fluent API; max length on every string; named indexes; scope unique keys to their parent.
+Pin current behaviour in the existing LibraryStore, which passes today.
 
-- [ ] Test: the model of the files, steps, moves, library and runs tables matches the current schema (column names, types, primary keys, indexes). It fails until configured.
-- [ ] Add one *Configuration.cs file per entity, in the rule's file-name pattern.
-- [ ] Done when the model test passes.
+- [ ] Tests: IsNameReserved is NOCASE; ORDER BY path is ordinal; Track clears steps when size or time changes; moves composite key behaviour; 100k insert completes within its bound (clear the change tracker or batch).
+- [ ] Done when all characterisation tests pass on the current code.
 
-### Unit 3: One DbContext and a unit of work
+### Unit 3: Model matches the current schema, without runs
 Status: pending
 
-Rule: one DbContext; the unit of work is the single entry point for reads and writes; reads untracked; writes in one transaction; nested writes join the outer one.
+Current schema is LibraryStore.cs:16-23: files, steps, moves, library. The runs table comes later, in smells-and-perf unit 16.
 
-- [ ] Test: a write that throws midway leaves no partial rows. It fails until the transaction is in place.
-- [ ] Test: a nested write joins the outer transaction (one commit, one rollback).
-- [ ] Add LibraryDbContext (name matches the *DbContext* pattern) and a unit of work class.
-- [ ] Keep the destination lock in place: the service owns it (see smells-and-perf unit 18).
+- [ ] Test: a fresh database from the model matches PRAGMA table_info, primary keys and indexes of the current schema. It fails until the model exists.
+- [ ] Fluent API configurations only; max length on every string; named indexes.
+- [ ] Done when the schema test passes.
+
+### Unit 4: Baseline migration with legacy detection
+Status: pending
+
+Existing library.db files have tables but no __EFMigrationsHistory.
+
+- [ ] Test: a legacy fixture built from the exact Schema SQL with rows, no history table, migrates and keeps every row. It fails today.
+- [ ] Test: a fresh database gets the same schema as the legacy one after migration.
+- [ ] If the tables exist without history, insert the baseline history row instead of creating the tables.
 - [ ] Done when both tests pass.
 
-### Unit 4: Migrations with a baseline from the current schema
+### Unit 5: Backup under the lock, before any migration
 Status: pending
 
-Replaces hardening unit 1 (schema versioning): EF migrations carry the version.
+Copying library.db alone loses rows still in the WAL.
 
-- [ ] Test: upgrading a v1 library.db fixture keeps every row. It fails until the baseline exists.
-- [ ] Generate a baseline migration that reproduces the current schema exactly, and back up library.db before any migration runs.
-- [ ] Done when the upgrade test passes.
+- [ ] Test: a backup taken with uncheckpointed WAL rows contains those rows. It fails until the backup exists.
+- [ ] Use SqliteConnection.BackupDatabase, taken while the destination lock is held, before any migration runs.
+- [ ] Done when the backup test passes.
 
-Blocks smells-and-perf units 16-19 (run record, crash safety, service lock, job queue).
-
-### Unit 5: Port LibraryStore to repositories
+### Unit 6: Upgrade reads every column
 Status: pending
 
-Rule: repositories take a CancellationToken, wrap work in the unit of work, log Debug on success and Error on failure (name and exception type, no stack trace), then rethrow. Query builders are internal static methods returning IQueryable<T>.
+Keeping rows is not enough: the upgrade must keep values.
 
-- [ ] Test: a failing repository call logs one Error with the exception type and no stack trace. It fails until logging is added.
-- [ ] Test: the existing LibraryStore tests pass unchanged against the new repositories.
-- [ ] Add repositories and query builders; use AsNoTracking on reads; page with bounds (skip >= 0, 1 <= take <= max).
-- [ ] Done when both tests pass.
+- [ ] Test: after upgrade, read every column through the new API, including perceptualHash above long.MaxValue, histogram blobs and NULLs. Run twice, then write, and check each value.
+- [ ] Done when the test passes.
 
-### Unit 6: Port callers and remove raw SQL
+### Unit 7: DbContext and unit of work
 Status: pending
 
-Rule: raw SQL only where LINQ cannot express the query, with a why comment. Prefer read-modify-write on one column over whole-row Update.
+Reads untracked; writes in one transaction; nested writes join the outer one.
 
-- [ ] Port Rescan, Deduplicator and GalleryPipeline callers to the repositories, one at a time, tests green after each.
-- [ ] Remove the raw SQL that LINQ can express; keep only WAL checkpoint and VACUUM, each with a why comment.
-- [ ] Done when no raw SQL remains outside those two, and the full test suite is green.
+- [ ] Test: a write that throws midway leaves no partial rows.
+- [ ] Test: the outer write fails after the inner succeeds; a fresh context shows neither row.
+- [ ] Test: an inner failure rolls back the whole write.
+- [ ] Done when all three pass.
 
-File renames to match the rule's patterns need approval before they happen (CLAUDE.md asks before deleting or renaming public types).
+### Unit 8: Facade keeps the public LibraryStore type
+Status: pending
+
+LibraryStore stays as a facade, so its existing tests keep their assertions and no public type is removed (approval not needed).
+
+- [ ] Test: existing LibraryStore tests pass unchanged against the facade.
+- [ ] Logging: Debug on success and Error on failure, each tested. The ILogger injection follows logger-plan unit 3.
+- [ ] OPEN: repositories async or synchronous. Decide before this unit starts (see questions).
+- [ ] Done when the existing tests pass.
+
+### Unit 9: Raw SQL allowed, upserts as read-then-write
+Status: pending
+
+Allowed raw SQL: PRAGMA journal_mode=WAL outside any migration transaction; WAL checkpoint; VACUUM. Each carries a why comment.
+
+- [ ] Test: repeat Add, Track, CompleteStep and PlanMove each give the same result as one call. It fails until upserts are read-then-write.
+- [ ] Port the callers: PipelineHandler.cs:106 and :230, RecoverMoves at GalleryPipeline.cs:93.
+- [ ] Done when the repeat-call tests pass and no other raw SQL remains.
+
+Order: after smells-and-perf units 3 and 8.

@@ -1,84 +1,89 @@
 # Hardening follow-ups for the service and data layer
 State: draft
 Change: User asked to add the EF Core move to this plan. Unit 1 (schema versioning) is replaced by the EF Core plan's migrations unit, and the rest are unchanged.
+Change: Review findings and answers folded in: dedicated service account, local-only integration tests, warn-only tool versions, green build as the merge gate. Open decisions are marked OPEN.
 
 ## Units
 
-### Unit 1: Schema versioning via EF Core migrations (see 2026-12-31-efcore-library-store)
+### Unit 1: Schema work is delivered by the EF Core plan
 Status: pending
 
-Replaced: schema versioning moves to the EF Core plan, which uses migrations with a baseline from the current schema.
+Pointer only; not a unit of work. Done when 2026-12-31-efcore-library-store is complete (its units are revised and it needs a new approval before implementation).
 
-- [ ] Do not implement separately; deliver through 2026-12-31-efcore-library-store units 1-6.
-- [ ] Test: upgrading a v1 library.db fixture keeps every row (owned by the EF Core plan's migrations unit).
-- [ ] Done when the EF Core plan's upgrade test passes.
+- [ ] Done when the EF Core plan is complete.
 
-Blocks smells-and-perf units 16-19. The database rules were read from C:/Users/rsper/claude_rules/rules/ef-data-access.md; the earlier database.md was not found.
+Blocks smells-and-perf units 16-19.
 
-### Unit 2: Restrict the service pipe to its owning user
+### Unit 2: Pipe ACL for a dedicated service account
 Status: pending
 
-Problem: the named pipe for CLI requests (smells-and-perf unit 18) must not accept other users.
+Decision: the service runs as a dedicated Windows account. Fold this into smells-and-perf unit 18's creation step, so there is no open window.
 
-- [ ] Test: a connection from a different Windows identity is refused. It fails until the ACL is set.
-- [ ] Set the pipe ACL to the owning user and the service account only.
-- [ ] Done when the refusal test passes.
+- [ ] Test: assert the exact PipeSecurity rules: only the service account and the owning user; no Everyone, Anonymous or Network. It fails until the ACL is set.
+- [ ] Create the pipe with FirstPipeInstance and deny NETWORK.
+- [ ] Test: the CLI verifies the server's owner before sending a request; a positive owner-connect test.
+- [ ] Cross-user refusal is a manual check (needs a second account).
+- [ ] OPEN: whether an elevated or other admin CLI may connect (see questions).
+- [ ] Done when the ACL and owner-check tests pass.
 
-Depends on smells-and-perf unit 18.
-
-### Unit 3: Integration lane, approval-gated
+### Unit 3: Integration tests run locally, never on a public runner
 Status: pending
 
-Problem: real exiftool, magick and ffmpeg never run, because all tests use fakes.
+Decision: integration tests run from a local script only. The personal test archive must not reach any hosted runner.
 
-- [ ] Ask the user before adding the job (CLAUDE.md requires it for src/Cli/tests/Integration*).
-- [ ] Add a manual or scheduled CI job that runs the integration tests with pinned tool versions.
-- [ ] Done when the job runs green once on demand.
+- [ ] Problem restated: ci.yml already installs the tools and runs the suite; tests skip only when test data is missing.
+- [ ] Test: the local run fails if any integration test is skipped while test data is present.
+- [ ] Pin tool versions per unit 7 first.
+- [ ] Ask before running them (CLAUDE.md). No job is added to ci.yml; any future workflow goes in its own file.
+- [ ] Done when the local script runs green with zero skipped.
 
-Do not start until the user approves.
-
-### Unit 4: Benchmark baselines for perf units
+### Unit 4: Benchmarks mapped to each perf unit
 Status: pending
 
-Problem: the perf units replaced fixed timing bounds with measured claims that have no baseline.
+Map each perf unit to a benchmark or a count assertion: OffsetPlan (smells unit 4), LivePhotoPairing (smells unit 5), GalleryPipeline.Name (smells unit 7), dedup reads and concurrency (smells units 1-2, count assertions). RenamePlanner has no perf unit, so it gets no benchmark.
 
-- [ ] Add a BenchmarkDotNet project with a baseline run for OffsetPlan, LivePhotoPairing and RenamePlanner before their changes.
-- [ ] Done when baseline numbers are recorded in the benchmark output and each perf unit cites them.
+- [ ] Inputs: a large folder, many unmatched videos, many collisions, sized to hit the slow path.
+- [ ] Commit a summary file with machine and commit hash.
+- [ ] Project follows RepoRules: src/<Area> layout, solution folder, IsPackable=false, central versions; check BenchmarkDotNet's licence.
+- [ ] Done when the baseline is committed before the matching perf unit starts.
 
-Blocks the perf units of 2026-12-31-smells-and-perf.
-
-### Unit 5: Windows real-folder watcher test
+### Unit 5: Watcher real-folder test, written before the watcher
 Status: pending
 
-Problem: FileSystemWatcher behaves differently on Windows than in a fake.
+Written inside smells-and-perf unit 20, before the implementation, so the red state is real.
 
-- [ ] Test on a real temp folder: a file copied in slowly is enqueued only after it settles; a burst that overflows triggers a rescan. It fails until the watcher exists.
-- [ ] Done when the real-folder test passes on Windows.
+- [ ] Overflow test: disable reconcile, force overflow with a small buffer and a blocked handler; assert the Error path fired and dropped files were enqueued.
+- [ ] Slow-writer test: hold the file open past the settle window; assert no enqueue until close, then exactly one enqueue with full size.
+- [ ] Settle window is injectable; generous timeouts.
+- [ ] OPEN: whether a stalled but still-open file stays unqueued (exclusive-open check).
+- [ ] Done when both tests pass on Windows.
 
-Depends on smells-and-perf unit 20.
-
-### Unit 6: Record decisions in docs
+### Unit 6: Decision and open-item records
 Status: pending
 
-Problem: decisions made in chat (service owns the lock; unattended removal of originals defaults to off; EF Core for LibraryStore) exist only in plans.
+Decisions go in a labelled decisions section of docs/behaviour.md, since its existing content is differences from the PowerShell module.
 
-- [ ] Add the three decisions to docs/behaviour.md; add open items to docs/open-items.md.
-- [ ] Done when a reader can find all three decisions without the plan files.
+- [ ] Record: the service owns the destination lock; the CLI works through it; unattended removal of originals defaults to off; EF Core for LibraryStore; a dedicated service account; integration tests run locally only; tool versions warn in doctor.
+- [ ] List unbuilt items in docs/open-items.md: pipe ACL, watcher, service lock, originals config, integration lane.
+- [ ] Done when a reader finds every decision and open item without the plan files.
 
-### Unit 7: Pin external tool versions
+### Unit 7: Tool version pins: boundaries and parsing
 Status: pending
 
-Problem: a silent exiftool, magick or ffmpeg upgrade can change output.
+Decision: a newer tool version warns in doctor; it does not block a run.
 
-- [ ] Test: the toolchain check reports an unsupported version as a failure. It fails today.
-- [ ] Record the accepted versions in the toolchain check and report a mismatch.
-- [ ] Done when the version test passes.
+- [ ] Parse the full version: Toolchain.cs:18 reduces magick 7.1.2-38 to 7.1, so patch upgrades go unnoticed. Test that 7.1.2-39 is detected.
+- [ ] Test exact boundaries and a newer version for each of exiftool, magick, ffmpeg and the fourth tool. Older versions already report TooOld (Toolchain.cs:33).
+- [ ] Define InstallAsync for a newer tool (it must not try to install an older one) and test it.
+- [ ] Reconcile the existing Toolchain.Tools columns (ffmpeg min 9.0, pin 9.1) rather than adding a third.
+- [ ] OPEN: exact versions or an accepted range (see questions).
+- [ ] Done when the boundary tests pass.
 
-### Unit 8: Approval and merge gates for plan batches
+### Unit 8: Merge gate and batch order
 Status: pending
 
-Problem: large plans land in one go, and a broken batch is hard to isolate.
+Decision: a plan unit merges into wip after a green local full build and test run.
 
-- [ ] Approve and merge each plan in batches of no more than six units.
-- [ ] Run the build and tests green before each merge into wip.
-- [ ] Done when each batch is merged with a green build recorded in its commit message.
+- [ ] Move the batch rule to the plan header; it is not a unit.
+- [ ] Batch order: EF Core plan, then smells-and-perf units 16-19; the logger plan; smells-and-perf unit 3 before units 8, 10 and 11.
+- [ ] Done when the batch order is in the plan header.
