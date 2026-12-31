@@ -26,7 +26,8 @@ public sealed partial record DatePlan(CaptureDate Date, DateOrigin Origin)
     }
 
     /// <summary>The file's last write time, or null when the file is not on disk.</summary>
-    public static DateTime? FileTime(string path) => File.Exists(path) ? File.GetLastWriteTime(path) : null;
+    public static DateTime? FileTime(string path) =>
+        File.Exists(path) ? DateTime.SpecifyKind(File.GetLastWriteTime(path), DateTimeKind.Unspecified) : null;
 
     public static DatePlan For(MediaTags tags, string fileName, DateTime? fileTime = null)
     {
