@@ -1,5 +1,5 @@
 # Installer defaults the service pipe group to MediaProcessingAdmins
-State: draft
+State: approved
 
 ## Units
 
