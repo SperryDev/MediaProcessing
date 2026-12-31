@@ -89,7 +89,8 @@ public sealed class ConversionTests : IDisposable
     [Fact]
     public async Task A_larger_re_encode_delivers_the_source()
     {
-        var source = Make("a.jpg", "-size", "64x64", "plasma:", "-quality", "20");
+        // JPEG and PNG stills change format to JPEG XL, which is kept even when larger; WebP stays WebP.
+        var source = Make("a.webp", "-size", "64x64", "plasma:", "-quality", "20");
 
         var result = await Convert(Converter(), source);
 
@@ -236,8 +237,17 @@ public sealed class ConversionTests : IDisposable
         await new MediaConverter(runner, _exiftool, new ConversionOptions { SrgbProfile = "srgb.icc" })
             .ConvertAsync(_temp.File("a.jpg", "x"), tags, CancellationToken.None);
 
-        var arguments = runner.Calls.Single(c => c.Tool == "magick").Arguments;
-        Assert.Equal(transformed, arguments.Contains("srgb.icc"));
+        if (transformed)
+        {
+            var arguments = runner.Calls.Single(c => c.Tool == "magick").Arguments;
+            Assert.Contains("srgb.icc", arguments);
+        }
+        else
+        {
+            // An sRGB JPEG needs no profile change, so it goes to cjxl rather than magick.
+            Assert.DoesNotContain(runner.Calls, c => c.Tool == "magick");
+            Assert.Single(runner.Calls, c => c.Tool == "cjxl");
+        }
     }
 
     [Fact]
@@ -317,6 +327,34 @@ public sealed class ConversionTests : IDisposable
 
         Assert.Equal(ConversionOutcome.Unchanged, result.Outcome);
         Assert.Empty(runner.Calls);
+    }
+
+    [Theory]
+    [InlineData("a.jpg")]
+    [InlineData("a.png")]
+    public async Task Cjxl_encodes_jpeg_and_png_stills_at_quality_90_effort_7(string name)
+    {
+        var runner = new Refusing();
+
+        await new MediaConverter(runner, _exiftool, new ConversionOptions())
+            .ConvertAsync(_temp.File(name, "x"), MediaTagsOf.Empty, CancellationToken.None);
+
+        var call = Assert.Single(runner.Calls, c => c.Tool == "cjxl");
+        Assert.Contains("--quality 90 --effort 7", string.Join(' ', call.Arguments), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("a.heic")]
+    [InlineData("a.bmp")]
+    public async Task Cjxl_is_not_used_for_other_formats(string name)
+    {
+        var runner = new Refusing();
+
+        await new MediaConverter(runner, _exiftool, new ConversionOptions())
+            .ConvertAsync(_temp.File(name, "x"), MediaTagsOf.Empty, CancellationToken.None);
+
+        Assert.DoesNotContain(runner.Calls, c => c.Tool == "cjxl");
+        Assert.Contains(runner.Calls, c => c.Tool == "magick");
     }
 
     [Theory]

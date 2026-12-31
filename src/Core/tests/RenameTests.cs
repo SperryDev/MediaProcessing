@@ -22,25 +22,25 @@ public sealed class RenameTests : IDisposable
         [.. RenamePlanner.Plan(items).Select(m => Path.GetFileName(m.To))];
 
     [Theory]
-    [InlineData("a.jpg", "Make", "Apple", "CAM_IMG_2021-06-15_001.JPG")]
-    [InlineData("a.jpg", "BurstUUID", "x", "IMG_2021-06-15_001.JPG")]
-    [InlineData("a.jpg", "CameraType", "1", "IMG_2021-06-15_001.JPG")]
-    [InlineData("a.jpg", "Software", "scanner", "IMG_2021-06-15_001.JPG")]
-    [InlineData("cm-chat-media-1.jpg", "Make", "", "IMG_2021-06-15_001.JPG")]
-    [InlineData("a.jpg", "Software", "Instagram", "INSTA_IMG_2021-06-15_001.JPG")]
-    [InlineData("a.jpg", "UserComment", "Screenshot", "SCREEN_SHOT_2021-06-15_001.JPG")]
+    [InlineData("a.jpg", "Make", "Apple", "CAM_IMG_2021-06-15_001.JXL")]
+    [InlineData("a.jpg", "BurstUUID", "x", "IMG_2021-06-15_001.JXL")]
+    [InlineData("a.jpg", "CameraType", "1", "IMG_2021-06-15_001.JXL")]
+    [InlineData("a.jpg", "Software", "scanner", "IMG_2021-06-15_001.JXL")]
+    [InlineData("cm-chat-media-1.jpg", "Make", "", "IMG_2021-06-15_001.JXL")]
+    [InlineData("a.jpg", "Software", "Instagram", "INSTA_IMG_2021-06-15_001.JXL")]
+    [InlineData("a.jpg", "UserComment", "Screenshot", "SCREEN_SHOT_2021-06-15_001.JXL")]
     [InlineData("a.mp4", "Software", "Instagram", "INSTA_VID_2021-06-15_01.MP4")]
     public void Each_case_gets_its_prefix(string name, string tag, string value, string expected) =>
         Assert.Equal([expected], Targets([Item(name, Taken, (tag, value))]));
 
     [Fact]
     public void An_instagram_batch_names_the_prefix() =>
-        Assert.Equal(["INSTA_ARCHIVED_POSTS_IMG_2021-06-15_001.JPG"],
+        Assert.Equal(["INSTA_ARCHIVED_POSTS_IMG_2021-06-15_001.JXL"],
             Targets([Item("a.jpg", Taken) with { InstagramBatch = "archived posts" }]));
 
     [Fact]
     public void A_file_without_a_date_is_named_with_the_sentinel() =>
-        Assert.Equal(["IMG_2003-07-04_001.JPG"], Targets([Item("a.jpg")]));
+        Assert.Equal(["IMG_2003-07-04_001.JXL"], Targets([Item("a.jpg")]));
 
     [Fact]
     public void Numbers_run_per_prefix_for_stills_and_per_date_for_videos_and_pairs_share_a_name()
@@ -55,8 +55,8 @@ public sealed class RenameTests : IDisposable
         ]);
 
         Assert.Equal(
-            new List<string> { "LIVE_2021-06-15_01.HEIC", "LIVE_2021-06-15_01.MOV", "IMG_2021-06-15_001.JPG", "VID_2021-06-15_01.MP4",
-                "IMG_2021-06-15_002.JPG", "INSTA_VID_2021-06-15_02.MP4" }
+            new List<string> { "LIVE_2021-06-15_01.HEIC", "LIVE_2021-06-15_01.MOV", "IMG_2021-06-15_001.JXL", "VID_2021-06-15_01.MP4",
+                "IMG_2021-06-15_002.JXL", "INSTA_VID_2021-06-15_02.MP4" }
                 .Order(StringComparer.Ordinal),
             targets.Order(StringComparer.Ordinal));
     }
@@ -64,17 +64,17 @@ public sealed class RenameTests : IDisposable
     [Fact]
     public void A_second_run_changes_nothing_and_new_files_do_not_take_used_names()
     {
-        var first = Item("IMG_2021-06-15_001.JPG", Taken);
+        var first = Item("IMG_2021-06-15_001.JXL", Taken);
         Assert.Empty(RenamePlanner.Plan([first]));
 
         var added = Item("new.jpg", Taken);
 
-        Assert.Equal(["IMG_2021-06-15_002.JPG"], Targets([first, added]));
+        Assert.Equal(["IMG_2021-06-15_002.JXL"], Targets([first, added]));
     }
 
     [Theory]
-    [InlineData("Instagram", "INSTAGRAM-Art__2021-06-15_001.JPG")]
-    [InlineData("Photoshop", "ART__2021-06-15_001.JPG")]
+    [InlineData("Instagram", "INSTAGRAM-Art__2021-06-15_001.JXL")]
+    [InlineData("Photoshop", "ART__2021-06-15_001.JXL")]
     public void Only_social_sources_name_the_art_prefix(string software, string expected) =>
         Assert.Equal([expected],
             Targets([Item("a.jpg", Taken, ("Software", software)) with { IsArt = true }]));
@@ -84,7 +84,7 @@ public sealed class RenameTests : IDisposable
 
     [Fact]
     public void A_snapchat_photo_is_named_as_one() =>
-        Assert.Equal(["SNAP_IMG_2021-06-15_001.JPG"], Targets([Item("a.jpg", Taken, ("Software", "Snapchat"))]));
+        Assert.Equal(["SNAP_IMG_2021-06-15_001.JXL"], Targets([Item("a.jpg", Taken, ("Software", "Snapchat"))]));
 
     [Fact]
     public void A_live_pair_that_is_already_named_is_left_alone() =>
@@ -125,7 +125,7 @@ public sealed class RenameTests : IDisposable
     {
         var (journal, plan) = Planned();
         journal.Apply(plan);
-        Assert.Equal(["IMG_2021-06-15_001.JPG", "IMG_2021-06-15_001.JPG.json", "IMG_2021-06-15_001.xmp"], Files());
+        Assert.Equal(["IMG_2021-06-15_001.JXL", "IMG_2021-06-15_001.JXL.json", "IMG_2021-06-15_001.xmp"], Files());
 
         var result = journal.Undo();
 

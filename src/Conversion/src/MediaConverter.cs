@@ -65,10 +65,15 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
         var extension = Path.GetExtension(source);
         bool Is(params string[] any) => any.Contains(extension, StringComparer.OrdinalIgnoreCase);
 
+        // Display P3 stills keep their own format: cjxl cannot convert the colour profile.
+        var wide = !Is(".mov") && !Is(RawExtensions)
+            && tags.Find("ProfileDescription")?.Contains("Display P3", StringComparison.OrdinalIgnoreCase) == true;
+
         var target = Is(".mov") ? ".mp4"
             : Is(".heic", ".heif") ? ".jpg"
             : Is(".bmp") ? ".png"
             : Is(RawExtensions) ? ".dng"
+            : Is(".jpg", ".jpeg", ".png") && !wide ? ".jxl"
             : Is(".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff") ? extension
             : null;
         if (target is null)
@@ -83,8 +88,6 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
 
         var output = Reserve(Path.ChangeExtension(source, target));
         var keep = false;
-        var wide = !Is(".mov") && !Is(RawExtensions)
-            && tags.Find("ProfileDescription")?.Contains("Display P3", StringComparison.OrdinalIgnoreCase) == true;
         try
         {
             if (Is(".mov"))
@@ -102,6 +105,13 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
 
                 await RunAsync(
                     options.RawTherapee, ["-d", "-p", profile, "-o", output, "-c", source], cancellation)
+                    .ConfigureAwait(false);
+            }
+            else if (target == ".jxl")
+            {
+                // cjxl recompresses a JPEG losslessly by default, which rejects a quality setting.
+                string[] jpeg = Is(".jpg", ".jpeg") ? ["--lossless_jpeg=0"] : [];
+                await RunAsync(options.Cjxl, [source, output, .. jpeg, "--quality", "90", "--effort", "7"], cancellation)
                     .ConfigureAwait(false);
             }
             else

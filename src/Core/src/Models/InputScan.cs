@@ -5,7 +5,7 @@ public sealed record InputScan(IReadOnlyList<string> Media, IReadOnlyList<string
 {
     private static readonly HashSet<string> MediaExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif", ".dng", ".cr2",
+        ".jpg", ".jpeg", ".jxl", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif", ".dng", ".cr2",
         ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2", ".mov", ".mp4", ".m4v", ".avi", ".3gp", ".mkv", ".wmv",
     };
 

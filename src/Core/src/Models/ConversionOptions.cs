@@ -7,6 +7,9 @@ public sealed record ConversionOptions(
     IReadOnlyList<string>? Encoders = null, int Parallel = 4, int Quality = 90, string Ffmpeg = "ffmpeg",
     string Ffprobe = "ffprobe", string Magick = "magick", string RawTherapee = "rawtherapee-cli")
 {
+    /// <summary>The JPEG XL encoder used for JPEG and PNG stills.</summary>
+    public string Cjxl { get; init; } = "cjxl";
+
     /// <summary>Tried before <see cref="Encoders"/> when it works; null when the settings name none.</summary>
     public string? VideoEncoder { get; init; }
 

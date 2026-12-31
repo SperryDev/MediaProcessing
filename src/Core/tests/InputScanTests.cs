@@ -32,6 +32,14 @@ public sealed class InputScanTests : IDisposable
         Assert.Equal(["deep.ZIP"], InputScan.Scan(_temp.Path).Archives.Select(Path.GetFileName));
     }
 
+    [Fact]
+    public void JPEG_XL_stills_are_media()
+    {
+        _temp.File("still.jxl");
+
+        Assert.Equal(["still.jxl"], InputScan.Scan(_temp.Path).Media.Select(Path.GetFileName));
+    }
+
     [Theory]
     [InlineData(2, null, "trip,work")]
     [InlineData(1, null, "")]
