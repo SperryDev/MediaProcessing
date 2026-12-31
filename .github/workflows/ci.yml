@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  # The GitHub repo uses SHA-256 object hashes; the runner git defaults to SHA-1 and cannot fetch it.
+  GIT_DEFAULT_HASH: sha256
+
 permissions:
   contents: read
 
