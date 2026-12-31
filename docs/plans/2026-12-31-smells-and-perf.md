@@ -2,6 +2,7 @@
 State: draft
 Change: Subagent review (Sonnet, read-only) disproved or narrowed several units: Unit 2 premise wrong (PLINQ already caps at ProcessorCount); Unit 4 has no sync-over-async; Unit 6 File.Exists duplicates do not exist; Unit 10 test claim false. Folding all findings in.
 Change: User answered the open questions: public signature changes allowed (bump the package version); tests use fakes only; oversubscription was observed, so Unit 2 is reinstated with a cap.
+Change: User asked to add the host-separation units (composition root, typed progress, host-supplied settings, abstractions project, stable result shapes) so the core can be hosted as a service, GUI or MCP server.
 
 ## Units
 
@@ -19,7 +20,7 @@ Problem: Deduplicator reads library tags with reader.Read inside SamePhoto and R
 ### Unit 2: Dedup: cap fingerprint concurrency
 Status: pending
 
-Problem: oversubscription from multithreaded magick and ffmpeg was observed during dedup (user confirmed). PLINQ defaults to ProcessorCount, which is too many when each process is multithreaded.
+Problem: oversubscription from multithreaded magick and ffmpeg was observed during dedup (user confirmed). PLINQ defaults to ProcessorCount, too many when each process is multithreaded.
 
 - [ ] Test with a fake IProcessRunner that records peak concurrent processes; assert peak stays within the cap. It fails today.
 - [ ] Set MAGICK_THREAD_LIMIT for child processes and cap fingerprint degree of parallelism with a named constant.
@@ -38,7 +39,7 @@ Problem: MediaFingerprinter.Run blocks with GetAwaiter().GetResult() and Cancell
 - [ ] Undo passes CancellationToken.None after journal rollback, or documents that rescan is needed; test that a cancelled Rescan keeps the old rows.
 - [ ] Done when all fake-based tests pass.
 
-Do this before Units 8 and 10.
+Do this before Units 8, 10 and 11.
 
 ### Unit 4: OffsetPlan: lookup cost and donor selection
 Status: pending
@@ -110,3 +111,55 @@ Problem: PipelineHandler.cs calls .GetAwaiter().GetResult() at about lines 39, 7
 - [ ] Make handlers async (public ICliHandler and CliApp.Invoke may change; bump the package version). Set ProcessTerminationTimeout = null on the root command (verify against the package version); test cancellation still stops between files and cleans temp.
 - [ ] Extend CommandLineExitTests with faulted tasks: OperationCanceledException and FatalRunException keep exit codes through InvokeAsync.
 - [ ] Done when no GetResult remains in src/Cli/src and tests are green.
+
+### Unit 11: Core: move the composition root out of Cli
+Status: pending
+
+Problem: PipelineHandler.Run builds ProcessRunner, ExifToolSession, HttpClient, AiServices and PipelineServices itself. A service, GUI or MCP host would have to copy this wiring.
+
+- [ ] Write a fake-based test that PipelineHost.Create(settings, options) returns services that run GalleryPipeline end to end on a small fixture folder. It fails today (no such type).
+- [ ] Add PipelineHost.Create in Core: takes settings and a host-supplied tool and model folder; returns PipelineServices plus an IAsyncDisposable.
+- [ ] Cli PipelineHandler calls PipelineHost.Create; it keeps only parsing and printing.
+- [ ] Done when Cli and the new test both pass and Cli holds no ProcessRunner or ExifToolSession construction.
+
+Depends on Unit 3 (cancellation) and Unit 10 (async handlers).
+
+### Unit 12: Core: typed progress events; move ConsoleProgress to Cli
+Status: pending
+
+Problem: progress is a single Action<string> (OnStep). Hosts get no structured step, item, warning or done events. ConsoleProgress, a console renderer, sits in Core.
+
+- [ ] Write a test that a run emits PipelineEvent records for step start, item done, warning, error and finish, in order. It fails today.
+- [ ] Add PipelineEvent records and IProgress<PipelineEvent> in Core; keep OnStep as an adapter until Cli moves.
+- [ ] Move ConsoleProgress to src/Cli/src and render events there.
+- [ ] Done when no Console or TextWriter rendering remains in src/Core/src and the event-order test passes.
+
+### Unit 13: Core: host-supplied settings and folders
+Status: pending
+
+Problem: PipelineHandler reads settings and derives AppFolder and model paths from disk itself (LoadSettings, AppFolder).
+
+- [ ] Write a test that GalleryPipeline runs from a Settings object and paths passed in, with no reads from the user profile. It fails today.
+- [ ] Move LoadSettings and AppFolder into Cli; Core takes a Settings instance and folder paths.
+- [ ] Done when Core reads no path under the user profile and tests pass.
+
+### Unit 14: Abstractions project for shared contracts (needs approval)
+Status: pending
+
+Problem: the contracts live in Core/src/Contracts beside implementations. A GUI or MCP host that references only contracts would still pull in ONNX and ImageMagick dependencies.
+
+- [ ] Ask the user for approval first: this changes public namespaces (CLAUDE.md requires it).
+- [ ] Write a test that the Abstractions project references no package other than the BCL, and that Core and components still compile against it. It fails today (no project).
+- [ ] Move the interfaces and event and result records to MediaProcessing.Abstractions; Core references it.
+- [ ] Done when the dependency test passes and the package still builds with warnings as errors.
+
+Do not start until the user approves.
+
+### Unit 15: Stable result shapes for serialisation
+Status: pending
+
+Problem: RunSummary, DedupResult and the events are records with no serialised contract. MCP or a service API needs stable JSON.
+
+- [ ] Write a golden-file test that serialises RunSummary and DedupResult to JSON and compares against a committed fixture. It fails today (no fixture).
+- [ ] Add explicit property names and a schema version field; keep the existing record shapes unchanged for Cli output.
+- [ ] Done when the golden test passes and Cli output is unchanged.
