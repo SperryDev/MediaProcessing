@@ -25,6 +25,15 @@ public sealed class DateRulesTests
     }
 
     [Fact]
+    public void A_file_time_is_a_wall_clock_time_with_no_kind_so_it_can_take_an_offset()
+    {
+        using var temp = new TempFolder();
+        var path = temp.File("a.jpg");
+
+        Assert.Equal(DateTimeKind.Unspecified, DatePlan.FileTime(path)!.Value.Kind);
+    }
+
+    [Fact]
     public void A_naive_camera_time_is_local_and_has_no_offset()
     {
         var plan = DatePlan.For(Tags(("DateTimeOriginal", "2021:06:15 10:30:00")), "a.jpg");
