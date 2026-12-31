@@ -1,5 +1,5 @@
 # Move LibraryStore to EF Core
-State: draft
+State: approved
 
 ## Units
 
