@@ -611,6 +611,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
 
     private void Repair(Staged file, string? neighbour)
     {
+        ExifRepair.Apply(file.Tags, file.Pending);
         var name = System.IO.Path.GetFileName(file.Path);
         var plan = DatePlan.For(file.Tags, name);
         var stamp = plan.Date.Local.ToString("yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
