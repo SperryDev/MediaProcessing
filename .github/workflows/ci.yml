@@ -6,8 +6,10 @@ on:
   pull_request:
 
 env:
-  # The GitHub repo uses SHA-1 object hashes; the runner git must match.
+  # The GitHub repo uses SHA-1 object hashes; the runner git must match or checkout fails.
   GIT_DEFAULT_HASH: sha1
+  # Nerdbank.GitVersioning cannot read SHA-256 repos with any git engine; take the version from version.json only.
+  NBGV_GitEngine: Disabled
 
 permissions:
   contents: read
