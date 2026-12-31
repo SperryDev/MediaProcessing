@@ -26,7 +26,7 @@ SolidCompression=yes
 Source: "..\artifacts\package\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Code]
-// The install downloads the models (including art) and builds the scene model into %LOCALAPPDATA%\MediaProcessing\models.
+// The install downloads the models into %LOCALAPPDATA%\MediaProcessing\models.
 // It runs after the files are copied, in the console so that its progress shows.
 procedure CurStepChanged(CurStep: TSetupStep);
 var
@@ -34,7 +34,7 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    WizardForm.StatusLabel.Caption := 'Downloading and building models...';
+    WizardForm.StatusLabel.Caption := 'Downloading models...';
     if not Exec(ExpandConstant('{app}\MediaProcessing.Cli.exe'), 'install', '', SW_SHOW, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
       MsgBox('The models could not be installed (exit code ' + IntToStr(ResultCode) + '). Run "MediaProcessing.Cli install" from the install folder.', mbError, MB_OK);
   end;

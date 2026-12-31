@@ -42,8 +42,8 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - Undated files take their file time (not 2003-07-04 12:00). File times are extraction dates in the test folder.
 - Extensionless TIFF and raw files are not identified by content, so they stay unprocessed.
 - Cli and Analysis test projects are not run for the format change. Analysis is tied to the integration tests.
-- Model builds need Python 3.13 and about 1.5 GB of downloads on the first build. The scene weights come over plain HTTP
-  and are checked by hash (`docs/models.md`).
+- The scene model is a downloaded ResNet-18 from a community conversion (`TurdiyevIslombek/koz-models`). Its accuracy
+  was checked on 23 sample pictures only, and its licence is CC BY with the conversion repo under MIT (`docs/models.md`).
 - Tests for most units were written together with the code, without a recorded failing run.
 - Golden comparison of enrichment (unit 9) also runs in unit 13. Lens fields EXIF:FocalLength and
   EXIF:FocalLengthIn35mmFormat are not approved fields and are not written.

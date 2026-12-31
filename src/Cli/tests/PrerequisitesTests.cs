@@ -22,61 +22,26 @@ public sealed class PrerequisitesTests
         }
     }
 
-    private static readonly (string File, string Argument, int Exit)[] Everything =
-    [
-        ("winget", "--version", 0),
-        ("pwsh", "--version", 0),
-        ("py", "--version", 0),
-    ];
-
     [Fact]
-    public async Task Nothing_is_missing_when_every_prerequisite_runs()
+    public async Task Nothing_is_missing_when_winget_runs()
     {
-        var missing = await Prerequisites.MissingAsync(new Machine(Everything), needsBuilds: true, CancellationToken.None);
+        var missing = await Prerequisites.MissingAsync(new Machine(("winget", "--version", 0)), CancellationToken.None);
 
         Assert.Empty(missing);
     }
 
     [Fact]
-    public async Task A_missing_pwsh_is_reported_when_the_models_are_built()
+    public async Task A_missing_winget_is_reported()
     {
-        var missing = await Prerequisites.MissingAsync(new Machine(Everything[0], Everything[2]), needsBuilds: true, CancellationToken.None);
+        var missing = await Prerequisites.MissingAsync(new Machine(), CancellationToken.None);
 
-        Assert.Equal(["pwsh"], missing.Select(m => m.Tool));
-        Assert.Contains("PowerShell 7", missing[0].Message, StringComparison.Ordinal);
+        Assert.Equal(["winget"], missing.Select(m => m.Tool));
     }
 
     [Fact]
-    public async Task Python_313_is_checked_through_the_py_launcher()
+    public async Task A_nonzero_winget_exit_counts_as_missing()
     {
-        var missing = await Prerequisites.MissingAsync(
-            new Machine(Everything[0], Everything[1]), needsBuilds: true, CancellationToken.None);
-
-        Assert.Equal(["py"], missing.Select(m => m.Tool));
-        Assert.Contains("Python 3.13", missing[0].Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_nonzero_exit_counts_as_missing()
-    {
-        var missing = await Prerequisites.MissingAsync(
-            new Machine(Everything[0], ("pwsh", "--version", 1), Everything[2]), needsBuilds: true, CancellationToken.None);
-
-        Assert.Equal(["pwsh"], missing.Select(m => m.Tool));
-    }
-
-    [Fact]
-    public async Task Without_builds_only_winget_is_checked()
-    {
-        var missing = await Prerequisites.MissingAsync(new Machine(Everything[0]), needsBuilds: false, CancellationToken.None);
-
-        Assert.Empty(missing);
-    }
-
-    [Fact]
-    public async Task A_missing_winget_is_reported_even_without_builds()
-    {
-        var missing = await Prerequisites.MissingAsync(new Machine(), needsBuilds: false, CancellationToken.None);
+        var missing = await Prerequisites.MissingAsync(new Machine(("winget", "--version", 1)), CancellationToken.None);
 
         Assert.Equal(["winget"], missing.Select(m => m.Tool));
     }

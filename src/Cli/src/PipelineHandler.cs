@@ -164,25 +164,16 @@ internal sealed class PipelineHandler(
         }
 
         var modelFolder = Path.Combine(AppFolder, "models");
-        var plan = ModelInstallPlan.For(ModelManifest.Shipped(), modelFolder, Path.Combine(AppContext.BaseDirectory, "models-tools"));
-        var prerequisites = Prerequisites.MissingAsync(new ProcessRunner(), plan.Builds.Count > 0, cancellation).GetAwaiter().GetResult();
+        var plan = ModelInstallPlan.For(ModelManifest.Shipped());
+        var prerequisites = Prerequisites.MissingAsync(new ProcessRunner(), cancellation).GetAwaiter().GetResult();
         foreach (var missing in prerequisites)
         {
             error.WriteLine(missing.Message);
         }
 
-        // The scene build needs PowerShell 7 and Python 3.13. Without them the downloads still run.
-        var buildsBlocked = prerequisites.Any(p => p.Tool is "pwsh" or "py");
-        var blockedModels = buildsBlocked ? plan.Builds.Select(b => b.Name).ToList() : [];
-        if (buildsBlocked)
-        {
-            plan = plan with { Builds = [] };
-        }
-
         using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         var modelsFailed = ModelInstaller.RunAsync(
             plan, ModelManifest.Shipped(), modelFolder, http, new ProcessRunner(), output.WriteLine, error.WriteLine, cancellation).GetAwaiter().GetResult();
-        modelsFailed = [.. modelsFailed, .. blockedModels];
         foreach (var model in modelsFailed)
         {
             error.WriteLine($"{model} could not be installed. Fix the problem above, then run 'install' again.");

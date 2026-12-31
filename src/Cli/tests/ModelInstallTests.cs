@@ -17,14 +17,8 @@ public sealed class ModelInstallTests : IDisposable
     [Fact]
     public void The_install_downloads_every_model_except_the_language_model()
     {
-        var plan = ModelInstallPlan.For(Manifest, _temp.Path, "tools");
+        var plan = ModelInstallPlan.For(Manifest);
 
         Assert.Equal(["nsfw"], plan.Downloads);
-    }
-
-    [Fact]
-    public void The_install_builds_nothing_because_every_model_is_downloaded()
-    {
-        Assert.Empty(ModelInstallPlan.For(Manifest, _temp.Path, "tools").Builds);
     }
 }
