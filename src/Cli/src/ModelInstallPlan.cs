@@ -11,18 +11,9 @@ internal sealed record ModelInstallPlan(IReadOnlyList<string> Downloads, IReadOn
 {
     private const string OnFirstUse = "llm";
 
-    private static readonly (string Name, string Script)[] BuildSteps =
-    [
-        ("scene", "New-SceneModel.ps1"),
-    ];
-
     public static ModelInstallPlan For(IReadOnlyList<ModelEntry> manifest, string modelFolder, string toolsFolder)
     {
         var downloads = manifest.Select(m => m.Name).Where(n => n != OnFirstUse).ToList();
-        var builds = BuildSteps
-            .Where(step => !File.Exists(Path.Combine(modelFolder, ModelStore.BuiltFileName(step.Name)!)))
-            .Select(step => new ModelBuild(step.Name, Path.Combine(toolsFolder, step.Script), modelFolder))
-            .ToList();
-        return new(downloads, builds);
+        return new(downloads, []);
     }
 }

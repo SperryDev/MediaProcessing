@@ -20,8 +20,7 @@ internal sealed class AiServices : IDisposable
         _captions = new LlmEnricher(
             async token => LlamaModel.Load(await store.ResolveAsync("llm", token).ConfigureAwait(false)),
             warn, LlmLimits.Default);
-        var wanted = settings.Ai.Where(a => a is not "scene"
-            || settings.ModelPaths.ContainsKey(a) || store.IsBuilt(a)).ToList();
+        var wanted = settings.Ai.ToList();
         _analyzer = new ImageAnalyzer(
             runner, wanted,
             async (name, token) => OnnxModel.Load(

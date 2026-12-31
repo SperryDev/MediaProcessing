@@ -29,6 +29,13 @@
       "licence": "MIT"
     },
     {
+      "name": "scene",
+      "file": "places365-resnet18.onnx",
+      "url": "https://github.com/TurdiyevIslombek/koz-models/releases/download/models-v1/places365_resnet18.onnx",
+      "sha256": "f3ff46af262967b00a3f8cd69f415b722ea8e4c7cbfbdf8bdec67defcd40f124",
+      "licence": "CC BY 4.0 (Places365 weights, MIT CSAIL; attribution: Zhou et al., Places, TPAMI 2017). ONNX conversion in TurdiyevIslombek/koz-models (MIT). Input normalisation and softmax added in the conversion."
+    },
+    {
       "name": "outfit",
       "file": "segformer_b2_clothes.onnx",
       "url": "https://huggingface.co/mattmdjaga/segformer_b2_clothes/resolve/584abc1e1d26/onnx/model.onnx",

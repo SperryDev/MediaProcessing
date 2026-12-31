@@ -177,7 +177,7 @@ public sealed class ImageAnalyzer(
         }
 
         var input = await PixelsAsync(path, 224, letterbox: false, work, cancellation).ConfigureAwait(false);
-        var (group, places) = Scenes.Classify(model.Run(Normalized(input), [1, 3, 224, 224])[0].Data);
+        var (group, places) = Scenes.Classify(model.Run(Planes(input, v => v, swap: false), [1, 3, 224, 224])[0].Data);
         pending.AddKeyword("pipeline:place:" + group);
         foreach (var place in places)
         {
