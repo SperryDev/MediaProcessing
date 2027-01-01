@@ -1,6 +1,6 @@
 using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Core.Services.Diagnostics;
+namespace MediaProcessing.Cli;
 
 /// <summary>
 /// Redraws one line on a console. When redirected it writes a line at every tenth of the way instead.
