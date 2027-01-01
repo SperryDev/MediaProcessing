@@ -205,7 +205,7 @@ Problem: a crash between a move and CompleteStep can redo or double-deliver a fi
 Depends on Unit 16.
 
 ### Unit 18: Service owns the destination lock
-Status: pending
+Status: in progress. Done: Service library (named pipe, one request at a time), CLI forwards runs to a running service, Controller split. Pending: status and undo over the pipe.
 
 Decision (user): the service owns the destination; the CLI works through it. Problem: LibraryStore.Open takes an exclusive lock, so the CLI and a running service block each other.
 

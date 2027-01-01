@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Controller\src\MediaProcessing.Controller.csproj" />
+    <ProjectReference Include="..\..\Service\src\MediaProcessing.Service.csproj" />
     <ProjectReference Include="..\..\Core\src\MediaProcessing.Core.csproj" />
   </ItemGroup>
 

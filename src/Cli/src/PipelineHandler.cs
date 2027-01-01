@@ -1,5 +1,6 @@
 using MediaProcessing.Controller;
 using MediaProcessing.Core.Models;
+using MediaProcessing.Service;
 
 namespace MediaProcessing.Cli;
 
@@ -29,7 +30,27 @@ internal sealed class PipelineHandler(
             || reply.Equals("yes", StringComparison.OrdinalIgnoreCase));
     }
 
-    public Task<int> Run(RunOptions options) => _controller.Run(options);
+    /// <summary>A destination with a running service is run there, so its lock is taken once, by the service.</summary>
+    public async Task<int> Run(RunOptions options)
+    {
+        if (!ServiceClient.IsRunning(options.Destination))
+        {
+            return await _controller.Run(options);
+        }
+
+        var response = await ServiceClient.RunAsync(options.Destination, options, cancellation);
+        foreach (var line in response.Lines)
+        {
+            output.WriteLine(line);
+        }
+
+        foreach (var line in response.ErrorLines)
+        {
+            error.WriteLine(line);
+        }
+
+        return response.ExitCode;
+    }
 
     public Task<int> UndoRename(string destination) => _controller.UndoRename(destination);
 

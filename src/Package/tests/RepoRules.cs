@@ -13,6 +13,9 @@ public static class RepoRules
     /// <summary>The composition roots (the Cli library and its app) may reference the component projects.</summary>
     private static readonly string[] CompositionRoots = [$"{Product}.Cli", CliApp, $"{Product}.Controller"];
 
+    /// <summary>Views show the controller's work over an interface (the service's pipe). They hold no run logic.</summary>
+    private static readonly string[] Views = [$"{Product}.Service"];
+
     private static readonly (string Name, string Value)[] Required =
         [("TargetFramework", "net10.0"), ("Nullable", "enable"), ("ImplicitUsings", "enable")];
 
@@ -116,9 +119,12 @@ public static class RepoRules
 
         var core = $"{Product}.Core";
         var abstractions = $"{Product}.Abstractions";
+        var controller = $"{Product}.Controller";
+        // A view (the service) shows what the controller does. It may know the controller, and nothing that does the work.
+        var allowed = name == core ? [abstractions] : Views.Contains(name) ? new[] { core, controller } : new[] { core };
         foreach (var target in Includes(project, "ProjectReference").Select(t => Name(t.Replace('\\', '/'))))
         {
-            if (name == core ? target != abstractions : target != core)
+            if (!allowed.Contains(target))
             {
                 yield return $"{path}: must not reference {target}";
             }
