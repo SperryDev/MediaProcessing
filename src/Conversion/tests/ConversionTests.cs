@@ -53,6 +53,7 @@ public sealed class ConversionTests : IDisposable
     [Fact]
     public async Task A_video_becomes_mp4_with_its_date()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var source = Video();
         _exiftool.Execute(["-overwrite_original", "-CreateDate=2021:06:15 10:20:30", source]);
 
@@ -148,6 +149,7 @@ public sealed class ConversionTests : IDisposable
     [Fact]
     public async Task An_existing_output_name_is_not_overwritten()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var source = Video();
         _temp.File("clip.mp4", "someone else");
 
@@ -200,6 +202,7 @@ public sealed class ConversionTests : IDisposable
     [InlineData("a.mov", "CoverArt")]
     public async Task A_thumbnail_is_embedded(string name, string tag)
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var source = name.EndsWith(".mov", StringComparison.Ordinal) ? Video("a.mov") : Make(name, "-size", "800x600", "xc:blue");
         if (name.EndsWith(".mov", StringComparison.Ordinal))
         {
@@ -404,6 +407,7 @@ public sealed class ConversionTests : IDisposable
     [Fact]
     public async Task A_frame_is_used_even_when_ffmpeg_reports_failure()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var runner = new FailsAfterWriting(Make("frame.jpg", "-size", "64x64", "xc:green"));
         var source = (await Convert(Converter(), Video("a.mov"))).Delivered;
 
