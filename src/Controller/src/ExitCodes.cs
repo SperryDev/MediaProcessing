@@ -1,4 +1,4 @@
-namespace MediaProcessing.Cli;
+namespace MediaProcessing.Controller;
 
 public static class ExitCodes
 {

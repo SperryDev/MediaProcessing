@@ -2,10 +2,10 @@ using MediaProcessing.Analysis;
 using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Cli;
+namespace MediaProcessing.Controller;
 
 /// <summary>The analyzer and caption writer that the settings ask for.</summary>
-internal sealed class AiServices : IDisposable
+public sealed class AiServices : IDisposable
 {
     private readonly ImageAnalyzer _analyzer;
     private readonly LlmEnricher _captions;

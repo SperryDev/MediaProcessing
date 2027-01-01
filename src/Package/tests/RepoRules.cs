@@ -7,6 +7,12 @@ public static class RepoRules
 {
     public const string Product = "MediaProcessing";
 
+    /// <summary>The Cli app: the exe of the Cli composition root. It sits beside the Cli library in the Cli area.</summary>
+    public const string CliApp = "MediaProcessing.Cli.App";
+
+    /// <summary>The composition roots (the Cli library and its app) may reference the component projects.</summary>
+    private static readonly string[] CompositionRoots = [$"{Product}.Cli", CliApp, $"{Product}.Controller"];
+
     private static readonly (string Name, string Value)[] Required =
         [("TargetFramework", "net10.0"), ("Nullable", "enable"), ("ImplicitUsings", "enable")];
 
@@ -32,17 +38,27 @@ public static class RepoRules
         var parts = path.Split('/');
         var source = name.EndsWith(".Tests", StringComparison.Ordinal) ? name[..^6] : name;
         var area = source == Product ? "Package" : source.StartsWith(Product + ".", StringComparison.Ordinal) ? source[(Product.Length + 1)..] : source;
-        if (parts.Length < 4 || parts[^3] != area || parts[^2] is not ("src" or "tests"))
+        if (source == CliApp)
+        {
+            area = "Cli";
+        }
+
+        var folderOk = source == CliApp ? parts[^2] == "app" : parts[^2] is "src" or "tests";
+        if (parts.Length < 4 || parts[^3] != area || !folderOk)
         {
             yield return $"{path}: must sit under src/{area}/src or src/{area}/tests";
         }
 
-        foreach (var property in new[] { "AssemblyName", "RootNamespace" })
+        // The Cli app builds the exe named MediaProcessing.Cli, so the command keeps its name.
+        var assembly = source == CliApp ? $"{Product}.Cli" : name;
+        if (Property(project, "AssemblyName") is { } assemblyName && assemblyName != assembly)
         {
-            if (Property(project, property) is { } value && value != name)
-            {
-                yield return $"{path}: {property} is {value}";
-            }
+            yield return $"{path}: AssemblyName is {assemblyName}";
+        }
+
+        if (Property(project, "RootNamespace") is { } rootNamespace && rootNamespace != name)
+        {
+            yield return $"{path}: RootNamespace is {rootNamespace}";
         }
     }
 
@@ -79,6 +95,7 @@ public static class RepoRules
             var project = name == Product ? Product : $"{Product}.{name}";
             var area = name == Product ? "Package" : name;
             var expected = new[] { $"src/{area}/src/{project}.csproj", $"src/{area}/tests/{project}.Tests.csproj" }
+                .Concat(name == "Cli" ? [$"src/Cli/app/{CliApp}.csproj"] : [])
                 .Where(onDisk.Contains);
             var actual = folder.Elements("Project").Select(p => (string)p.Attribute("Path")!);
             if (!expected.SequenceEqual(actual))
@@ -92,7 +109,7 @@ public static class RepoRules
     public static IEnumerable<string> References(string path, XDocument project)
     {
         var name = Name(path);
-        if (!path.StartsWith("src/", StringComparison.Ordinal) || name == Product || name == $"{Product}.Cli")
+        if (!path.StartsWith("src/", StringComparison.Ordinal) || name == Product || CompositionRoots.Contains(name))
         {
             yield break;
         }

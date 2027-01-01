@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Analysis\src\MediaProcessing.Analysis.csproj" />
+    <ProjectReference Include="..\..\Conversion\src\MediaProcessing.Conversion.csproj" />
+    <ProjectReference Include="..\..\Exports\src\MediaProcessing.Exports.csproj" />
+    <ProjectReference Include="..\..\Core\src\MediaProcessing.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MediaProcessing.Cli.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -17,6 +17,10 @@
   <Folder Name="/Cli/">
     <Project Path="src/Cli/src/MediaProcessing.Cli.csproj" />
     <Project Path="src/Cli/tests/MediaProcessing.Cli.Tests.csproj" />
+    <Project Path="src/Cli/app/MediaProcessing.Cli.App.csproj" />
+  </Folder>
+  <Folder Name="/Controller/">
+    <Project Path="src/Controller/src/MediaProcessing.Controller.csproj" />
   </Folder>
   <Folder Name="/Conversion/">
     <Project Path="src/Conversion/src/MediaProcessing.Conversion.csproj" />

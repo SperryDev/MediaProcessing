@@ -1,3 +1,4 @@
+using MediaProcessing.Controller;
     using System.CommandLine;
 using System.CommandLine.Parsing;
 using MediaProcessing.Core.Models;

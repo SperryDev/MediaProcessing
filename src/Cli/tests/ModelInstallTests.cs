@@ -1,3 +1,4 @@
+using MediaProcessing.Controller;
 using MediaProcessing.Analysis;
 
 namespace MediaProcessing.Cli.Tests;

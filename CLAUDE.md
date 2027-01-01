@@ -3,7 +3,8 @@
 ## Layout
 
 - `src/Core/src`: `Contracts/`, `Models/`, `Services/<area>/`. `Analysis`, `Conversion` and `Exports` are
-  component projects that reference Core only; `Cli` composes them.
+  component projects that reference Core only. `Controller` (and the `Cli` library and app) are the composition roots;
+  `Cli`, the service and MCP are views over `Controller` and never hold run logic.
 - `src/Package/src` builds the one NuGet package and holds no code. A new third-party package in a component is
   also declared there.
 - Tests are in `src/<Area>/tests/<project>.Tests`; `src/Package/tests/MediaProcessing.Tests` holds the repository rules (layout, solution,

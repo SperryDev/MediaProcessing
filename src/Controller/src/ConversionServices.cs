@@ -3,10 +3,10 @@ using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Tools;
 
-namespace MediaProcessing.Cli;
+namespace MediaProcessing.Controller;
 
 /// <summary>Composes the converters of one run from the settings.</summary>
-internal static class ConversionServices
+public static class ConversionServices
 {
     public static Func<IMediaConverter> Converters(
         Settings settings, IProcessRunner runner, ExifToolSession exiftool, string profileFolder,

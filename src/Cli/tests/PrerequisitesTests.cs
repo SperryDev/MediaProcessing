@@ -1,3 +1,4 @@
+using MediaProcessing.Controller;
 using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Models;
 

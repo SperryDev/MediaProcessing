@@ -2,9 +2,9 @@ using MediaProcessing.Analysis;
 using MediaProcessing.Core.Contracts;
 using MediaProcessing.Core.Models;
 
-namespace MediaProcessing.Cli;
+namespace MediaProcessing.Controller;
 
-internal static class ModelInstaller
+public static class ModelInstaller
 {
     /// <summary>Runs the plan. Returns the names of the models that could not be installed.</summary>
     public static async Task<IReadOnlyList<string>> RunAsync(

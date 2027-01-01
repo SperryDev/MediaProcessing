@@ -1,3 +1,4 @@
+using MediaProcessing.Controller;
 using MediaProcessing.Cli;
 using MediaProcessing.Conversion;
 using MediaProcessing.Core.Contracts;

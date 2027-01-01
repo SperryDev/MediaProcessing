@@ -61,6 +61,16 @@ public sealed class RepoStandardsTests
         Assert.Empty(Projects.Where(p => !p.Split('/').Contains("tests"))
             .SelectMany(p => RepoRules.References(p, Load(p))));
 
+    private static readonly string[] CliRoots = ["src/Cli/src/MediaProcessing.Cli.csproj", "src/Cli/app/MediaProcessing.Cli.App.csproj"];
+
+    [Fact]
+    public void The_Cli_library_and_its_app_may_reference_components() =>
+        Assert.Empty(CliRoots.SelectMany(p => RepoRules.References(p, Load(p))));
+
+    [Fact]
+    public void The_Cli_app_is_named_for_its_folder_and_builds_the_Cli_exe() =>
+        Assert.Empty(RepoRules.Names(CliRoots[1], Load(CliRoots[1])));
+
     [Fact]
     public void The_references_rule_reports_component_links_and_AI_packages_in_Core()
     {

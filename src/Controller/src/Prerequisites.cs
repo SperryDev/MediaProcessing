@@ -1,12 +1,12 @@
 using MediaProcessing.Core.Contracts;
 
-namespace MediaProcessing.Cli;
+namespace MediaProcessing.Controller;
 
 /// <summary>
 /// The programs the install runs by name. Each is checked by running it, so a program that is on PATH but broken counts as missing.
 /// winget installs the tools. Nothing else is needed: the models are downloaded.
 /// </summary>
-internal static class Prerequisites
+public static class Prerequisites
 {
     public static async Task<IReadOnlyList<MissingPrerequisite>> MissingAsync(
         IProcessRunner runner, CancellationToken cancellation)

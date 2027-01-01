@@ -30,7 +30,7 @@ public sealed class CiWorkflowTests
             "fetch-depth: 0", "actions/setup-dotnet", "actions/setup-python", "choco install exiftool ffmpeg imagemagick",
             "dotnet restore", "dotnet build MediaProcessing.slnx -c Release --no-restore",
             "dotnet test MediaProcessing.slnx -c Release --no-build", "dotnet pack src/Package/src -c Release",
-            "dotnet publish src/Cli/src -c Release -r win-x64", "name: nuget-package", "name: cli-win-x64",
+            "dotnet publish src/Cli/app -c Release -r win-x64", "name: nuget-package", "name: cli-win-x64",
         ];
 
         Assert.Equal(expected.Length, steps.Length);

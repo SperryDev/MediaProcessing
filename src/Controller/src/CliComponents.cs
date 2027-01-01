@@ -6,19 +6,19 @@ using MediaProcessing.Core.Services.Pipeline;
 using MediaProcessing.Core.Services.Tools;
 using MediaProcessing.Exports;
 
-namespace MediaProcessing.Cli;
+namespace MediaProcessing.Controller;
 
 /// <summary>Builds the parts that come from the component projects, for the pipeline host in Core.</summary>
-internal sealed class CliComponents : IPipelineComponents
+public sealed class CliComponents : IPipelineComponents
 {
     private readonly HttpClient _modelClient = new() { Timeout = Timeout.InfiniteTimeSpan };
     private readonly AiServices _ai;
 
-    public CliComponents(Settings settings, IProcessRunner runner, ExifToolSession exiftool, TextWriter error, string appFolder)
+    public CliComponents(Settings settings, IProcessRunner runner, ExifToolSession exiftool, Action<string> writeError, string appFolder)
     {
         _ai = new AiServices(
             settings, runner, Path.Combine(appFolder, "models"), settings.NetworkLookups ? _modelClient : null,
-            error.WriteLine);
+            writeError);
         Importers = ExportImporters.All();
         CreateConverter = ConversionServices.Converters(
             settings, runner, exiftool,
