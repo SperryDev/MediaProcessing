@@ -59,7 +59,9 @@ internal sealed class PipelineHandler(
         var services = new PipelineServices(runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner))
         {
             Importers = ExportImporters.All(),
-            CreateConverter = ConversionServices.Converters(settings, runner, exiftool),
+            CreateConverter = ConversionServices.Converters(
+                settings, runner, exiftool,
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MediaProcessing", "camera-profiles")),
             CreateThumbnailer = () => new Thumbnailer(runner, exiftool),
             Downloads = downloads,
             AskAboutZips = (zips, policy) => input is null ? null : Confirm(input, output, zips, policy),

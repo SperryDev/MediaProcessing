@@ -18,7 +18,9 @@ public sealed record ConversionOptions(
         Environment.GetFolderPath(Environment.SpecialFolder.System), "spool", "drivers", "color",
         "sRGB Color Space Profile.icm");
 
-    /// <summary>Where the RawTherapee profiles of the cameras are kept.</summary>
-    public string ProfileFolder { get; init; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MediaProcessing", "camera-profiles");
+    /// <summary>
+    /// Where the RawTherapee profiles of the cameras are kept. Supplied by the host: Core does not read the user
+    /// profile, so there is no default. A RAW conversion with no folder fails with a clear message.
+    /// </summary>
+    public string ProfileFolder { get; init; } = "";
 }

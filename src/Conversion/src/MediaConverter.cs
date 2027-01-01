@@ -100,6 +100,11 @@ public sealed class MediaConverter(IProcessRunner runner, ExifToolSession exifto
                 lock (_gate)
                 {
                     var (make, model) = ownProfile ? Camera(tags) : ("", "");
+                    if (options.ProfileFolder.Length == 0)
+                    {
+                        throw new InvalidOperationException("No camera profile folder was supplied for RAW conversion.");
+                    }
+
                     profile = CameraProfiles.For(options.ProfileFolder, make, model);
                 }
 
