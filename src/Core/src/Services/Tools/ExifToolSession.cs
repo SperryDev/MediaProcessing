@@ -30,9 +30,16 @@ public sealed class ExifToolSession : IDisposable
 
     public int ProcessId => _process?.Id ?? throw new InvalidOperationException("exiftool is not running.");
 
-    public ExifToolReply Execute(IReadOnlyList<string> arguments)
+    public ExifToolReply Execute(IReadOnlyList<string> arguments) => ExecuteCancellable(arguments, CancellationToken.None);
+
+    /// <summary>
+    /// Runs one command. Cancelling a read kills exiftool at once. A write with -overwrite_original is not
+    /// cancelled, since killing it part way can leave the file or its temporary copy damaged.
+    /// </summary>
+    public ExifToolReply ExecuteCancellable(IReadOnlyList<string> arguments, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(arguments);
+        cancellation.ThrowIfCancellationRequested();
         var process = Running();
         var number = (++_sequence).ToString(CultureInfo.InvariantCulture);
         var errorEnd = $"{{error-end{number}}}";
@@ -49,14 +56,34 @@ public sealed class ExifToolSession : IDisposable
 
         var output = ReadUntilAsync(process.StandardOutput, $"{{ready{number}}}");
         var errors = ReadUntilAsync(process.StandardError, errorEnd);
-        if (!Task.WhenAll(output, errors).Wait(_timeout))
+        var finished = Task.WhenAll(output, errors);
+        var writes = arguments.Contains("-overwrite_original", StringComparer.Ordinal);
+        var stoppable = writes ? CancellationToken.None : cancellation;
+        try
         {
-            Stop();
-            throw new TimeoutException($"exiftool did not answer within {_timeout}.");
+            if (!finished.Wait(_timeout, stoppable))
+            {
+                Stop();
+                ObserveFaults(finished);
+                throw new TimeoutException($"exiftool did not answer within {_timeout}.");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A read has nothing to save, so do not wait for exiftool to leave gracefully.
+            Kill();
+            ObserveFaults(finished);
+            throw;
         }
 
+        // Rethrows a read that failed, not an AggregateException around it.
+        finished.GetAwaiter().GetResult();
         return new ExifToolReply(output.Result, errors.Result.Trim());
     }
+
+    // A read that ends when its process is killed faults; nobody waits on it, so the fault is observed here.
+    private static void ObserveFaults(Task task) =>
+        task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
 
     public void Dispose() => Stop();
 
@@ -110,6 +137,19 @@ public sealed class ExifToolSession : IDisposable
         }
 
         return _process = Process.Start(start) ?? throw new ToolFailedException("Could not start exiftool.");
+    }
+
+    private void Kill()
+    {
+        if (_process is null)
+        {
+            return;
+        }
+
+        _process.Kill(entireProcessTree: true);
+        _process.WaitForExit();
+        _process.Dispose();
+        _process = null;
     }
 
     private void Stop()

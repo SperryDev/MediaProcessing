@@ -715,11 +715,13 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             .ToList();
         // Names already used in the target folder are not free, though the staging folder does not show them.
         var folders = files.ToDictionary(f => f.Path, target, StringComparer.OrdinalIgnoreCase);
-        var moves = RenamePlanner.Plan(items, path => folders.Values.Distinct()
+        var targetFolders = folders.Values.Distinct().ToList();
+        var moves = RenamePlanner.Plan(items, path => targetFolders
             .Any(folder => File.Exists(System.IO.Path.Combine(folder, System.IO.Path.GetFileName(path)))));
+        var byPath = files.ToDictionary(f => f.Path, StringComparer.OrdinalIgnoreCase);
         foreach (var move in moves)
         {
-            if (files.Find(f => f.Path.Equals(move.From, StringComparison.OrdinalIgnoreCase)) is { } file)
+            if (byPath.TryGetValue(move.From, out var file))
             {
                 file.NewName = System.IO.Path.GetFileName(move.To);
             }

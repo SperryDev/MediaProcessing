@@ -16,6 +16,8 @@ public static partial class LivePhotoPairing
     {
         ArgumentNullException.ThrowIfNull(items);
         var ordered = items.OrderBy(i => i.Path, StringComparer.OrdinalIgnoreCase).ToList();
+        var stillsById = ordered.Where(i => StillExtensions.Contains(Extension(i), StringComparer.OrdinalIgnoreCase)
+            && i.ContentId is not null).ToLookup(i => i.ContentId!, StringComparer.Ordinal);
         var stills = ordered.Where(i => StillExtensions.Contains(Extension(i), StringComparer.OrdinalIgnoreCase)).ToList();
         var videos = ordered.Where(i => Extension(i).Equals(".mov", StringComparison.OrdinalIgnoreCase)).ToList();
         var taken = new HashSet<MediaItem>(ReferenceEqualityComparer.Instance);
@@ -30,7 +32,7 @@ public static partial class LivePhotoPairing
 
         foreach (var sameId in videos.Where(v => !string.IsNullOrWhiteSpace(v.ContentId)).GroupBy(v => v.ContentId))
         {
-            var matching = stills.Where(s => s.ContentId == sameId.Key).ToList();
+            var matching = stillsById[sameId.Key!].ToList();
             if (matching.Count == 1 && sameId.Count() == 1)
             {
                 Add(matching[0], sameId.First(), "uuid");
@@ -58,11 +60,29 @@ public static partial class LivePhotoPairing
             }
         }
 
+        // Stills with a time, per folder and in time order, so a video looks only at the stills in its window.
+        var timed = stills.Where(s => s.CaptureTime is not null)
+            .GroupBy(Folder, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.OrderBy(s => s.CaptureTime!.Value).ToList(), StringComparer.OrdinalIgnoreCase);
         foreach (var video in videos.Where(v => v.HasStillImageTime && v.CaptureTime is not null && !taken.Contains(v)))
         {
-            var near = stills.Where(s => !taken.Contains(s) && !Conflicting(s, video) && s.CaptureTime is { } time
-                && (time - video.CaptureTime!.Value).Duration() <= Tolerance
-                && Folder(s).Equals(Folder(video), StringComparison.OrdinalIgnoreCase)).ToList();
+            if (!timed.TryGetValue(Folder(video), out var inFolder))
+            {
+                continue;
+            }
+
+            var from = video.CaptureTime!.Value - Tolerance;
+            var to = video.CaptureTime!.Value + Tolerance;
+            var near = new List<MediaItem>();
+            for (var i = FirstAtOrAfter(inFolder, from); i < inFolder.Count && inFolder[i].CaptureTime!.Value <= to; i++)
+            {
+                var s = inFolder[i];
+                if (!taken.Contains(s) && !Conflicting(s, video))
+                {
+                    near.Add(s);
+                }
+            }
+
             if (near.Count == 1)
             {
                 Add(near[0], video, "time");
@@ -70,6 +90,26 @@ public static partial class LivePhotoPairing
         }
 
         return [.. pairs.Concat(ordered.Where(i => !taken.Contains(i)).Select(i => new MediaGroup(i)))];
+    }
+
+    private static int FirstAtOrAfter(List<MediaItem> sorted, DateTime time)
+    {
+        var low = 0;
+        var high = sorted.Count;
+        while (low < high)
+        {
+            var mid = (low + high) / 2;
+            if (sorted[mid].CaptureTime!.Value < time)
+            {
+                low = mid + 1;
+            }
+            else
+            {
+                high = mid;
+            }
+        }
+
+        return low;
     }
 
     // Two different content ids prove the files belong to different photos.
