@@ -63,13 +63,28 @@ public static class OffsetPlan
                 .Select(f => (f.Path, Offset: f.Tags.Find("OffsetTimeOriginal")))
                 .ToList();
             var donors = Enumerable.Range(0, sorted.Count)
-                .Where(i => CaptureDate.ParseOffset(sorted[i].Offset) is not null).ToList();
-            for (var i = 0; i < sorted.Count && donors.Count > 0; i++)
+                .Where(i => CaptureDate.ParseOffset(sorted[i].Offset) is not null).ToArray();
+            // Walks the folder once. For each file, the nearest donor is either the last one before it or the
+            // first one after it; on a tie the earlier donor wins, as a scan with MinBy would pick it.
+            var after = 0;
+            for (var i = 0; i < sorted.Count && donors.Length > 0; i++)
             {
-                if (CaptureDate.ParseOffset(sorted[i].Offset) is null)
+                while (after < donors.Length && donors[after] < i)
                 {
-                    map[sorted[i].Path] = sorted[donors.MinBy(d => Math.Abs(d - i))].Offset!;
+                    after++;
                 }
+
+                if (CaptureDate.ParseOffset(sorted[i].Offset) is not null)
+                {
+                    continue;
+                }
+
+                var hasBefore = after > 0;
+                var hasAfter = after < donors.Length;
+                var chosen = hasBefore && hasAfter
+                    ? (i - donors[after - 1] <= donors[after] - i ? donors[after - 1] : donors[after])
+                    : hasBefore ? donors[after - 1] : donors[after];
+                map[sorted[i].Path] = sorted[chosen].Offset!;
             }
         }
 

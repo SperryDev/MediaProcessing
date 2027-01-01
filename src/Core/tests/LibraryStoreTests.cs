@@ -108,12 +108,12 @@ public sealed class LibraryStoreTests : IDisposable
         var stamp = File.GetLastWriteTimeUtc(file);
         using var store = Open();
 
-        var count = store.Rescan(new FileHashFingerprinter());
+        var count = store.Rescan(new FileHashFingerprinter(), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, count);
         Assert.Equal(("picture", stamp), (File.ReadAllText(file), File.GetLastWriteTimeUtc(file)));
         Assert.True(store.IsNameReserved("library/2021/a.jpg"));
-        var duplicate = new FileHashFingerprinter().Fingerprint(_temp.File("in/copy.jpg", "picture"));
+        var duplicate = new FileHashFingerprinter().Fingerprint(_temp.File("in/copy.jpg", "picture"), TestContext.Current.CancellationToken);
         Assert.Equal("library/2021/a.jpg", store.FindByContentHash(duplicate.ContentHash));
     }
 
@@ -123,7 +123,7 @@ public sealed class LibraryStoreTests : IDisposable
         _temp.File("out/a.jpg");
         using var store = Open();
 
-        store.Rescan(new StubFingerprinter(new Fingerprint("c", 42UL, [0.5f, 0.25f])));
+        store.Rescan(new StubFingerprinter(new Fingerprint("c", 42UL, [0.5f, 0.25f])), TestContext.Current.CancellationToken);
 
         var stored = store.GetFingerprint("a.jpg")!;
         Assert.Equal(42UL, stored.PerceptualHash);
@@ -156,6 +156,6 @@ public sealed class LibraryStoreTests : IDisposable
 
     private sealed class StubFingerprinter(Fingerprint value) : IFileFingerprinter
     {
-        public Fingerprint Fingerprint(string path) => value;
+        public Fingerprint Fingerprint(string path, CancellationToken cancellation) => value;
     }
 }

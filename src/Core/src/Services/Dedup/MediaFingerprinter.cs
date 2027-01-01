@@ -16,35 +16,37 @@ public sealed class MediaFingerprinter(IProcessRunner runner) : IFileFingerprint
     private static readonly TimeSpan ToolTimeout = TimeSpan.FromMinutes(10);
     private static readonly string[] Videos = [".mov", ".mp4", ".m4v", ".avi", ".3gp", ".mkv", ".wmv"];
 
-    public Fingerprint Fingerprint(string path)
+    public Fingerprint Fingerprint(string path) => Fingerprint(path, CancellationToken.None);
+
+    public Fingerprint Fingerprint(string path, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(path);
         if (!InputScan.IsMedia(path))
         {
-            return Whole(path);
+            return Whole(path, cancellation);
         }
 
         if (Videos.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
         {
-            var streams = Run("ffmpeg", "-v", "error", "-i", path, "-map", "0:v", "-map", "0:a?", "-c", "copy",
-                "-f", "streamhash", "-hash", "sha256", "-");
+            var streams = Run("ffmpeg", ["-v", "error", "-i", path, "-map", "0:v", "-map", "0:a?", "-c", "copy",
+                "-f", "streamhash", "-hash", "sha256", "-"], cancellation);
             return streams is null
-                ? Whole(path)
+                ? Whole(path, cancellation)
                 : new Fingerprint("v:" + System.Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(streams))));
         }
 
-        var signature = Run("magick", "identify", "-quiet", "-format", "%wx%h:%#\n", path);
+        var signature = Run("magick", ["identify", "-quiet", "-format", "%wx%h:%#\n", path], cancellation);
         if (signature is null)
         {
-            return Whole(path);
+            return Whole(path, cancellation);
         }
 
         var hash = "i:" + signature.Split('\n')[0].Trim();
         var raw = Path.Combine(Path.GetTempPath(), $"mp-gray-{Guid.NewGuid():N}");
         try
         {
-            if (Run("magick", "-quiet", path + "[0]", "-auto-orient", "-resize", $"{Side}x{Side}!", "-colorspace", "Gray",
-                "-depth", "8", "gray:" + raw) is null || new FileInfo(raw) is not { Exists: true, Length: Side * Side })
+            if (Run("magick", ["-quiet", path + "[0]", "-auto-orient", "-resize", $"{Side}x{Side}!", "-colorspace", "Gray",
+                "-depth", "8", "gray:" + raw], cancellation) is null || new FileInfo(raw) is not { Exists: true, Length: Side * Side })
             {
                 return new Fingerprint(hash);
             }
@@ -142,11 +144,11 @@ public sealed class MediaFingerprinter(IProcessRunner runner) : IFileFingerprint
         return bins;
     }
 
-    private static Fingerprint Whole(string path) => new FileHashFingerprinter().Fingerprint(path);
+    private static Fingerprint Whole(string path, CancellationToken cancellation) => new FileHashFingerprinter().Fingerprint(path, cancellation);
 
-    private string? Run(string tool, params string[] arguments)
+    private string? Run(string tool, string[] arguments, CancellationToken cancellation)
     {
-        var result = runner.RunAsync(tool, arguments, ToolTimeout, CancellationToken.None).GetAwaiter().GetResult();
+        var result = runner.RunAsync(tool, arguments, ToolTimeout, cancellation).GetAwaiter().GetResult();
         return result.ExitCode == 0 ? result.Output : null;
     }
 }

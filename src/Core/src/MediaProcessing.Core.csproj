@@ -6,6 +6,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\src\MediaProcessing.Abstractions.csproj" />
     <PackageReference Include="GeoTimeZone" />
     <PackageReference Include="MetadataExtractor" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers">

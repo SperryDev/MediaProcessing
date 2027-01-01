@@ -38,7 +38,7 @@ public sealed class ConversionServicesTests : IDisposable
     public async Task Stills_are_written_at_the_quality_in_the_settings()
     {
         var runner = new Recorder();
-        using var converter = ConversionServices.Converters(Settings.Parse("""{"jpegQuality":75}"""), runner, _exiftool)();
+        using var converter = ConversionServices.Converters(Settings.Parse("""{"jpegQuality":75}"""), runner, _exiftool, "profiles")();
 
         await converter.ConvertAllAsync(
             [(_temp.File("a.bmp"), new MediaProcessing.Core.Services.Metadata.MediaTags(new Dictionary<string, string>()))],
@@ -52,7 +52,7 @@ public sealed class ConversionServicesTests : IDisposable
     {
         var runner = new Recorder();
         var settings = Settings.Default with { VideoEncoderPreference = ["h264_nvenc", "h264_qsv", "libx264"] };
-        var create = ConversionServices.Converters(settings, runner, _exiftool);
+        var create = ConversionServices.Converters(settings, runner, _exiftool, "profiles");
         var tags = new MediaProcessing.Core.Services.Metadata.MediaTags(new Dictionary<string, string>());
 
         foreach (var name in new[] { "a.mov", "b.mov" })
@@ -101,7 +101,7 @@ public sealed class ConversionServicesTests : IDisposable
 
     private async Task<string> ChosenEncoderAsync(Settings settings, ProbeRunner runner, VideoEncoderChoice.IGpuProbe gpu)
     {
-        using var converter = ConversionServices.Converters(settings, runner, _exiftool, gpu)();
+        using var converter = ConversionServices.Converters(settings, runner, _exiftool, "profiles", gpu)();
         var tags = new MediaProcessing.Core.Services.Metadata.MediaTags(new Dictionary<string, string>());
         await converter.ConvertAllAsync([(_temp.File("clip.mov"), tags)], CancellationToken.None);
 

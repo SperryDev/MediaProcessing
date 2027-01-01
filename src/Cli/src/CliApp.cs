@@ -29,7 +29,7 @@ public static class CliApp
         ["move-aside"] = OriginalsPolicy.MoveAside,
     };
 
-    public static int Invoke(string[] args, ICliHandler handler, TextWriter output, TextWriter error)
+    public static async Task<int> InvokeAsync(string[] args, ICliHandler handler, TextWriter output, TextWriter error)
     {
         ArgumentNullException.ThrowIfNull(handler);
 
@@ -52,7 +52,7 @@ public static class CliApp
                 Error = error,
                 EnableDefaultExceptionHandler = false,
             };
-            return parseResult.Invoke(configuration);
+            return await parseResult.InvokeAsync(configuration);
         }
         catch (OperationCanceledException)
         {
@@ -91,7 +91,7 @@ public static class CliApp
         {
             source, destination, pipeline, step, originals, galleryName, galleryPath, perf, dryRun,
         };
-        root.SetAction(result => handler.Run(new RunOptions(
+        root.SetAction((result, _) => handler.Run(new RunOptions(
             result.GetValue(source)!,
             result.GetValue(destination)!,
             Lookup(result, pipeline, Pipelines) ?? PipelineKind.Gallery,
@@ -116,10 +116,10 @@ public static class CliApp
         return root;
     }
 
-    private static void AddCommand(RootCommand root, string name, string description, Func<ParseResult, int> action)
+    private static void AddCommand(RootCommand root, string name, string description, Func<ParseResult, Task<int>> action)
     {
         var command = new Command(name, description);
-        command.SetAction(action);
+        command.SetAction((result, _) => action(result));
         root.Subcommands.Add(command);
     }
 

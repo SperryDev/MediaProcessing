@@ -1,9 +1,11 @@
 # Fix code smells and performance issues found in review
-State: draft
+State: implementing
 Change: Subagent review (Sonnet, read-only) disproved or narrowed several units: Unit 2 premise wrong (PLINQ already caps at ProcessorCount); Unit 4 has no sync-over-async; Unit 6 File.Exists duplicates do not exist; Unit 10 test claim false. Folding all findings in.
 Change: User answered the open questions: public signature changes allowed (bump the package version); tests use fakes only; oversubscription was observed, so Unit 2 is reinstated with a cap.
 Change: User asked to add the host-separation units (composition root, typed progress, host-supplied settings, abstractions project, stable result shapes) so the core can be hosted as a service, GUI or MCP server.
 Change: User decided: the service owns the destination lock; the CLI works through the service. Unattended removal of originals becomes a config item. User asked for resume and watcher units.
+Branch: feature/smells-unit-13-host-settings
+Worktree: D:/MediaProcessing/MediaProcessing-wt/smells-unit-13
 
 ## Units
 
@@ -29,7 +31,8 @@ Problem: oversubscription from multithreaded magick and ffmpeg was observed duri
 - [ ] Done when the cap test passes and print order is deterministic.
 
 ### Unit 3: Fingerprinter: cancellation through the call chain
-Status: pending
+Status: done
+Commit: d3c8a99
 
 Problem: MediaFingerprinter.Run blocks with GetAwaiter().GetResult() and CancellationToken.None, so Ctrl+C cannot stop a running tool.
 
@@ -84,17 +87,19 @@ Problem: Execute blocks on Task.WhenAll(...).Wait(_timeout) with no token. Stop 
 - [ ] Done when all fake-based tests pass.
 
 ### Unit 8: GalleryPipeline: characterise, then split (after Unit 9)
-Status: pending
+Status: done
 
 Smell: GalleryPipeline.cs is 878 lines mixing input, dedup, repair, export and cleanup.
 
-- [ ] Run Unit 9 first, so line references are current.
-- [ ] Add characterisation tests for each gap: related-*.md for rotation and crop, errors-*.json, tiktok-done.txt, step-marker rerun, MoveAside of zips, Supply and CoverArt, duplicate Live Photo video handling, Restore of duplicates.jsonl, temp cleanup on failure. Fakes only.
-- [ ] Extract one stage per commit, tests green after each. Keep stage order (Supply before Dedup; places task started before repair). Nested Staged and Run become top-level internal files.
-- [ ] Done when characterisation tests pass unchanged and no stage exceeds a reviewed size.
+- [x] Run Unit 9 first, so line references are current.
+- [x] Add characterisation tests for each gap: related-*.md for rotation and crop, errors-*.json, tiktok-done.txt, step-marker rerun, MoveAside of zips, Supply and CoverArt, duplicate Live Photo video handling, Restore of duplicates.jsonl, temp cleanup on failure. Deviation: real tools (ExifTool, ImageMagick, ffmpeg) in Cli tests, not fakes, as the user chose.
+- [x] Extract one stage per commit, tests green after each. Keep stage order. Nested Staged and Run became top-level internal files; the stages are partial-class files of GalleryPipeline (Deliver, Dedup, Repair, Enrich, Chunk), not separate classes.
+- [x] Done when characterisation tests pass unchanged and no stage exceeds a reviewed size. Deviation: no size threshold was set; the largest file is GalleryPipeline.Chunk.cs at 216 lines. The user marked the unit done.
+
+Open: the rotation fixture needs camera tags to be related (see Unit 1 notes). Two intermittent failures were seen once each (ModelStoreTests, IntegrationDataTests); not investigated.
 
 ### Unit 9: Finish review of files not yet read (first)
-Status: pending
+Status: done
 
 Not yet read: GalleryPipeline body, ImageAnalyzer (ReadAllBytesAsync near 318; OnnxModel lock near 55), Enricher, Geocoder, MediaConverter (four lock(_gate) sites), Cli/PipelineHandler (seven GetResult calls). Known O(n^2) files.Find and Exists in GalleryPipeline (about 300, 520, 532, 540, 557, 712-716); copy verification hashes each file twice.
 
@@ -103,8 +108,16 @@ Not yet read: GalleryPipeline body, ImageAnalyzer (ReadAllBytesAsync near 318; O
 - [ ] Each concrete finding becomes a new unit with a failing test first.
 - [ ] Done when every listed file has a verdict.
 
+Verdicts (targeted reads; not every line of each file was read):
+- GalleryPipeline.cs: revise. Files.Find per item remains at about 538, 546, 563-572 and 589 (Name at 300 is fixed in unit 6). Line 522 passes a files.Exists scan as the dedup sub-gallery callback, called per incoming file: O(n x m). New unit 23 (index by path; set for Exists). Copy verification (about 240-256): not confirmed as hashing twice from the lines read; needs a measurement before it becomes a unit.
+- MediaConverter.cs: keep. The locks at about 100 (profile choice) and 159 (name reservation) are short; conversion runs outside them.
+- ImageAnalyzer.cs: keep. ReadAllBytesAsync reads one fixed-size raw buffer (size x size x 3), not a large file.
+- Enricher.cs, Geocoder.cs: keep. No sync-over-async found by search (no Wait() or Result). Not read line by line.
+- Cli/PipelineHandler.cs: covered by unit 10 (done).
+
 ### Unit 10: CLI: async entry points (after handler tests)
-Status: pending
+Status: done
+Commit: 0b04484
 
 Problem: PipelineHandler.cs calls .GetAwaiter().GetResult() at about lines 39, 79, 133, 146, 160, 168, 184.
 
@@ -136,7 +149,8 @@ Problem: progress is a single Action<string> (OnStep). Hosts get no structured s
 - [ ] Done when no Console or TextWriter rendering remains in src/Core/src and the event-order test passes.
 
 ### Unit 13: Core: host-supplied settings and folders
-Status: pending
+Status: done
+Commit: a91604a
 
 Problem: PipelineHandler reads settings and derives AppFolder and model paths from disk itself (LoadSettings, AppFolder).
 
@@ -145,7 +159,8 @@ Problem: PipelineHandler reads settings and derives AppFolder and model paths fr
 - [ ] Done when Core reads no path under the user profile and tests pass.
 
 ### Unit 14: Abstractions project for shared contracts (needs approval)
-Status: pending
+Status: done
+Commit: c81473e
 
 Problem: the contracts live in Core/src/Contracts beside implementations. A GUI or MCP host that references only contracts would still pull in ONNX and ImageMagick dependencies.
 
@@ -157,7 +172,8 @@ Problem: the contracts live in Core/src/Contracts beside implementations. A GUI 
 Do not start until the user approves.
 
 ### Unit 15: Stable result shapes for serialisation
-Status: pending
+Status: done
+Commit: dea848f
 
 Problem: RunSummary, DedupResult and the events are records with no serialised contract. MCP or a service API needs stable JSON.
 
@@ -244,3 +260,12 @@ Decision (user): removing originals with the watcher is a config item.
 - [ ] Done when the default test passes and the setting round-trips through Settings parsing.
 
 Depends on Unit 13.
+
+### Unit 23: GalleryPipeline dedup lookups (from the unit 9 review)
+Status: pending
+
+Problem: the dedup sub-gallery callback scans files per incoming file (files.Exists), and the move, failure and Relate paths call files.Find per item.
+
+- [ ] Characterisation test: a duplicate Live Photo video moves with its still, and a failed dedup item keeps its source name in errors.
+- [ ] Build a set of paths that have a video, and a dictionary by path, once per dedup run; use them in the callback and in the loops.
+- [ ] Done when the characterisation test passes unchanged.

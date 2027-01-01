@@ -9,11 +9,13 @@ namespace MediaProcessing.Cli;
 internal static class ConversionServices
 {
     public static Func<IMediaConverter> Converters(
-        Settings settings, IProcessRunner runner, ExifToolSession exiftool, VideoEncoderChoice.IGpuProbe? gpu = null)
+        Settings settings, IProcessRunner runner, ExifToolSession exiftool, string profileFolder,
+        VideoEncoderChoice.IGpuProbe? gpu = null)
     {
         var options = new ConversionOptions(settings.VideoEncoderPreference, Quality: settings.JpegQuality)
         {
             VideoEncoder = settings.VideoEncoder,
+            ProfileFolder = profileFolder,
         };
         var encoders = new VideoEncoderChoice(runner, options, gpu);
         return () => new MediaConverter(runner, exiftool, options, encoders);

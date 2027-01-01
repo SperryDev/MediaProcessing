@@ -80,11 +80,11 @@ public sealed class DedupTests : IDisposable
         Tag(tagged, "-XMP:Description=changed");
         var other = Make("3" + name, "blue");
 
-        var hash = Fingerprinter.Fingerprint(first).ContentHash;
+        var hash = Fingerprinter.Fingerprint(first, TestContext.Current.CancellationToken).ContentHash;
 
         Assert.NotEqual(File.ReadAllBytes(first), File.ReadAllBytes(tagged));
-        Assert.Equal(hash, Fingerprinter.Fingerprint(tagged).ContentHash);
-        Assert.NotEqual(hash, Fingerprinter.Fingerprint(other).ContentHash);
+        Assert.Equal(hash, Fingerprinter.Fingerprint(tagged, TestContext.Current.CancellationToken).ContentHash);
+        Assert.NotEqual(hash, Fingerprinter.Fingerprint(other, TestContext.Current.CancellationToken).ContentHash);
     }
 
     [Fact]
@@ -259,7 +259,7 @@ public sealed class DedupTests : IDisposable
 
         var deduplicator = new Deduplicator(
             store, Dest, Fingerprinter, new ExifToolMetadataReader(_exiftool), _exiftool);
-        var result = deduplicator.Run([original, exact, smaller, different], Source, isSubGallery: false);
+        var result = deduplicator.Run([original, exact, smaller, different], Source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
 
         Assert.Equal([original, different], result.Kept.Order(StringComparer.OrdinalIgnoreCase));
         Assert.Equal(2, result.Moved.Count);

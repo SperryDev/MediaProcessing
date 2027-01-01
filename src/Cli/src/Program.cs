@@ -10,4 +10,4 @@ Console.CancelKeyPress += (_, e) =>
 
 // A redirected input means a script or a schedule is running this, so there is nobody to ask.
 var input = Console.IsInputRedirected ? null : Console.In;
-return CliApp.Invoke(args, new PipelineHandler(Console.Out, Console.Error, cancel.Token, input), Console.Out, Console.Error);
+return await CliApp.InvokeAsync(args, new PipelineHandler(Console.Out, Console.Error, cancel.Token, input), Console.Out, Console.Error);

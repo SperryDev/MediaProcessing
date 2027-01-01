@@ -3,6 +3,7 @@ using MediaProcessing.Conversion;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Geo;
 using MediaProcessing.Core.Services.Pipeline;
+using MediaProcessing.Core.Services.Rename;
 using MediaProcessing.Core.Services.Tools;
 using MediaProcessing.Exports;
 
@@ -23,6 +24,23 @@ public sealed class PipelineTests : IDisposable
 
     private string Source => Path.Combine(_temp.Path, "source");
     private string Dest => Path.Combine(_temp.Path, "dest");
+
+    [Fact]
+    public async Task A_cancelled_run_writes_no_errors_file()
+    {
+        Picture("IMG_1.jpg", "2021:06:16 10:00:00");
+        using var cancel = new CancellationTokenSource();
+        var pipeline = Pipeline(scan: (_, _) =>
+        {
+            cancel.Cancel();
+            return Task.FromResult(true);
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pipeline.RunAsync(Options(), cancel.Token));
+
+        var folder = Path.Combine(Dest, ".mediaprocessing");
+        Assert.True(!Directory.Exists(folder) || Directory.GetFiles(folder, "errors-*.json").Length == 0);
+    }
 
     private GalleryPipeline Pipeline(
         Func<string, CancellationToken, Task<bool>>? scan = null, Action<string>? onStep = null,
@@ -261,6 +279,141 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_duplicate_is_recorded_in_duplicates_jsonl_so_it_can_be_restored()
+    {
+        var first = Picture("a.jpg");
+        File.Copy(first, Path.Combine(Source, "copy.jpg"));
+
+        await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        var journal = Path.Combine(Dest, ".mediaprocessing", "duplicates.jsonl");
+        // Characterises the current journal: every entry names the duplicates folder. The count is two today (see open-items).
+        var lines = File.ReadAllLines(journal);
+        Assert.NotEmpty(lines);
+        Assert.All(lines, line => Assert.Contains("Duplicates", line, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_failed_run_removes_its_staging_folder()
+    {
+        Picture("a.jpg");
+
+        await Assert.ThrowsAsync<FatalRunException>(
+            () => Pipeline(scan: (_, _) => Task.FromResult(false)).RunAsync(Options(), CancellationToken.None));
+
+        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_temp.Path, "tmp")));
+    }
+
+    [Fact]
+    public async Task A_rotated_copy_from_the_same_camera_is_delivered_and_listed_as_a_rotation()
+    {
+        Directory.CreateDirectory(Source);
+        var original = Path.Combine(Source, "a.jpg");
+        Tool("magick", "-size", "192x96", "plasma:fractal", original);
+        _exiftool.Execute(["-overwrite_original", "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00", original]);
+        var turned = Path.Combine(Source, "turned.jpg");
+        Tool("magick", original, "-rotate", "90", turned);
+        _exiftool.Execute(["-overwrite_original", "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:05:00", turned]);
+
+        var summary = await Pipeline().RunAsync(Options(originals: OriginalsPolicy.Keep), CancellationToken.None);
+
+        Assert.Empty(summary.Errors);
+        Assert.Equal((2, 0), (summary.Delivered, summary.Duplicates));
+        var report = Assert.Single(Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "related-*.md"));
+        Assert.Contains("- rotation:", File.ReadAllText(report), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cropped_copy_is_delivered_and_listed_as_a_crop()
+    {
+        var original = Picture("a.jpg");
+        var cropped = Path.Combine(Source, "cropped.jpg");
+        Tool("magick", original, "-gravity", "center", "-crop", "92%x100%+0+0", "+repage", cropped);
+
+        var summary = await Pipeline().RunAsync(Options(originals: OriginalsPolicy.Keep), CancellationToken.None);
+
+        Assert.Empty(summary.Errors);
+        Assert.Equal((2, 0), (summary.Delivered, summary.Duplicates));
+        var report = Assert.Single(Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "related-*.md"));
+        Assert.Contains("- crop:", File.ReadAllText(report), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Restore_puts_a_set_aside_duplicate_back_into_the_library()
+    {
+        var first = Picture("a.jpg");
+        File.Copy(first, Path.Combine(Source, "copy.jpg"));
+        await Pipeline().RunAsync(Options(), CancellationToken.None);
+        Assert.Single(Delivered("Duplicates"));
+
+        var result = new RenameJournal(Path.Combine(Dest, ".mediaprocessing", "duplicates.jsonl")).Undo();
+
+        Assert.Empty(result.Refused);
+        Assert.Equal(1, result.Restored);
+        Assert.Empty(Delivered("Duplicates"));
+        Assert.Equal(2, Delivered().Length);
+    }
+
+    [Fact]
+    public async Task A_duplicate_live_photo_moves_its_video_with_its_still()
+    {
+        var keep = Options(originals: OriginalsPolicy.Keep);
+        var still = Picture("IMG_1.jpg", "2021:06:16 10:00:00");
+        Clip("IMG_1.mov");
+        await Pipeline().RunAsync(keep, CancellationToken.None);
+
+        File.Copy(still, Path.Combine(Source, "IMG_2.jpg"));
+        Clip("IMG_2.mov", "testsrc2");
+        var summary = await Pipeline().RunAsync(keep, CancellationToken.None);
+
+        // The video counts as a duplicate too, because it is moved on its own.
+        Assert.Equal(2, summary.Duplicates);
+        Assert.Equal(2, Delivered("Duplicates").Length);
+    }
+
+    [Fact]
+    public async Task A_step_run_repeated_delivers_nothing_the_second_time()
+    {
+        Picture("a.jpg");
+        var keep = Options(StepKind.Repair, OriginalsPolicy.Keep);
+
+        var first = await Pipeline().RunAsync(keep, CancellationToken.None);
+        var again = await Pipeline().RunAsync(keep, CancellationToken.None);
+
+        Assert.Equal((1, 0), (first.Delivered, again.Delivered));
+    }
+
+    [Fact]
+    public async Task Zips_are_moved_aside_when_the_policy_is_move_aside()
+    {
+        var picture = Picture("a.jpg");
+        using (var zip = System.IO.Compression.ZipFile.Open(Path.Combine(Source, "trip.zip"), System.IO.Compression.ZipArchiveMode.Create))
+        {
+            System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, picture, "trip.jpg");
+        }
+
+        File.Delete(picture);
+        var summary = await Pipeline(answer: true).RunAsync(Options(originals: OriginalsPolicy.MoveAside), CancellationToken.None);
+
+        Assert.Empty(summary.Errors);
+        Assert.False(File.Exists(Path.Combine(Source, "trip.zip")));
+        Assert.True(File.Exists(Path.Combine(Dest, "originals", "trip.zip")));
+    }
+
+    [Fact]
+    public async Task A_run_with_a_broken_archive_writes_the_errors_file()
+    {
+        Picture("a.jpg");
+        _temp.File(@"source\bad.zip", "not a zip");
+
+        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Contains(summary.Errors, e => e.Step == "unzip");
+        var report = Assert.Single(Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "errors-*.json"));
+        Assert.Contains("unzip", File.ReadAllText(report), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Each_archive_becomes_a_gallery_and_is_removed_when_fully_delivered()
     {
         var picture = Picture("a.jpg");
@@ -343,7 +496,7 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
-    public void Sync_dates_covers_every_picture_under_the_folder()
+    public async Task Sync_dates_covers_every_picture_under_the_folder()
     {
         var picture = Picture("a.jpg");
         var deep = Path.Combine(Dest, "library", "old", "b.jpg");
@@ -351,7 +504,7 @@ public sealed class PipelineTests : IDisposable
         File.Move(picture, deep);
         _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=2019:03:02 08:00:00", "-OffsetTimeOriginal=+00:00", deep]);
 
-        new PipelineHandler(new StringWriter(), new StringWriter(), CancellationToken.None).SyncDates(Dest);
+        await new PipelineHandler(new StringWriter(), new StringWriter(), CancellationToken.None).SyncDates(Dest);
 
         Assert.Equal(new DateTime(2019, 3, 2, 8, 0, 0, DateTimeKind.Utc), File.GetLastWriteTimeUtc(deep));
     }

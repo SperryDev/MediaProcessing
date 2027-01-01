@@ -96,7 +96,7 @@ public sealed class ParityMetadataRuleTests : IDisposable
 
     // m14
     [Fact]
-    public void Sync_dates_skips_a_file_without_a_date()
+    public async Task Sync_dates_skips_a_file_without_a_date()
     {
         var dated = Picture("dated.jpg", "2021:06:15 10:00:00");
         var bare = Picture("bare.jpg");
@@ -105,7 +105,7 @@ public sealed class ParityMetadataRuleTests : IDisposable
         var output = new StringWriter();
         var handler = new PipelineHandler(output, new StringWriter(), CancellationToken.None);
 
-        var exit = handler.SyncDates(Source);
+        var exit = await handler.SyncDates(Source);
 
         Assert.Equal(ExitCodes.Success, exit);
         Assert.Equal(stamp, File.GetLastWriteTimeUtc(bare));

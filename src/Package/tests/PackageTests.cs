@@ -8,7 +8,7 @@ namespace MediaProcessing.Tests;
 public sealed class PackageTests : IDisposable
 {
     private static readonly string[] Components =
-        ["MediaProcessing.Core", "MediaProcessing.Analysis", "MediaProcessing.Conversion", "MediaProcessing.Exports"];
+        ["MediaProcessing.Abstractions", "MediaProcessing.Core", "MediaProcessing.Analysis", "MediaProcessing.Conversion", "MediaProcessing.Exports"];
 
     private readonly string _output = Directory.CreateTempSubdirectory("pack").FullName;
 

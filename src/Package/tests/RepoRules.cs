@@ -98,9 +98,10 @@ public static class RepoRules
         }
 
         var core = $"{Product}.Core";
+        var abstractions = $"{Product}.Abstractions";
         foreach (var target in Includes(project, "ProjectReference").Select(t => Name(t.Replace('\\', '/'))))
         {
-            if (name == core || target != core)
+            if (name == core ? target != abstractions : target != core)
             {
                 yield return $"{path}: must not reference {target}";
             }
