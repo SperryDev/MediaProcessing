@@ -217,7 +217,7 @@ Decision (user): the service owns the destination; the CLI works through it. Pro
 Depends on Units 11 and 16.
 
 ### Unit 19: Persistent job queue in the service
-Status: pending
+Status: done. Jobs persist in library.db (jobs table); JobBacklog (Controller) runs them one at a time and recovers running jobs on start. Not yet wired: the service's pipe has no enqueue command and does not start the backlog on its own. Lite gate: Core 343, Service 5, Cli 173 (integration not run), repo rules 29.
 
 Problem: a service loses queued runs on restart.
 

@@ -21,6 +21,7 @@ public sealed class LibraryStore : IDisposable
         CREATE TABLE IF NOT EXISTS library (path TEXT PRIMARY KEY, contentHash TEXT NOT NULL, perceptualHash INTEGER, histogram BLOB);
         CREATE INDEX IF NOT EXISTS libraryByContent ON library (contentHash);
         CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, optionsHash TEXT NOT NULL, status TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL, state TEXT NOT NULL);
         """;
 
     private readonly string _destination;
@@ -129,6 +130,32 @@ public sealed class LibraryStore : IDisposable
         Execute("INSERT INTO runs (optionsHash, status) VALUES ($hash, 'running')", ("$hash", optionsHash));
         var id = (long)Scalar("SELECT last_insert_rowid()")!;
         return new RunRecord(id, optionsHash, "running");
+    }
+
+    /// <summary>Adds a job in the queued state and returns its id. Jobs are kept in order of their ids.</summary>
+    public long EnqueueJob(string payload)
+    {
+        Execute("INSERT INTO jobs (payload, state) VALUES ($payload, 'queued')", ("$payload", payload));
+        return (long)Scalar("SELECT last_insert_rowid()")!;
+    }
+
+    public void SetJobState(long id, string state) =>
+        Execute("UPDATE jobs SET state = $state WHERE id = $id", ("$state", state), ("$id", id));
+
+    /// <summary>A job left running by a stopped host goes back to queued, so it runs again once.</summary>
+    public void ResetRunningJobs() => Execute("UPDATE jobs SET state = 'queued' WHERE state = 'running'");
+
+    public IReadOnlyList<JobRecord> Jobs()
+    {
+        var jobs = new List<JobRecord>();
+        using var command = Command("SELECT id, payload, state FROM jobs ORDER BY id");
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            jobs.Add(new JobRecord(reader.GetInt64(0), reader.GetString(1), reader.GetString(2)));
+        }
+
+        return jobs;
     }
 
     public void FinishRun(long id) => Execute("UPDATE runs SET status = 'done' WHERE id = $id", ("$id", id));
