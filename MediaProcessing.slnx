@@ -7,6 +7,9 @@
     <Project Path="src/Core/src/MediaProcessing.Core.csproj" />
     <Project Path="src/Core/tests/MediaProcessing.Core.Tests.csproj" />
   </Folder>
+  <Folder Name="/Abstractions/">
+    <Project Path="src/Abstractions/src/MediaProcessing.Abstractions.csproj" />
+  </Folder>
   <Folder Name="/Analysis/">
     <Project Path="src/Analysis/src/MediaProcessing.Analysis.csproj" />
     <Project Path="src/Analysis/tests/MediaProcessing.Analysis.Tests.csproj" />
