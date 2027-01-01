@@ -29,6 +29,30 @@ public sealed class Deduplicator(
 
     private sealed record Candidate(string Path, Fingerprint Print, MediaTags Tags, bool InLibrary);
 
+    // Library tags are read once per run; a keeper whose tags change is forgotten so it is read again.
+    private sealed class LibraryTags(IMetadataReader reader)
+    {
+        private readonly Dictionary<string, MediaTags> _tags = new(StringComparer.Ordinal);
+
+        public MediaTags Of(Candidate candidate)
+        {
+            if (!candidate.InLibrary)
+            {
+                return candidate.Tags;
+            }
+
+            if (!_tags.TryGetValue(candidate.Path, out var tags))
+            {
+                tags = reader.Read(candidate.Path);
+                _tags[candidate.Path] = tags;
+            }
+
+            return tags;
+        }
+
+        public void Forget(string path) => _tags.Remove(path);
+    }
+
     private string JournalPath => System.IO.Path.Combine(destination, ".mediaprocessing", "duplicates.jsonl");
 
     public UndoResult Restore() => new RenameJournal(JournalPath).Undo();
@@ -69,6 +93,7 @@ public sealed class Deduplicator(
         var failed = new List<DuplicateFailure>();
         var gone = new HashSet<Candidate>(ReferenceEqualityComparer.Instance);
         var related = new List<RelatedFile>();
+        var library = new LibraryTags(reader);
         // Best first, so whatever is indexed already outranks what follows.
         foreach (var candidate in candidates
             .OrderByDescending(c => Pixels(c.Tags))
@@ -79,10 +104,10 @@ public sealed class Deduplicator(
             .ThenBy(c => System.IO.Path.GetFileName(c.Path).Length)
             .ThenBy(c => c.Path, StringComparer.OrdinalIgnoreCase))
         {
-            var match = Match(candidate, exact, near, gone);
+            var match = Match(candidate, exact, near, gone, library);
             if (match is null)
             {
-                if (Relate(candidate, near, gone) is { } relation)
+                if (Relate(candidate, near, gone, library) is { } relation)
                 {
                     related.Add(relation);
                 }
@@ -94,7 +119,7 @@ public sealed class Deduplicator(
 
             var replaceLibrary = match.InLibrary && isSubGallery && !InGallery(match.Path);
             var (winner, loser) = replaceLibrary ? (candidate, match) : (match, candidate);
-            if (!Transfer(loser.Path, winner.Path))
+            if (!Transfer(loser.Path, winner.Path, library))
             {
                 failed.Add(new DuplicateFailure(loser.Path,
                     new ToolFailedException($"The date or position did not reach '{winner.Path}'.")));
@@ -138,7 +163,7 @@ public sealed class Deduplicator(
     }
 
     // How a file that is kept belongs to one already seen: an edit of it, or a turned or cropped copy.
-    private RelatedFile? Relate(Candidate candidate, BkTree<Candidate> near, HashSet<Candidate> gone)
+    private RelatedFile? Relate(Candidate candidate, BkTree<Candidate> near, HashSet<Candidate> gone, LibraryTags library)
     {
         if (candidate.Print is not { PerceptualHash: { } hash, Histogram: { } histogram })
         {
@@ -154,7 +179,7 @@ public sealed class Deduplicator(
         var camera = CameraIdentity(candidate.Tags);
         foreach (var other in Alike(hash))
         {
-            var tags = other.InLibrary ? reader.Read(other.Path) : other.Tags;
+            var tags = library.Of(other);
             if (Burst(candidate.Tags) || Burst(tags)
                 || (camera is not null && CameraIdentity(tags) is { } theirs && camera != theirs))
             {
@@ -183,7 +208,7 @@ public sealed class Deduplicator(
 
         var turned = candidate.Print.Turned.SelectMany(Alike).FirstOrDefault(o =>
         {
-            var tags = o.InLibrary ? reader.Read(o.Path) : o.Tags;
+            var tags = library.Of(o);
             return CameraIdentity(tags) == camera
                 && CaptureDate.Parse(tags.Find("DateTimeOriginal")) is { } second
                 && (second.Local - taken.Local).Duration() <= TimeSpan.FromDays(30)
@@ -194,8 +219,9 @@ public sealed class Deduplicator(
             : new RelatedFile(candidate.Path, turned.Path, "rotation", Guid.NewGuid().ToString("N"));
     }
 
-    private Candidate? Match(
-        Candidate candidate, Dictionary<string, Candidate> exact, BkTree<Candidate> near, HashSet<Candidate> gone)
+    private static Candidate? Match(
+        Candidate candidate, Dictionary<string, Candidate> exact, BkTree<Candidate> near, HashSet<Candidate> gone,
+        LibraryTags library)
     {
         if (exact.TryGetValue(candidate.Print.ContentHash, out var same))
         {
@@ -212,13 +238,13 @@ public sealed class Deduplicator(
                 && other.Print.Histogram is { } h && MediaFingerprinter.Correlation(histogram, h) >= HistogramMinimum)
             .OrderBy(other => Hamming.Distance(hash, other.Print.PerceptualHash!.Value))
             .ThenBy(other => other.Path, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault(other => SamePhoto(candidate, other));
+            .FirstOrDefault(other => SamePhoto(candidate, other, library));
     }
 
     // Looking alike is not enough: burst shots, edits and crops are all kept.
-    private bool SamePhoto(Candidate candidate, Candidate other)
+    private static bool SamePhoto(Candidate candidate, Candidate other, LibraryTags library)
     {
-        var tags = other.InLibrary ? reader.Read(other.Path) : other.Tags;
+        var tags = library.Of(other);
         if (Burst(candidate.Tags) || Burst(tags)
             || Edited(candidate.Tags) || Edited(tags))
         {
@@ -308,7 +334,7 @@ public sealed class Deduplicator(
     private bool InGallery(string path) => Relative(path).StartsWith(GalleryRoot, StringComparison.OrdinalIgnoreCase);
 
     // Copies what the keeper lacks, then checks that the date and position arrived.
-    private bool Transfer(string from, string to)
+    private bool Transfer(string from, string to, LibraryTags library)
     {
         var source = reader.Read(from);
         if (source.Find("DateTimeOriginal") is null && source.Find("GPSLatitude") is null
@@ -317,6 +343,7 @@ public sealed class Deduplicator(
             return true;
         }
 
+        library.Forget(to);
         exiftool.Execute(["-overwrite_original", "-wm", "cg", "-tagsFromFile", from, "-all:all", to]);
         var target = reader.Read(to);
         return (source.Find("DateTimeOriginal") is null || target.Find("DateTimeOriginal") is not null)
