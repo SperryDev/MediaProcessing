@@ -23,6 +23,7 @@ public sealed class ThumbnailPipelineTests : IDisposable
     [Fact]
     public async Task A_run_converts_the_video_and_embeds_previews()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var source = Path.Combine(_temp.Path, "source");
         var dest = Path.Combine(_temp.Path, "dest");
         Directory.CreateDirectory(source);

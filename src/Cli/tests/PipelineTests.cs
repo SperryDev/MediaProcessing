@@ -90,6 +90,7 @@ public sealed class PipelineTests : IDisposable
     [Fact]
     public async Task A_gallery_run_delivers_renames_dates_and_removes_originals()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         Picture("a.jpg");
         Picture("IMG_1.jpg", "2021:06:16 10:00:00");
         Clip("IMG_1.mov");
@@ -114,6 +115,7 @@ public sealed class PipelineTests : IDisposable
     [Fact]
     public async Task A_live_photo_video_is_converted_and_keeps_its_still_name()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         Picture("IMG_1.jpg", "2021:06:16 10:00:00");
         Clip("IMG_1.mov");
 
