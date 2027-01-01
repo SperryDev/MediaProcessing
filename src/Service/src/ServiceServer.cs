@@ -73,6 +73,13 @@ public sealed class ServiceServer : IAsyncDisposable
         await writer.WriteLineAsync(JsonSerializer.Serialize(response));
     }
 
+    private static int Enqueue(RunOptions options, string destination, List<string> lines, CancellationToken stop)
+    {
+        var id = new JobBacklog(destination, stop).Enqueue(options);
+        lines.Add($"Queued job {id}.");
+        return ExitCodes.Success;
+    }
+
     private static async Task<ServiceResponse> Handle(ServiceRequest request, CancellationToken stop)
     {
         var lines = new List<string>();
@@ -87,6 +94,7 @@ public sealed class ServiceServer : IAsyncDisposable
                 "status" => await controller.Status(destination),
                 "undo-rename" => await controller.UndoRename(destination),
                 "restore-duplicates" => await controller.RestoreDuplicates(destination),
+                "enqueue" => Enqueue(request.Options ?? throw new ArgumentException("A job needs options."), destination, lines, stop),
                 _ => throw new ArgumentException($"Unknown command '{request.Command}'."),
             };
             return new ServiceResponse(exit, lines, errors);

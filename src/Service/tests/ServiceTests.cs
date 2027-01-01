@@ -62,4 +62,18 @@ public sealed class ServiceTests : IDisposable
         Assert.Equal(0, response.ExitCode);
         Assert.Contains("Nothing to restore.", response.Lines);
     }
+
+    [Fact]
+    public async Task A_job_sent_to_the_service_is_queued_in_the_library()
+    {
+        await using var server = ServiceServer.Start(Destination);
+        var options = new RunOptions(Source, Destination, PipelineKind.Gallery, null, null, null, null, false, false);
+
+        var response = await ServiceClient.SendAsync(
+            Destination, new ServiceRequest("enqueue", Destination: Destination, Options: options), TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, response.ExitCode);
+        using var store = LibraryStore.Open(Destination);
+        Assert.Equal("queued", Assert.Single(store.Jobs()).State);
+    }
 }
