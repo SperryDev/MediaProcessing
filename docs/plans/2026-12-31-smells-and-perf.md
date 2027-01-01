@@ -138,7 +138,8 @@ Problem: progress is a single Action<string> (OnStep). Hosts get no structured s
 - [ ] Done when no Console or TextWriter rendering remains in src/Core/src and the event-order test passes.
 
 ### Unit 13: Core: host-supplied settings and folders
-Status: pending
+Status: done
+Commit: a91604a
 
 Problem: PipelineHandler reads settings and derives AppFolder and model paths from disk itself (LoadSettings, AppFolder).
 
