@@ -59,7 +59,8 @@ public sealed class Deduplicator(
             }
         }
 
-        var prints = incoming.AsParallel().AsOrdered().Select(p => fingerprinter.Fingerprint(p, cancellation)).ToList();
+        var prints = incoming.AsParallel().AsOrdered().WithCancellation(cancellation)
+            .Select(p => fingerprinter.Fingerprint(p, cancellation)).ToList();
         var candidates = incoming.Select((p, i) => new Candidate(p, prints[i], reader.Read(p), InLibrary: false))
             .ToList();
         var kept = new List<string>();

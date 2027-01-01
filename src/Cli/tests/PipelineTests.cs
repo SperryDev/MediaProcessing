@@ -24,6 +24,23 @@ public sealed class PipelineTests : IDisposable
     private string Source => Path.Combine(_temp.Path, "source");
     private string Dest => Path.Combine(_temp.Path, "dest");
 
+    [Fact]
+    public async Task A_cancelled_run_writes_no_errors_file()
+    {
+        Picture("IMG_1.jpg", "2021:06:16 10:00:00");
+        using var cancel = new CancellationTokenSource();
+        var pipeline = Pipeline(scan: (_, _) =>
+        {
+            cancel.Cancel();
+            return Task.FromResult(true);
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pipeline.RunAsync(Options(), cancel.Token));
+
+        var folder = Path.Combine(Dest, ".mediaprocessing");
+        Assert.True(!Directory.Exists(folder) || Directory.GetFiles(folder, "errors-*.json").Length == 0);
+    }
+
     private GalleryPipeline Pipeline(
         Func<string, CancellationToken, Task<bool>>? scan = null, Action<string>? onStep = null,
         OutputLayout layout = OutputLayout.None, MediaProcessing.Core.Contracts.IImageAnalyzer? analyzer = null,
