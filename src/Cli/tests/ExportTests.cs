@@ -308,6 +308,23 @@ public sealed class ExportTests : IDisposable
     }
 
     [Fact]
+    public async Task A_TikTok_video_with_a_cover_gets_it_as_cover_art()
+    {
+        TikTokJson(VideoLink);
+        var clip = Path.Combine(_temp.Path, "clip.mp4");
+        Tool("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x64:d=1:r=10", "-pix_fmt", "yuv420p", clip);
+        var cover = Picture(Path.Combine(_temp.Path, "cover.jpg"));
+        var handler = new Recorded(r => r.RequestUri!.AbsolutePath.Contains("cover", StringComparison.Ordinal)
+            ? Content(File.ReadAllBytes(cover), "image/jpeg")
+            : Content(File.ReadAllBytes(clip), "video/mp4"));
+
+        var summary = await Run(PipelineKind.TikTok, handler);
+
+        Assert.Empty(summary.Errors);
+        Assert.NotNull(Read(Assert.Single(Delivered(@"galleries\tiktok_user"))).Find("CoverArt"));
+    }
+
+    [Fact]
     public async Task A_TikTok_run_records_each_delivered_source_in_tiktok_done()
     {
         TikTokJson(VideoLink);

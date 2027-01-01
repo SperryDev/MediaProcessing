@@ -304,6 +304,67 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_rotated_copy_is_delivered_beside_its_original_with_no_related_report()
+    {
+        var original = Picture("a.jpg");
+        var turned = Path.Combine(Source, "turned.jpg");
+        Tool("magick", original, "-rotate", "90", turned);
+
+        var summary = await Pipeline().RunAsync(Options(originals: OriginalsPolicy.Keep), CancellationToken.None);
+
+        // Characterises the current outcome for this fixture: both files are delivered as separate pictures and no
+        // related report is written. A rotated copy found as related would change this (see open-items).
+        Assert.Equal((2, 0), (summary.Delivered, summary.Duplicates));
+        Assert.Empty(Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "related-*.md"));
+    }
+
+    [Fact]
+    public async Task A_duplicate_live_photo_moves_its_video_with_its_still()
+    {
+        var keep = Options(originals: OriginalsPolicy.Keep);
+        var still = Picture("IMG_1.jpg", "2021:06:16 10:00:00");
+        Clip("IMG_1.mov");
+        await Pipeline().RunAsync(keep, CancellationToken.None);
+
+        File.Copy(still, Path.Combine(Source, "IMG_2.jpg"));
+        Clip("IMG_2.mov", "testsrc2");
+        var summary = await Pipeline().RunAsync(keep, CancellationToken.None);
+
+        // The video counts as a duplicate too, because it is moved on its own.
+        Assert.Equal(2, summary.Duplicates);
+        Assert.Equal(2, Delivered("Duplicates").Length);
+    }
+
+    [Fact]
+    public async Task A_step_run_repeated_delivers_nothing_the_second_time()
+    {
+        Picture("a.jpg");
+        var keep = Options(StepKind.Repair, OriginalsPolicy.Keep);
+
+        var first = await Pipeline().RunAsync(keep, CancellationToken.None);
+        var again = await Pipeline().RunAsync(keep, CancellationToken.None);
+
+        Assert.Equal((1, 0), (first.Delivered, again.Delivered));
+    }
+
+    [Fact]
+    public async Task Zips_are_moved_aside_when_the_policy_is_move_aside()
+    {
+        var picture = Picture("a.jpg");
+        using (var zip = System.IO.Compression.ZipFile.Open(Path.Combine(Source, "trip.zip"), System.IO.Compression.ZipArchiveMode.Create))
+        {
+            System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, picture, "trip.jpg");
+        }
+
+        File.Delete(picture);
+        var summary = await Pipeline(answer: true).RunAsync(Options(originals: OriginalsPolicy.MoveAside), CancellationToken.None);
+
+        Assert.Empty(summary.Errors);
+        Assert.False(File.Exists(Path.Combine(Source, "trip.zip")));
+        Assert.True(File.Exists(Path.Combine(Dest, "originals", "trip.zip")));
+    }
+
+    [Fact]
     public async Task A_run_with_a_broken_archive_writes_the_errors_file()
     {
         Picture("a.jpg");
