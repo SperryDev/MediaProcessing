@@ -148,7 +148,8 @@ Problem: PipelineHandler reads settings and derives AppFolder and model paths fr
 - [ ] Done when Core reads no path under the user profile and tests pass.
 
 ### Unit 14: Abstractions project for shared contracts (needs approval)
-Status: pending
+Status: done
+Commit: c81473e
 
 Problem: the contracts live in Core/src/Contracts beside implementations. A GUI or MCP host that references only contracts would still pull in ONNX and ImageMagick dependencies.
 
