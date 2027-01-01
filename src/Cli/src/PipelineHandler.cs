@@ -179,12 +179,6 @@ internal sealed class PipelineHandler(
     private static string DefenderPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Windows Defender", "MpCmdRun.exe");
 
-    // Without a scanner nothing may be processed.
-    private static Func<string, CancellationToken, Task<bool>> Scanner(ProcessRunner runner) =>
-        File.Exists(DefenderPath)
-            ? new DefenderScanner(runner, DefenderPath).IsCleanAsync
-            : (_, _) => throw new FatalRunException("Microsoft Defender was not found, so files cannot be scanned.");
-
     private static Settings LoadSettings()
     {
         // The variable points a run at another settings file, for trials and tests.
