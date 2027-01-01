@@ -82,6 +82,18 @@ public sealed class PipelineController(ControllerOutput output, CancellationToke
         return Task.FromResult(ExitCodes.Success);
     }
 
+    /// <summary>Lists the destination's runs, oldest first, with their status.</summary>
+    public Task<int> Status(string destination)
+    {
+        using var store = LibraryStore.Open(destination);
+        foreach (var run in store.Runs())
+        {
+            output.Line($"Run {run.Id}: {run.Status}");
+        }
+
+        return Task.FromResult(ExitCodes.Success);
+    }
+
     public Task<int> SyncDates(string destination)
     {
         using var hostTools = new HostTools();

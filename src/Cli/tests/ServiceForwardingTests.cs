@@ -27,4 +27,17 @@ public sealed class ServiceForwardingTests : IDisposable
         Assert.Equal(1, server.Served);
         Assert.Contains("Delivered", output.ToString(), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_restore_while_a_service_holds_the_destination_is_forwarded_to_it()
+    {
+        var destination = Path.Combine(_temp.Path, "out");
+        await using var server = ServiceServer.Start(destination);
+        var handler = new PipelineHandler(TextWriter.Null, TextWriter.Null, TestContext.Current.CancellationToken);
+
+        var exit = await handler.UndoRename(destination);
+
+        Assert.Equal(ExitCodes.Success, exit);
+        Assert.Equal(1, server.Served);
+    }
 }

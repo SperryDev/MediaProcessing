@@ -69,8 +69,8 @@ public sealed class ServiceServer : IAsyncDisposable
         }
 
         var response = await Handle(JsonSerializer.Deserialize<ServiceRequest>(line)!, stop);
-        await writer.WriteLineAsync(JsonSerializer.Serialize(response));
         Interlocked.Increment(ref _served);
+        await writer.WriteLineAsync(JsonSerializer.Serialize(response));
     }
 
     private static async Task<ServiceResponse> Handle(ServiceRequest request, CancellationToken stop)
@@ -80,9 +80,13 @@ public sealed class ServiceServer : IAsyncDisposable
         var controller = new PipelineController(new ControllerOutput(lines.Add, errors.Add), stop);
         try
         {
+            var destination = request.Destination ?? request.Options?.Destination ?? string.Empty;
             var exit = request.Command switch
             {
                 "run" => await controller.Run(request.Options ?? throw new ArgumentException("A run needs options.")),
+                "status" => await controller.Status(destination),
+                "undo-rename" => await controller.UndoRename(destination),
+                "restore-duplicates" => await controller.RestoreDuplicates(destination),
                 _ => throw new ArgumentException($"Unknown command '{request.Command}'."),
             };
             return new ServiceResponse(exit, lines, errors);

@@ -31,14 +31,24 @@ internal sealed class PipelineHandler(
     }
 
     /// <summary>A destination with a running service is run there, so its lock is taken once, by the service.</summary>
-    public async Task<int> Run(RunOptions options)
+    public Task<int> Run(RunOptions options) =>
+        Forward(options.Destination, new ServiceRequest("run", options), () => _controller.Run(options));
+
+    public Task<int> UndoRename(string destination) =>
+        Forward(destination, new ServiceRequest("undo-rename", Destination: destination), () => _controller.UndoRename(destination));
+
+    public Task<int> RestoreDuplicates(string destination) =>
+        Forward(destination, new ServiceRequest("restore-duplicates", Destination: destination), () => _controller.RestoreDuplicates(destination));
+
+    /// <summary>Sends the request to a running service for the destination; with no service to reach, carries it out here.</summary>
+    private async Task<int> Forward(string destination, ServiceRequest request, Func<Task<int>> local)
     {
-        if (!ServiceClient.IsRunning(options.Destination))
+        var response = await ServiceClient.TrySendAsync(destination, request, cancellation);
+        if (response is null)
         {
-            return await _controller.Run(options);
+            return await local();
         }
 
-        var response = await ServiceClient.RunAsync(options.Destination, options, cancellation);
         foreach (var line in response.Lines)
         {
             output.WriteLine(line);
@@ -51,10 +61,6 @@ internal sealed class PipelineHandler(
 
         return response.ExitCode;
     }
-
-    public Task<int> UndoRename(string destination) => _controller.UndoRename(destination);
-
-    public Task<int> RestoreDuplicates(string destination) => _controller.RestoreDuplicates(destination);
 
     public Task<int> Rescan(string destination) => _controller.Rescan(destination);
 

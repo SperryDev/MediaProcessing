@@ -36,4 +36,30 @@ public sealed class ServiceTests : IDisposable
         using var store = LibraryStore.Open(Destination);
         Assert.Equal("done", Assert.Single(store.Runs()).Status);
     }
+
+    [Fact]
+    public async Task A_status_sent_to_the_service_lists_its_runs()
+    {
+        await using var server = ServiceServer.Start(Destination);
+        var options = new RunOptions(Source, Destination, PipelineKind.Gallery, null, null, null, null, false, false);
+        await ServiceClient.RunAsync(Destination, options, TestContext.Current.CancellationToken);
+
+        var response = await ServiceClient.SendAsync(
+            Destination, new ServiceRequest("status", Destination: Destination), TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, response.ExitCode);
+        Assert.Contains(response.Lines, line => line.EndsWith("done", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_restore_sent_to_the_service_runs_the_undo_there()
+    {
+        await using var server = ServiceServer.Start(Destination);
+
+        var response = await ServiceClient.SendAsync(
+            Destination, new ServiceRequest("undo-rename", Destination: Destination), TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, response.ExitCode);
+        Assert.Contains("Nothing to restore.", response.Lines);
+    }
 }
