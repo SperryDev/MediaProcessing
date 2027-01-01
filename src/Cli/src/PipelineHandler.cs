@@ -33,10 +33,10 @@ internal sealed class PipelineHandler(
             || reply.Equals("yes", StringComparison.OrdinalIgnoreCase));
     }
 
-    public int Run(RunOptions options)
+    public async Task<int> Run(RunOptions options)
     {
         var runner = new ProcessRunner();
-        var tools = Toolchain.CheckAsync(runner, cancellation).GetAwaiter().GetResult();
+        var tools = await Toolchain.CheckAsync(runner, cancellation);
         if (Toolchain.Blocker(tools) is { } blocker)
         {
             throw new FatalRunException(blocker);
@@ -78,7 +78,7 @@ internal sealed class PipelineHandler(
 
         try
         {
-            var summary = new GalleryPipeline(services, settings).RunAsync(options, cancellation).GetAwaiter().GetResult();
+            var summary = await new GalleryPipeline(services, settings).RunAsync(options, cancellation);
             foreach (var line in summary.Planned)
             {
                 output.WriteLine(line);
@@ -99,19 +99,19 @@ internal sealed class PipelineHandler(
         }
     }
 
-    public int UndoRename(string destination) => Undo(destination, "renames.jsonl");
+    public Task<int> UndoRename(string destination) => Task.FromResult(Undo(destination, "renames.jsonl"));
 
-    public int RestoreDuplicates(string destination) => Undo(destination, "duplicates.jsonl");
+    public Task<int> RestoreDuplicates(string destination) => Task.FromResult(Undo(destination, "duplicates.jsonl"));
 
-    public int Rescan(string destination)
+    public Task<int> Rescan(string destination)
     {
         using var store = LibraryStore.Open(destination);
-        var count = store.Rescan(new MediaFingerprinter(new ProcessRunner()));
+        var count = store.Rescan(new MediaFingerprinter(new ProcessRunner()), cancellation);
         output.WriteLine($"Recorded {count} files.");
-        return ExitCodes.Success;
+        return Task.FromResult(ExitCodes.Success);
     }
 
-    public int SyncDates(string destination)
+    public Task<int> SyncDates(string destination)
     {
         using var exiftool = new ExifToolSession();
         var reader = new ExifToolMetadataReader(exiftool);
@@ -127,12 +127,12 @@ internal sealed class PipelineHandler(
         }
 
         output.WriteLine($"Set the dates of {count} files.");
-        return ExitCodes.Success;
+        return Task.FromResult(ExitCodes.Success);
     }
 
-    public int Doctor()
+    public async Task<int> Doctor()
     {
-        var checks = Toolchain.CheckAsync(new ProcessRunner(), cancellation).GetAwaiter().GetResult();
+        var checks = await Toolchain.CheckAsync(new ProcessRunner(), cancellation);
         foreach (var check in checks)
         {
             output.WriteLine(check.State switch
@@ -145,7 +145,7 @@ internal sealed class PipelineHandler(
 
         var found = File.Exists(DefenderPath);
         var problem = found
-            ? new DefenderScanner(new ProcessRunner(), DefenderPath).ProblemAsync(cancellation).GetAwaiter().GetResult()
+            ? await new DefenderScanner(new ProcessRunner(), DefenderPath).ProblemAsync(cancellation)
             : null;
         var defender = found && problem is null;
         output.WriteLine($"Defender: {(defender ? "ready" : found ? "cannot scan" : "missing")}");
@@ -157,9 +157,9 @@ internal sealed class PipelineHandler(
         return defender && checks.All(c => c.State == ToolState.Ready) ? ExitCodes.Success : ExitCodes.Failed;
     }
 
-    public int Install()
+    public async Task<int> Install()
     {
-        var failed = Toolchain.InstallAsync(new ProcessRunner(), output.WriteLine, cancellation).GetAwaiter().GetResult();
+        var failed = await Toolchain.InstallAsync(new ProcessRunner(), output.WriteLine, cancellation);
         foreach (var package in failed)
         {
             error.WriteLine($"{package} could not be installed. Install it with winget, then run 'doctor'.");
@@ -167,15 +167,15 @@ internal sealed class PipelineHandler(
 
         var modelFolder = Path.Combine(AppFolder, "models");
         var plan = ModelInstallPlan.For(ModelManifest.Shipped());
-        var prerequisites = Prerequisites.MissingAsync(new ProcessRunner(), cancellation).GetAwaiter().GetResult();
+        var prerequisites = await Prerequisites.MissingAsync(new ProcessRunner(), cancellation);
         foreach (var missing in prerequisites)
         {
             error.WriteLine(missing.Message);
         }
 
         using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-        var modelsFailed = ModelInstaller.RunAsync(
-            plan, ModelManifest.Shipped(), modelFolder, http, new ProcessRunner(), output.WriteLine, error.WriteLine, cancellation).GetAwaiter().GetResult();
+        var modelsFailed = await ModelInstaller.RunAsync(
+            plan, ModelManifest.Shipped(), modelFolder, http, new ProcessRunner(), output.WriteLine, error.WriteLine, cancellation);
         foreach (var model in modelsFailed)
         {
             error.WriteLine($"{model} could not be installed. Fix the problem above, then run 'install' again.");

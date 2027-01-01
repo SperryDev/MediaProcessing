@@ -11,26 +11,26 @@ public sealed class CliTests
         public RunOptions? Options { get; private set; }
         public string? Destination { get; private set; }
 
-        public int Run(RunOptions options) { Command = "run"; Options = options; return ExitCodes.Success; }
-        public int UndoRename(string destination) => Record("undo-rename", destination);
-        public int RestoreDuplicates(string destination) => Record("restore-duplicates", destination);
-        public int Rescan(string destination) => Record("rescan", destination);
-        public int SyncDates(string destination) => Record("sync-dates", destination);
-        public int Doctor() { Command = "doctor"; return ExitCodes.Success; }
-        public int Install() { Command = "install"; return ExitCodes.Success; }
+        public Task<int> Run(RunOptions options) { Command = "run"; Options = options; return Task.FromResult(ExitCodes.Success); }
+        public Task<int> UndoRename(string destination) => Record("undo-rename", destination);
+        public Task<int> RestoreDuplicates(string destination) => Record("restore-duplicates", destination);
+        public Task<int> Rescan(string destination) => Record("rescan", destination);
+        public Task<int> SyncDates(string destination) => Record("sync-dates", destination);
+        public Task<int> Doctor() { Command = "doctor"; return Task.FromResult(ExitCodes.Success); }
+        public Task<int> Install() { Command = "install"; return Task.FromResult(ExitCodes.Success); }
 
-        private int Record(string command, string destination)
+        private Task<int> Record(string command, string destination)
         {
             Command = command;
             Destination = destination;
-            return ExitCodes.Success;
+            return Task.FromResult(ExitCodes.Success);
         }
     }
 
     private static (int Code, RecordingHandler Handler) Invoke(params string[] args)
     {
         var handler = new RecordingHandler();
-        var code = CliApp.Invoke(args, handler, TextWriter.Null, TextWriter.Null);
+        var code = CliApp.InvokeAsync(args, handler, TextWriter.Null, TextWriter.Null).GetAwaiter().GetResult();
         return (code, handler);
     }
 

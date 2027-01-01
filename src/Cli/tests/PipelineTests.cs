@@ -360,7 +360,7 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
-    public void Sync_dates_covers_every_picture_under_the_folder()
+    public async Task Sync_dates_covers_every_picture_under_the_folder()
     {
         var picture = Picture("a.jpg");
         var deep = Path.Combine(Dest, "library", "old", "b.jpg");
@@ -368,7 +368,7 @@ public sealed class PipelineTests : IDisposable
         File.Move(picture, deep);
         _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=2019:03:02 08:00:00", "-OffsetTimeOriginal=+00:00", deep]);
 
-        new PipelineHandler(new StringWriter(), new StringWriter(), CancellationToken.None).SyncDates(Dest);
+        await new PipelineHandler(new StringWriter(), new StringWriter(), CancellationToken.None).SyncDates(Dest);
 
         Assert.Equal(new DateTime(2019, 3, 2, 8, 0, 0, DateTimeKind.Utc), File.GetLastWriteTimeUtc(deep));
     }

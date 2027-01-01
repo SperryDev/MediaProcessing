@@ -5,11 +5,11 @@ namespace MediaProcessing.Cli;
 /// <summary>Receives a parsed command. Each method returns the process exit code.</summary>
 public interface ICliHandler
 {
-    int Run(RunOptions options);
-    int UndoRename(string destination);
-    int RestoreDuplicates(string destination);
-    int Rescan(string destination);
-    int SyncDates(string destination);
-    int Doctor();
-    int Install();
+    Task<int> Run(RunOptions options);
+    Task<int> UndoRename(string destination);
+    Task<int> RestoreDuplicates(string destination);
+    Task<int> Rescan(string destination);
+    Task<int> SyncDates(string destination);
+    Task<int> Doctor();
+    Task<int> Install();
 }
