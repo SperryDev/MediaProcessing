@@ -161,7 +161,8 @@ Problem: the contracts live in Core/src/Contracts beside implementations. A GUI 
 Do not start until the user approves.
 
 ### Unit 15: Stable result shapes for serialisation
-Status: pending
+Status: done
+Commit: dea848f
 
 Problem: RunSummary, DedupResult and the events are records with no serialised contract. MCP or a service API needs stable JSON.
 
