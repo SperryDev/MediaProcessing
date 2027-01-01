@@ -52,6 +52,6 @@ public sealed class ParityDedupRuleTests : IDisposable
 
     private sealed class ThrowingFingerprinter : IFileFingerprinter
     {
-        public Fingerprint Fingerprint(string path) => throw new InvalidOperationException("fingerprint failed");
+        public Fingerprint Fingerprint(string path, CancellationToken cancellation) => throw new InvalidOperationException("fingerprint failed");
     }
 }

@@ -250,7 +250,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target)!);
                 File.Copy(item.Path, target);
                 File.SetAttributes(target, FileAttributes.Normal);
-                if (hasher.Fingerprint(item.Path).ContentHash != hasher.Fingerprint(target).ContentHash)
+                if (hasher.Fingerprint(item.Path, cancellation).ContentHash != hasher.Fingerprint(target, cancellation).ContentHash)
                 {
                     throw new IOException($"The copy of '{item.Path}' does not match it.");
                 }
@@ -314,7 +314,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
 
         if (run.Does(StepKind.Integrity))
         {
-            Deduplicate(run, files, work, target, gallery is not null);
+            Deduplicate(run, files, work, target, gallery is not null, cancellation);
         }
 
         foreach (var file in files)
@@ -506,7 +506,8 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         }
     }
 
-    private void Deduplicate(Run run, List<Staged> files, string work, string target, bool subGallery)
+    private void Deduplicate(
+        Run run, List<Staged> files, string work, string target, bool subGallery, CancellationToken cancellation)
     {
         services.OnStep("dedup");
         DedupResult result;
@@ -518,7 +519,11 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
                 new ExifToolMetadataReader(services.ExifTool), services.ExifTool)
                 .Run(
                     [.. files.Where(f => !f.IsPairedVideo).Select(f => f.Path)], work, subGallery,
-                    path => files.Exists(f => f.Path == path && f.Video is not null));
+                    path => files.Exists(f => f.Path == path && f.Video is not null), cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

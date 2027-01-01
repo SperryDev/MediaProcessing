@@ -162,7 +162,7 @@ public sealed class LibraryStore : IDisposable
     }
 
     /// <summary>Records every file already in the destination. Files are only read.</summary>
-    public int Rescan(IFileFingerprinter fingerprinter)
+    public int Rescan(IFileFingerprinter fingerprinter, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(fingerprinter);
         var count = 0;
@@ -177,7 +177,7 @@ public sealed class LibraryStore : IDisposable
                     continue;
                 }
 
-                Add(relative, fingerprinter.Fingerprint(file));
+                Add(relative, fingerprinter.Fingerprint(file, cancellation));
                 count++;
             }
         });

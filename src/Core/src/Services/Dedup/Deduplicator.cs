@@ -35,7 +35,8 @@ public sealed class Deduplicator(
 
     /// <param name="preferred">True for a file to keep over an otherwise equal one, such as half of a pair.</param>
     public DedupResult Run(
-        IReadOnlyList<string> incoming, string sourceRoot, bool isSubGallery, Func<string, bool>? preferred = null)
+        IReadOnlyList<string> incoming, string sourceRoot, bool isSubGallery, Func<string, bool>? preferred = null,
+        CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(incoming);
         var exact = new Dictionary<string, Candidate>(StringComparer.Ordinal);
@@ -58,7 +59,7 @@ public sealed class Deduplicator(
             }
         }
 
-        var prints = incoming.AsParallel().AsOrdered().Select(fingerprinter.Fingerprint).ToList();
+        var prints = incoming.AsParallel().AsOrdered().Select(p => fingerprinter.Fingerprint(p, cancellation)).ToList();
         var candidates = incoming.Select((p, i) => new Candidate(p, prints[i], reader.Read(p), InLibrary: false))
             .ToList();
         var kept = new List<string>();
