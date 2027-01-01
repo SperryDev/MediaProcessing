@@ -23,6 +23,13 @@ public sealed partial class GalleryPipeline(PipelineServices services, Settings 
 {
     public async Task<RunSummary> RunAsync(RunOptions options, CancellationToken cancellation)
     {
+        var summary = await RunCore(options, cancellation).ConfigureAwait(false);
+        services.Events?.Report(new PipelineEvent(PipelineEventKind.Finished, "run"));
+        return summary;
+    }
+
+    private async Task<RunSummary> RunCore(RunOptions options, CancellationToken cancellation)
+    {
         ArgumentNullException.ThrowIfNull(options);
         var export = options.Pipeline is not (PipelineKind.Gallery or PipelineKind.SubGallery);
         if (export && options.DryRun)

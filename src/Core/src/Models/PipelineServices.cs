@@ -33,6 +33,25 @@ public sealed record PipelineServices(
     /// <summary>Told the name of each step as it starts.</summary>
     public Action<string> OnStep { get; init; } = _ => { };
 
+    /// <summary>Typed events for a host; null sends none. Set with <see cref="WithEvents"/>.</summary>
+    public IProgress<PipelineEvent>? Events { get; init; }
+
+    /// <summary>Adds typed events: each step start is also reported as a <see cref="PipelineEventKind.StepStarted"/> event.</summary>
+    public PipelineServices WithEvents(IProgress<PipelineEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        var onStep = OnStep;
+        return this with
+        {
+            Events = events,
+            OnStep = name =>
+            {
+                onStep(name);
+                events.Report(new PipelineEvent(PipelineEventKind.StepStarted, name));
+            },
+        };
+    }
+
     /// <summary>How TikTok files are fetched. Redirects must not be followed by the handler.</summary>
     public HttpMessageHandler? Downloads { get; init; }
 
