@@ -1,63 +1,72 @@
 # Orchestrator: run the five open plans in dependency order
 State: draft
 Change: Review found the draft used stale state: smells-unit-13 branch already has done units and in-flight WatchTracker files; hardening 2 and 3-4 gates were wrong; efcore 3-4 miss the runs and jobs tables; merge target is wip, not dev. User decisions: take over smells-unit-13, unit 14 approved, merge finished branches into wip and PR to dev only on request.
+Change: Second review: per-plan state differs across branches; smells-unit-13 is clean and its WatchTracker files are committed (308579c); smells branch is 5 commits behind wip; installer plan on installer-admins-group (b52c336) is newer and elevated; pipe ACL gap; pipe enqueue gap; hardening 3 order; EF fixtures; merge into wip first. User answers: take over installer-admins-group; Logger public; delete FileLoggerProvider.cs; run integration tests for hardening 3 and smells 18-19 verification; custom service group may be existing or domain.
 
 ## Units
 
-### Unit 1: Reconcile state across branches and worktrees
+### Unit 1: Reconcile from the newest branch state
 Status: pending
 
-- [ ] For the main checkout and each worktree (smells-unit-13, hardening-unit-2, installer-admins-group, plan-review) read plan status and git log.
-- [ ] Pick one base branch; record which units are done there. Never redo a done unit.
-- [ ] Record the dependency map with every edge, including: installer 2 needs smells 13; hardening 2 folds into smells 18; hardening 1 blocks smells 16-19; hardening 4 baseline precedes its perf unit; efcore 8 logging follows logger 3; efcore 10 follows smells 3 and 8; smells 11 needs 3 and 10; smells 16 needs 11; smells 17 follows 16; 19 follows 16 and 18; 20 follows 19; 21 follows 20; 22 follows 13.
-- [ ] Done when: the base, done list and edges are recorded in the plan context.
+- [ ] Take each plan from its newest branch; record which branch wins per plan (installer from installer-admins-group b52c336; smells from smells-unit-13).
+- [ ] Merge wip into smells-unit-13 first (it is 5 commits behind), then merge smells into wip.
+- [ ] Record that the WatchTracker files are committed at 308579c and the worktree is clean.
+- [ ] Check each smells unit 1, 2, 4-7 checklist item against the code: partial commits 836c48f, 3a8923f, 9411b4b, ab0084a.
+- [ ] Record the dependency edges from current state: smells 13, then installer 2, then hardening 2, then installer 1. Smells 16-19 are done (18 and 19 with integration verification open).
+- [ ] Done when: base, winning branch per plan, and edges are recorded in the plan context.
 
-### Unit 2: Smells-and-perf remainder on smells-unit-13 (take over)
+### Unit 2: Smells-and-perf remainder (take over)
 Status: pending
 
-- [ ] Take over the in-flight WatchTracker.cs and WatchTrackerTests.cs work for smells unit 20 (watcher host) and finish it with its tests.
-- [ ] Then smells units 21 and 22 (reconciliation; unattended removal default off, 22 after 13).
-- [ ] Then smells unit 17 (idempotent delivery) if still pending after reconciliation.
-- [ ] Remaining pending units from the reconciled list (1, 2, 4-7, 12, 23) in dependency order.
+- [ ] Add the missing pipe enqueue command and start JobBacklog in the service (gap noted under smells 19).
+- [ ] Order perf units before the watcher work: remaining 1, 2, 4, 5, 6 with 23 (GalleryPipeline overlap), 7, and 12.
+- [ ] Smells 20 (watcher host, pause): write hardening 5 real-folder tests first, then finish the FileSystemWatcher host and pause.
+- [ ] Then smells 21 (reconciliation, after 20) and 22 (unattended removal default off, after 13); 17 if still pending.
+- [ ] Record smells 18 and 19 integration gaps in docs/open-items.md; run integration tests for verification (approved).
 - [ ] Unit 14 is approved and done; do not reopen it.
-- [ ] Done when: each unit is set done with its commit and the gate passes on the branch.
+- [ ] Done when: each unit is set done with its commit and the gate passes.
 
-### Unit 3: Installer and logger adoption
+### Unit 3: Installer (take over installer-admins-group)
 Status: pending
 
-- [ ] installer-admins-group 1 (installer creates and assigns MediaProcessingAdmins); hold its manual VM or test-account check and record it in open-items.
-- [ ] installer-admins-group 2 (service configuration holds the group name) after smells 13.
-- [ ] adopt-sperrydev-logger 1 (submodule). It may need a push to the Logger repo: ask before pushing.
-- [ ] adopt-sperrydev-logger 2 (align Microsoft.Extensions.Logging versions).
-- [ ] adopt-sperrydev-logger 3 deletes FileLoggerProvider: hold and ask the user before deleting.
-- [ ] Done when: units not held are done with commits; held units have recorded questions.
+- [ ] Installer 2: service configuration holds the group name; may be an existing local or domain group, or the default MediaProcessingAdmins.
+- [ ] Hardening 2 (pipe ACL) after installer 2, per the edges; use an existing test group; second-account check held.
+- [ ] Installer 1 after hardening 2: elevated Program Files and ProgramData install, uninstall and abort behaviour, SID rejection, VM or Sandbox tests. The manual VM check is held and recorded in open-items.
+- [ ] Done when: units are done with commits; held checks recorded in open-items.
 
-### Unit 4: Hardening gated steps
+### Unit 4: Logger adoption
 Status: pending
 
-- [ ] hardening 2 (pipe ACL) right after installer 2; it creates a group and its test needs a second account: hold that test and ask the user.
-- [ ] hardening 3 (integration tests run locally): ask before running integration tests, per the repo rule.
-- [ ] hardening 4 (benchmarks): the baseline must come from a pre-change commit or be recorded as missed. Open question for the user; hold until answered.
-- [ ] hardening 5 (watcher real-folder test) is part of smells 20 and lands before smells 20 is marked done.
-- [ ] hardening 6-8 (decision records, tool version pins, merge gate and batch order) last.
-- [ ] Done when: ungated units are done; gated units have recorded questions.
+- [ ] Logger 1: submodule of the public SperryDev Logger repo. Push a same-named branch; hold only if the push carries new Logger commits or is rejected.
+- [ ] Logger 2: align Microsoft.Extensions.Logging versions.
+- [ ] Logger 3: read the Logger API, pick UseAppLogging or AddVideoForensicsLogging, delete FileLoggerProvider.cs (approved), wire the host. Add a test that no Serilog reference reaches Core or Abstractions.
+- [ ] Done when: logger 1-3 are done with commits and the gate passes.
 
-### Unit 5: EF Core library store revised
+### Unit 5: Hardening gated steps
 Status: pending
 
-- [ ] efcore 1-2 (packages, characterisation tests) after wave 1 base is set.
-- [ ] efcore 3-4: the model and baseline migration include the runs (smells 16) and jobs (smells 19) tables, not only the legacy schema.
-- [ ] efcore 5 (backup under the lock) must pass with a restore test before units 4 or 6 run on real library.db files.
-- [ ] efcore 6-8 (upgrade, DbContext, facade). Unit 8 logging follows logger 3.
-- [ ] efcore 9-10 only after smells 3 and 8 and 10 are merged into the base, not just done.
-- [ ] hardening 1 is delivered by the final EF commit.
+- [ ] Hardening 7 (tool version pins) before hardening 3.
+- [ ] Hardening 3 (integration tests run locally): approved; run on the named branch and record results.
+- [ ] Hardening 4 (benchmarks): build the baseline in a throwaway worktree at the commit before 9411b4b and ab0084a; no user answer needed. Fix the reference to smells unit 6 (GalleryPipeline.Name).
+- [ ] Hardening 5 runs inside smells 20, before it is marked done.
+- [ ] Hardening 6 and 8 last. Hardening plan stays draft until the user approves it.
+- [ ] Done when: ungated units are done; the plan approval is recorded.
+
+### Unit 6: EF Core library store revised
+Status: pending
+
+- [ ] Efcore 3-4: test three legacy fixtures (without runs or jobs, runs only, both). Create any missing table before stamping history.
+- [ ] Efcore 5: backup under the lock; a restore test covers WAL and SHM files before any run on real library.db.
+- [ ] Efcore 6-8 (upgrade, DbContext, facade). Unit 8 logging follows logger 3.
+- [ ] Efcore 9-10 only after smells 3, 8 and 10 are merged into wip. Find the callers again, including JobBacklog and run-record callers.
+- [ ] Hardening 1 is delivered by the final EF commit.
 - [ ] Done when: all efcore units are done and the gate passes.
 
-### Unit 6: Gate and merge into wip
+### Unit 7: Gate and merge into wip
 Status: pending
 
-- [ ] Gate per branch: build with warnings as errors, then dotnet test MediaProcessing.slnx excluding integration tests; run again after each merge.
-- [ ] Merge finished branches into wip locally in the order set by unit 1, then push wip.
-- [ ] Never open a PR to wip unless the user asks. A PR to dev opens only when the user asks.
-- [ ] Archive a plan only after its work is merged into wip.
-- [ ] Done when: each finished branch is in wip and pushed, and every plan is archived or has a recorded hold.
+- [ ] Gate per branch: build with warnings as errors, then dotnet test MediaProcessing.slnx --filter "Category!=Integration"; run again after each merge. Integration tests run only where approved.
+- [ ] Merge finished branches into wip in the order set by unit 1: smells first, then installer; keep the more advanced state per plan. Push wip.
+- [ ] Check origin/dev for squash commits missing from wip before any PR to dev. A PR to wip or dev opens only when the user asks.
+- [ ] Archive a plan only after its work is in wip. The two dotnet-layout plans are out of scope.
+- [ ] Done when: each finished branch is in wip and pushed, and every in-scope plan is archived or has a recorded hold.
