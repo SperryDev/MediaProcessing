@@ -228,7 +228,7 @@ Problem: a service loses queued runs on restart.
 Depends on Units 16 and 18.
 
 ### Unit 20: Watcher host: settle, group, overflow, pause
-Status: pending
+Status: partly done. WatchTracker (Controller) covers settle, group by name stem, zip completeness and overflow rescan (4 tests, red first). Not done: the FileSystemWatcher host in the service and pause. Lite gate: Service 9, repo rules 29.
 
 Problem: no watcher exists. Files can be half-written when seen; Live Photo halves and zip exports can arrive minutes apart; buffer overflows drop events.
 
