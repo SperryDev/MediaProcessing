@@ -107,7 +107,8 @@ Not yet read: GalleryPipeline body, ImageAnalyzer (ReadAllBytesAsync near 318; O
 - [ ] Done when every listed file has a verdict.
 
 ### Unit 10: CLI: async entry points (after handler tests)
-Status: pending
+Status: done
+Commit: 0b04484
 
 Problem: PipelineHandler.cs calls .GetAwaiter().GetResult() at about lines 39, 79, 133, 146, 160, 168, 184.
 
