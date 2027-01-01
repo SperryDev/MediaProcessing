@@ -278,6 +278,45 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_duplicate_is_recorded_in_duplicates_jsonl_so_it_can_be_restored()
+    {
+        var first = Picture("a.jpg");
+        File.Copy(first, Path.Combine(Source, "copy.jpg"));
+
+        await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        var journal = Path.Combine(Dest, ".mediaprocessing", "duplicates.jsonl");
+        // Characterises the current journal: every entry names the duplicates folder. The count is two today (see open-items).
+        var lines = File.ReadAllLines(journal);
+        Assert.NotEmpty(lines);
+        Assert.All(lines, line => Assert.Contains("Duplicates", line, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_failed_run_removes_its_staging_folder()
+    {
+        Picture("a.jpg");
+
+        await Assert.ThrowsAsync<FatalRunException>(
+            () => Pipeline(scan: (_, _) => Task.FromResult(false)).RunAsync(Options(), CancellationToken.None));
+
+        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_temp.Path, "tmp")));
+    }
+
+    [Fact]
+    public async Task A_run_with_a_broken_archive_writes_the_errors_file()
+    {
+        Picture("a.jpg");
+        _temp.File(@"source\bad.zip", "not a zip");
+
+        var summary = await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Contains(summary.Errors, e => e.Step == "unzip");
+        var report = Assert.Single(Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "errors-*.json"));
+        Assert.Contains("unzip", File.ReadAllText(report), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Each_archive_becomes_a_gallery_and_is_removed_when_fully_delivered()
     {
         var picture = Picture("a.jpg");

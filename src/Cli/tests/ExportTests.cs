@@ -307,6 +307,20 @@ public sealed class ExportTests : IDisposable
         Assert.Equal("https://www.tiktok.com/", handler.Requests[0].Headers.Referrer!.ToString());
     }
 
+    [Fact]
+    public async Task A_TikTok_run_records_each_delivered_source_in_tiktok_done()
+    {
+        TikTokJson(VideoLink);
+        var clip = Path.Combine(_temp.Path, "clip.mp4");
+        Tool("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x64:d=1:r=10", "-pix_fmt", "yuv420p", clip);
+        var handler = new Recorded(_ => Content(File.ReadAllBytes(clip), "video/mp4"));
+
+        await Run(PipelineKind.TikTok, handler);
+
+        var done = Path.Combine(Dest, ".mediaprocessing", "tiktok-done.txt");
+        Assert.Single(File.ReadAllLines(done));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Forbidden, "video/mp4", null, 1)]
     [InlineData(HttpStatusCode.ServiceUnavailable, "video/mp4", null, 3)]
