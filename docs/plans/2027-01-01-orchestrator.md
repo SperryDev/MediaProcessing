@@ -1,5 +1,5 @@
 # Orchestrator: run the five open plans in dependency order
-State: draft
+State: approved
 Change: Review found the draft used stale state: smells-unit-13 branch already has done units and in-flight WatchTracker files; hardening 2 and 3-4 gates were wrong; efcore 3-4 miss the runs and jobs tables; merge target is wip, not dev. User decisions: take over smells-unit-13, unit 14 approved, merge finished branches into wip and PR to dev only on request.
 Change: Second review: per-plan state differs across branches; smells-unit-13 is clean and its WatchTracker files are committed (308579c); smells branch is 5 commits behind wip; installer plan on installer-admins-group (b52c336) is newer and elevated; pipe ACL gap; pipe enqueue gap; hardening 3 order; EF fixtures; merge into wip first. User answers: take over installer-admins-group; Logger public; delete FileLoggerProvider.cs; run integration tests for hardening 3 and smells 18-19 verification; custom service group may be existing or domain.
 
