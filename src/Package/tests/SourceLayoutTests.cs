@@ -48,6 +48,18 @@ public sealed class SourceLayoutTests
     }
 
     [Fact]
+    public void Cli_builds_no_process_runner_or_exiftool_session()
+    {
+        // The composition root is Core's (PipelineHost and HostTools); Cli asks for them and does not build them.
+        var built = Sources.Where(path => path.StartsWith("src/Cli/src/", StringComparison.Ordinal))
+            .Where(path => File.ReadAllText(Path.Combine(RepoRoot.Path, path))
+                is var text && (text.Contains("new ProcessRunner(", StringComparison.Ordinal)
+                    || text.Contains("new ExifToolSession(", StringComparison.Ordinal)));
+
+        Assert.Empty(built);
+    }
+
+    [Fact]
     public void The_type_rule_counts_every_kind_of_type_but_not_nested_ones() =>
         Assert.Equal(
             ["A", "B", "C", "D", "E"],

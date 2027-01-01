@@ -35,8 +35,8 @@ internal sealed class PipelineHandler(
 
     public async Task<int> Run(RunOptions options)
     {
-        var runner = new ProcessRunner();
-        var tools = await Toolchain.CheckAsync(runner, cancellation);
+        using var hostTools = new HostTools();
+        var tools = await Toolchain.CheckAsync(hostTools.Runner, cancellation);
         if (Toolchain.Blocker(tools) is { } blocker)
         {
             throw new FatalRunException(blocker);
@@ -94,15 +94,16 @@ internal sealed class PipelineHandler(
     public Task<int> Rescan(string destination)
     {
         using var store = LibraryStore.Open(destination);
-        var count = store.Rescan(new MediaFingerprinter(new ProcessRunner()), cancellation);
+        using var hostTools = new HostTools();
+        var count = store.Rescan(new MediaFingerprinter(hostTools.Runner), cancellation);
         output.WriteLine($"Recorded {count} files.");
         return Task.FromResult(ExitCodes.Success);
     }
 
     public Task<int> SyncDates(string destination)
     {
-        using var exiftool = new ExifToolSession();
-        var reader = new ExifToolMetadataReader(exiftool);
+        using var hostTools = new HostTools();
+        var reader = new ExifToolMetadataReader(hostTools.ExifTool);
         var count = 0;
         foreach (var file in InputScan.Scan(destination).Media)
         {
@@ -120,7 +121,8 @@ internal sealed class PipelineHandler(
 
     public async Task<int> Doctor()
     {
-        var checks = await Toolchain.CheckAsync(new ProcessRunner(), cancellation);
+        using var hostTools = new HostTools();
+        var checks = await Toolchain.CheckAsync(hostTools.Runner, cancellation);
         foreach (var check in checks)
         {
             output.WriteLine(check.State switch
@@ -133,7 +135,7 @@ internal sealed class PipelineHandler(
 
         var found = File.Exists(DefenderPath);
         var problem = found
-            ? await new DefenderScanner(new ProcessRunner(), DefenderPath).ProblemAsync(cancellation)
+            ? await new DefenderScanner(hostTools.Runner, DefenderPath).ProblemAsync(cancellation)
             : null;
         var defender = found && problem is null;
         output.WriteLine($"Defender: {(defender ? "ready" : found ? "cannot scan" : "missing")}");
@@ -147,7 +149,8 @@ internal sealed class PipelineHandler(
 
     public async Task<int> Install()
     {
-        var failed = await Toolchain.InstallAsync(new ProcessRunner(), output.WriteLine, cancellation);
+        using var hostTools = new HostTools();
+        var failed = await Toolchain.InstallAsync(hostTools.Runner, output.WriteLine, cancellation);
         foreach (var package in failed)
         {
             error.WriteLine($"{package} could not be installed. Install it with winget, then run 'doctor'.");
@@ -155,7 +158,7 @@ internal sealed class PipelineHandler(
 
         var modelFolder = Path.Combine(AppFolder, "models");
         var plan = ModelInstallPlan.For(ModelManifest.Shipped());
-        var prerequisites = await Prerequisites.MissingAsync(new ProcessRunner(), cancellation);
+        var prerequisites = await Prerequisites.MissingAsync(hostTools.Runner, cancellation);
         foreach (var missing in prerequisites)
         {
             error.WriteLine(missing.Message);
@@ -163,7 +166,7 @@ internal sealed class PipelineHandler(
 
         using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         var modelsFailed = await ModelInstaller.RunAsync(
-            plan, ModelManifest.Shipped(), modelFolder, http, new ProcessRunner(), output.WriteLine, error.WriteLine, cancellation);
+            plan, ModelManifest.Shipped(), modelFolder, http, hostTools.Runner, output.WriteLine, error.WriteLine, cancellation);
         foreach (var model in modelsFailed)
         {
             error.WriteLine($"{model} could not be installed. Fix the problem above, then run 'install' again.");
@@ -204,7 +207,8 @@ internal sealed class PipelineHandler(
 
         using var store = LibraryStore.Open(destination);
         var result = new RenameJournal(path).Undo();
-        store.Rescan(new MediaFingerprinter(new ProcessRunner()));
+        using var hostTools = new HostTools();
+        store.Rescan(new MediaFingerprinter(hostTools.Runner));
         output.WriteLine($"Restored {result.Restored} files.");
         foreach (var move in result.Refused)
         {
