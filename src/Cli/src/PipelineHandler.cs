@@ -47,26 +47,14 @@ internal sealed class PipelineHandler(
             error.WriteLine($"{tool.Name} is not installed; what needs it is left out.");
         }
 
-        using var exiftool = new ExifToolSession();
-        using var http = new HttpClient();
-        using var downloads = new HttpClientHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All };
         var settings = LoadSettings();
         var last = "";
-        using var modelClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-        using var ai = new AiServices(
-            settings, runner, Path.Combine(AppFolder, "models"), settings.NetworkLookups ? modelClient : null,
-            error.WriteLine);
-        var services = new PipelineServices(runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner))
+        using var host = PipelineHost.Create(
+            settings, new HostPaths(DefenderPath),
+            (s, r, e) => new CliComponents(s, r, e, error, AppFolder));
+        var services = host.Services with
         {
-            Importers = ExportImporters.All(),
-            CreateConverter = ConversionServices.Converters(
-                settings, runner, exiftool,
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MediaProcessing", "camera-profiles")),
-            CreateThumbnailer = () => new Thumbnailer(runner, exiftool),
-            Downloads = downloads,
             AskAboutZips = (zips, policy) => input is null ? null : Confirm(input, output, zips, policy),
-            Analyzer = ai.Analyzer,
-            Captions = ai.Captions,
             OnStep = step =>
             {
                 if (step != last)
