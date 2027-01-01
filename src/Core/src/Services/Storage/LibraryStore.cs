@@ -20,6 +20,7 @@ public sealed class LibraryStore : IDisposable
         CREATE TABLE IF NOT EXISTS moves (source TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (source, target));
         CREATE TABLE IF NOT EXISTS library (path TEXT PRIMARY KEY, contentHash TEXT NOT NULL, perceptualHash INTEGER, histogram BLOB);
         CREATE INDEX IF NOT EXISTS libraryByContent ON library (contentHash);
+        CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, optionsHash TEXT NOT NULL, status TEXT NOT NULL);
         """;
 
     private readonly string _destination;
@@ -99,6 +100,50 @@ public sealed class LibraryStore : IDisposable
         Execute(
             "INSERT OR REPLACE INTO files VALUES ($s, $size, $modified)",
             ("$s", source), ("$size", size), ("$modified", modifiedUtc.Ticks));
+    }
+
+    /// <summary>
+    /// Starts a run record, or resumes the unfinished run with the same options. An unfinished run with other
+    /// options blocks the start unless <paramref name="force"/> is set; forcing marks that run as replaced.
+    /// </summary>
+    public RunRecord BeginRun(string optionsHash, bool force)
+    {
+        var open = Runs().LastOrDefault(r => r.Status == "running");
+        if (open is not null && open.OptionsHash == optionsHash)
+        {
+            return open;
+        }
+
+        if (open is not null)
+        {
+            if (!force)
+            {
+                throw new FatalRunException(
+                    "An interrupted run with other options is still open in this folder. Run again with the same "
+                    + "options to resume it, or add --force to replace it.");
+            }
+
+            Execute("UPDATE runs SET status = 'replaced' WHERE id = $id", ("$id", open.Id));
+        }
+
+        Execute("INSERT INTO runs (optionsHash, status) VALUES ($hash, 'running')", ("$hash", optionsHash));
+        var id = (long)Scalar("SELECT last_insert_rowid()")!;
+        return new RunRecord(id, optionsHash, "running");
+    }
+
+    public void FinishRun(long id) => Execute("UPDATE runs SET status = 'done' WHERE id = $id", ("$id", id));
+
+    public IReadOnlyList<RunRecord> Runs()
+    {
+        var runs = new List<RunRecord>();
+        using var command = Command("SELECT id, optionsHash, status FROM runs ORDER BY id");
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            runs.Add(new RunRecord(reader.GetInt64(0), reader.GetString(1), reader.GetString(2)));
+        }
+
+        return runs;
     }
 
     public void CompleteStep(string source, string step) =>

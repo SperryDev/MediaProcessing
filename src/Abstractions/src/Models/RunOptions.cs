@@ -10,4 +10,5 @@ public sealed record RunOptions(
     string? GalleryPath,
     OriginalsPolicy? Originals,
     bool Perf,
-    bool DryRun);
+    bool DryRun,
+    bool Force = false);

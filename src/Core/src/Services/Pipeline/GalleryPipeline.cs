@@ -54,6 +54,7 @@ public sealed partial class GalleryPipeline(PipelineServices services, Settings 
         using var store = LibraryStore.Open(destination);
         store.RecoverMoves();
         var run = new Run(options, store);
+        var record = store.BeginRun(RunIdentity.Of(options), options.Force);
         using var temp = TempSpace.Create(settings.TempRoot ?? System.IO.Path.GetTempPath(), source, destination);
 
         var galleryName = options.Pipeline == PipelineKind.SubGallery
@@ -139,6 +140,7 @@ public sealed partial class GalleryPipeline(PipelineServices services, Settings 
         }
 
         WriteErrors(run);
+        store.FinishRun(record.Id);
         return new RunSummary(run.Delivered, run.Duplicates, run.Corrupt, removed.Count, run.Errors.Entries, []);
     }
 

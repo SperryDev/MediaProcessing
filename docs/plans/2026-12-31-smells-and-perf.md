@@ -182,7 +182,7 @@ Problem: RunSummary, DedupResult and the events are records with no serialised c
 - [ ] Done when the golden test passes and Cli output is unchanged.
 
 ### Unit 16: Run record: resume identity and options check
-Status: pending
+Status: done. Resume test starts from a pre-cancelled run on an empty source folder, not a cancel after step N (no files to step through). Added `--force` (RunOptions.Force, default false). Lite gate: Core 343, Cli 188, Package 27 passed.
 
 Problem: no run record. A restart cannot tell an interrupted run from a finished one, or that options changed.
 

@@ -86,10 +86,11 @@ public static class CliApp
         var galleryPath = new Option<string?>("--gallery-path") { Description = "Snapchat gallery folder." };
         var perf = new Option<bool>("--perf") { Description = "Report step timings." };
         var dryRun = new Option<bool>("--dry-run") { Description = "Report changes without making them." };
+        var force = new Option<bool>("--force") { Description = "Replace an interrupted run that used other options." };
 
         var root = new RootCommand("Normalizes photo and video libraries.")
         {
-            source, destination, pipeline, step, originals, galleryName, galleryPath, perf, dryRun,
+            source, destination, pipeline, step, originals, galleryName, galleryPath, perf, dryRun, force,
         };
         root.SetAction((result, _) => handler.Run(new RunOptions(
             result.GetValue(source)!,
@@ -100,7 +101,8 @@ public static class CliApp
             result.GetValue(galleryPath),
             Lookup(result, originals, Policies),
             result.GetValue(perf),
-            result.GetValue(dryRun))));
+            result.GetValue(dryRun),
+            result.GetValue(force))));
 
         AddCommand(root, "undo-rename", "Restore names from the rename journal.",
             result => handler.UndoRename(result.GetValue(destination)!));
