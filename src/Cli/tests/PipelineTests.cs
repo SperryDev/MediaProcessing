@@ -3,6 +3,7 @@ using MediaProcessing.Conversion;
 using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Geo;
 using MediaProcessing.Core.Services.Pipeline;
+using MediaProcessing.Core.Services.Rename;
 using MediaProcessing.Core.Services.Tools;
 using MediaProcessing.Exports;
 
@@ -304,18 +305,53 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
-    public async Task A_rotated_copy_is_delivered_beside_its_original_with_no_related_report()
+    public async Task A_rotated_copy_from_the_same_camera_is_delivered_and_listed_as_a_rotation()
     {
-        var original = Picture("a.jpg");
+        Directory.CreateDirectory(Source);
+        var original = Path.Combine(Source, "a.jpg");
+        Tool("magick", "-size", "192x96", "plasma:fractal", original);
+        _exiftool.Execute(["-overwrite_original", "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00", original]);
         var turned = Path.Combine(Source, "turned.jpg");
         Tool("magick", original, "-rotate", "90", turned);
+        _exiftool.Execute(["-overwrite_original", "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:05:00", turned]);
 
         var summary = await Pipeline().RunAsync(Options(originals: OriginalsPolicy.Keep), CancellationToken.None);
 
-        // Characterises the current outcome for this fixture: both files are delivered as separate pictures and no
-        // related report is written. A rotated copy found as related would change this (see open-items).
+        Assert.Empty(summary.Errors);
         Assert.Equal((2, 0), (summary.Delivered, summary.Duplicates));
-        Assert.Empty(Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "related-*.md"));
+        var report = Assert.Single(Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "related-*.md"));
+        Assert.Contains("- rotation:", File.ReadAllText(report), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cropped_copy_is_delivered_and_listed_as_a_crop()
+    {
+        var original = Picture("a.jpg");
+        var cropped = Path.Combine(Source, "cropped.jpg");
+        Tool("magick", original, "-gravity", "center", "-crop", "92%x100%+0+0", "+repage", cropped);
+
+        var summary = await Pipeline().RunAsync(Options(originals: OriginalsPolicy.Keep), CancellationToken.None);
+
+        Assert.Empty(summary.Errors);
+        Assert.Equal((2, 0), (summary.Delivered, summary.Duplicates));
+        var report = Assert.Single(Directory.GetFiles(Path.Combine(Dest, ".mediaprocessing"), "related-*.md"));
+        Assert.Contains("- crop:", File.ReadAllText(report), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Restore_puts_a_set_aside_duplicate_back_into_the_library()
+    {
+        var first = Picture("a.jpg");
+        File.Copy(first, Path.Combine(Source, "copy.jpg"));
+        await Pipeline().RunAsync(Options(), CancellationToken.None);
+        Assert.Single(Delivered("Duplicates"));
+
+        var result = new RenameJournal(Path.Combine(Dest, ".mediaprocessing", "duplicates.jsonl")).Undo();
+
+        Assert.Empty(result.Refused);
+        Assert.Equal(1, result.Restored);
+        Assert.Empty(Delivered("Duplicates"));
+        Assert.Equal(2, Delivered().Length);
     }
 
     [Fact]
