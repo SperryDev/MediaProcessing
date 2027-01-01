@@ -97,7 +97,7 @@ Smell: GalleryPipeline.cs is 878 lines mixing input, dedup, repair, export and c
 - [ ] Done when characterisation tests pass unchanged and no stage exceeds a reviewed size.
 
 ### Unit 9: Finish review of files not yet read (first)
-Status: pending
+Status: done
 
 Not yet read: GalleryPipeline body, ImageAnalyzer (ReadAllBytesAsync near 318; OnnxModel lock near 55), Enricher, Geocoder, MediaConverter (four lock(_gate) sites), Cli/PipelineHandler (seven GetResult calls). Known O(n^2) files.Find and Exists in GalleryPipeline (about 300, 520, 532, 540, 557, 712-716); copy verification hashes each file twice.
 
@@ -105,6 +105,13 @@ Not yet read: GalleryPipeline body, ImageAnalyzer (ReadAllBytesAsync near 318; O
 - [ ] Read each listed file; record a verdict as a revise note.
 - [ ] Each concrete finding becomes a new unit with a failing test first.
 - [ ] Done when every listed file has a verdict.
+
+Verdicts (targeted reads; not every line of each file was read):
+- GalleryPipeline.cs: revise. Files.Find per item remains at about 538, 546, 563-572 and 589 (Name at 300 is fixed in unit 6). Line 522 passes a files.Exists scan as the dedup sub-gallery callback, called per incoming file: O(n x m). New unit 23 (index by path; set for Exists). Copy verification (about 240-256): not confirmed as hashing twice from the lines read; needs a measurement before it becomes a unit.
+- MediaConverter.cs: keep. The locks at about 100 (profile choice) and 159 (name reservation) are short; conversion runs outside them.
+- ImageAnalyzer.cs: keep. ReadAllBytesAsync reads one fixed-size raw buffer (size x size x 3), not a large file.
+- Enricher.cs, Geocoder.cs: keep. No sync-over-async found by search (no Wait() or Result). Not read line by line.
+- Cli/PipelineHandler.cs: covered by unit 10 (done).
 
 ### Unit 10: CLI: async entry points (after handler tests)
 Status: done
@@ -251,3 +258,12 @@ Decision (user): removing originals with the watcher is a config item.
 - [ ] Done when the default test passes and the setting round-trips through Settings parsing.
 
 Depends on Unit 13.
+
+### Unit 23: GalleryPipeline dedup lookups (from the unit 9 review)
+Status: pending
+
+Problem: the dedup sub-gallery callback scans files per incoming file (files.Exists), and the move, failure and Relate paths call files.Find per item.
+
+- [ ] Characterisation test: a duplicate Live Photo video moves with its still, and a failed dedup item keeps its source name in errors.
+- [ ] Build a set of paths that have a video, and a dictionary by path, once per dedup run; use them in the callback and in the loops.
+- [ ] Done when the characterisation test passes unchanged.

@@ -510,6 +510,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
         Run run, List<Staged> files, string work, string target, bool subGallery, CancellationToken cancellation)
     {
         services.OnStep("dedup");
+        var pairedStills = files.Where(f => f.Video is not null).Select(f => f.Path).ToHashSet(StringComparer.Ordinal);
         DedupResult result;
         try
         {
@@ -519,7 +520,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
                 new ExifToolMetadataReader(services.ExifTool), services.ExifTool)
                 .Run(
                     [.. files.Where(f => !f.IsPairedVideo).Select(f => f.Path)], work, subGallery,
-                    path => files.Exists(f => f.Path == path && f.Video is not null), cancellation);
+                    pairedStills.Contains, cancellation);
         }
         catch (OperationCanceledException)
         {
@@ -533,9 +534,10 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
             return;
         }
 
+        var byPath = files.ToDictionary(f => f.Path, StringComparer.Ordinal);
         foreach (var failure in result.Failed)
         {
-            var source = files.Find(f => f.Path == failure.Path)?.Source ?? failure.Path;
+            var source = byPath.GetValueOrDefault(failure.Path)?.Source ?? failure.Path;
             run.Errors.Add(source, "dedup", failure.Error);
         }
 
@@ -543,7 +545,7 @@ public sealed class GalleryPipeline(PipelineServices services, Settings settings
 
         foreach (var move in result.Moved)
         {
-            if (files.Find(f => f.Path == move.From) is not { } file)
+            if (!byPath.TryGetValue(move.From, out var file))
             {
                 continue;
             }
