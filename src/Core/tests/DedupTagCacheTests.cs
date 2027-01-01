@@ -44,20 +44,53 @@ public sealed class DedupTagCacheTests : IDisposable
     }
 
     // Every picture looks alike but has its own bytes, so each incoming file reaches SamePhoto through the near match.
+    [Fact]
+    public async Task A_keeper_that_gains_a_date_is_read_again_before_the_next_comparison()
+    {
+        var dest = Path.Combine(_temp.Path, "dest");
+        var source = Path.Combine(_temp.Path, "work");
+        Directory.CreateDirectory(dest);
+        Directory.CreateDirectory(source);
+        var library = Path.Combine(dest, "lib.jpg");
+        var dated = Path.Combine(source, "a.jpg");
+        var undated = Path.Combine(source, "b.jpg");
+        var runner = new ProcessRunner();
+        foreach (var path in new[] { library, dated, undated })
+        {
+            var result = await runner.RunAsync("magick",
+                ["-size", "64x64", "plasma:fractal", "-quality", "92", path],
+                TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+            Assert.Equal(0, result.ExitCode);
+        }
+
+        _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=2020:01:02 03:04:05", dated]);
+
+        var fingerprinter = new SameFingerprinter();
+        using var store = LibraryStore.Open(dest);
+        store.Rescan(fingerprinter, TestContext.Current.CancellationToken);
+        var reader = new CountingReader(new ExifToolMetadataReader(_exiftool));
+
+        new Deduplicator(store, dest, fingerprinter, reader, _exiftool)
+            .Run([dated, undated], source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
+
+        // Compared once with the undated keeper, transferred (and read to check), then compared again.
+        Assert.True(reader.ReadsOf(library) >= 3, $"library read {reader.ReadsOf(library)} times");
+    }
+
     private sealed class SameFingerprinter : IFileFingerprinter
     {
         public Fingerprint Fingerprint(string path, CancellationToken cancellation) =>
             new(Path.GetFileName(path), 1UL, [1f]);
     }
 
-    private sealed class CountingReader : IMetadataReader
+    private sealed class CountingReader(IMetadataReader? inner = null) : IMetadataReader
     {
         private readonly Dictionary<string, int> _reads = new(StringComparer.OrdinalIgnoreCase);
 
         public MediaTags Read(string path)
         {
             _reads[path] = ReadsOf(path) + 1;
-            return new MediaTags(new Dictionary<string, string>());
+            return inner?.Read(path) ?? new MediaTags(new Dictionary<string, string>());
         }
 
         public int ReadsOf(string path) => _reads.GetValueOrDefault(path);
