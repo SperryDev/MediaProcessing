@@ -1,9 +1,11 @@
 # Fix code smells and performance issues found in review
-State: approved
+State: implementing
 Change: Subagent review (Sonnet, read-only) disproved or narrowed several units: Unit 2 premise wrong (PLINQ already caps at ProcessorCount); Unit 4 has no sync-over-async; Unit 6 File.Exists duplicates do not exist; Unit 10 test claim false. Folding all findings in.
 Change: User answered the open questions: public signature changes allowed (bump the package version); tests use fakes only; oversubscription was observed, so Unit 2 is reinstated with a cap.
 Change: User asked to add the host-separation units (composition root, typed progress, host-supplied settings, abstractions project, stable result shapes) so the core can be hosted as a service, GUI or MCP server.
 Change: User decided: the service owns the destination lock; the CLI works through the service. Unattended removal of originals becomes a config item. User asked for resume and watcher units.
+Branch: feature/smells-unit-13-host-settings
+Worktree: D:/MediaProcessing/MediaProcessing-wt/smells-unit-13
 
 ## Units
 
