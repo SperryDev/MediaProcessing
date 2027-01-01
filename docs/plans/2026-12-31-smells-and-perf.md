@@ -87,14 +87,16 @@ Problem: Execute blocks on Task.WhenAll(...).Wait(_timeout) with no token. Stop 
 - [ ] Done when all fake-based tests pass.
 
 ### Unit 8: GalleryPipeline: characterise, then split (after Unit 9)
-Status: pending
+Status: done
 
 Smell: GalleryPipeline.cs is 878 lines mixing input, dedup, repair, export and cleanup.
 
-- [ ] Run Unit 9 first, so line references are current.
-- [ ] Add characterisation tests for each gap: related-*.md for rotation and crop, errors-*.json, tiktok-done.txt, step-marker rerun, MoveAside of zips, Supply and CoverArt, duplicate Live Photo video handling, Restore of duplicates.jsonl, temp cleanup on failure. Fakes only.
-- [ ] Extract one stage per commit, tests green after each. Keep stage order (Supply before Dedup; places task started before repair). Nested Staged and Run become top-level internal files.
-- [ ] Done when characterisation tests pass unchanged and no stage exceeds a reviewed size.
+- [x] Run Unit 9 first, so line references are current.
+- [x] Add characterisation tests for each gap: related-*.md for rotation and crop, errors-*.json, tiktok-done.txt, step-marker rerun, MoveAside of zips, Supply and CoverArt, duplicate Live Photo video handling, Restore of duplicates.jsonl, temp cleanup on failure. Deviation: real tools (ExifTool, ImageMagick, ffmpeg) in Cli tests, not fakes, as the user chose.
+- [x] Extract one stage per commit, tests green after each. Keep stage order. Nested Staged and Run became top-level internal files; the stages are partial-class files of GalleryPipeline (Deliver, Dedup, Repair, Enrich, Chunk), not separate classes.
+- [x] Done when characterisation tests pass unchanged and no stage exceeds a reviewed size. Deviation: no size threshold was set; the largest file is GalleryPipeline.Chunk.cs at 216 lines. The user marked the unit done.
+
+Open: the rotation fixture needs camera tags to be related (see Unit 1 notes). Two intermittent failures were seen once each (ModelStoreTests, IntegrationDataTests); not investigated.
 
 ### Unit 9: Finish review of files not yet read (first)
 Status: done
