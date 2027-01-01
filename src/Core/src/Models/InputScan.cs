@@ -5,18 +5,23 @@ public sealed record InputScan(IReadOnlyList<string> Media, IReadOnlyList<string
 {
     private static readonly HashSet<string> MediaExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif", ".dng", ".cr2",
+        ".jpg", ".jpeg", ".jxl", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif", ".dng", ".cr2",
         ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2", ".mov", ".mp4", ".m4v", ".avi", ".3gp", ".mkv", ".wmv",
     };
 
     public static bool IsMedia(string path) => MediaExtensions.Contains(Path.GetExtension(path));
+
+    /// <summary>A file with no extension whose content is a still image. ExtensionRepair names it later.</summary>
+    private static bool IsExtensionlessStill(string path) =>
+        Path.GetExtension(path).Length == 0 && MediaProcessing.Core.Services.Repair.ContentSniffer.Extension(path) is not null;
 
     public static InputScan Scan(string folder)
     {
         var files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Where(f => !Path.GetRelativePath(folder, f).StartsWith(".mediaprocessing", StringComparison.OrdinalIgnoreCase))
             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .ToLookup(f => IsMedia(f) ? 0 : Path.GetExtension(f).Equals(".zip", StringComparison.OrdinalIgnoreCase) ? 1 : 2);
+            .ToLookup(f => IsMedia(f) || IsExtensionlessStill(f) ? 0
+                : Path.GetExtension(f).Equals(".zip", StringComparison.OrdinalIgnoreCase) ? 1 : 2);
         return new InputScan([.. files[0]], [.. files[1]], [.. files[2]]);
     }
 

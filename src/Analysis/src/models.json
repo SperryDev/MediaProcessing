@@ -19,14 +19,28 @@
       "file": "nudenet-320n.onnx",
       "url": "https://huggingface.co/deepghs/nudenet_onnx/resolve/44956a058794/320n.onnx",
       "sha256": "c15d8273adad2d0a92f014cc69ab2d6c311a06777a55545f2c4eb46f51911f0f",
-      "licence": "AGPL-3.0"
+      "licence": "AGPL-3.0 (unresolved: deepghs card says Apache-2.0; base YOLOv8 is AGPL-3.0; not cleared for commercial use)"
+    },
+    {
+      "name": "art",
+      "file": "art-encoder.onnx",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c5237/onnx/vision_model.onnx",
+      "sha256": "fd6e1402a588279d1723c7534d4bcba5bc0b14b47dfab0e46f8c47b8270d7d40",
+      "licence": "MIT"
+    },
+    {
+      "name": "scene",
+      "file": "places365-resnet18.onnx",
+      "url": "https://github.com/TurdiyevIslombek/koz-models/releases/download/models-v1/places365_resnet18.onnx",
+      "sha256": "f3ff46af262967b00a3f8cd69f415b722ea8e4c7cbfbdf8bdec67defcd40f124",
+      "licence": "CC BY 4.0 (Places365 weights, MIT CSAIL; attribution: Zhou et al., Places, TPAMI 2017). ONNX conversion in TurdiyevIslombek/koz-models (MIT). Input normalisation and softmax added in the conversion."
     },
     {
       "name": "outfit",
       "file": "segformer_b2_clothes.onnx",
       "url": "https://huggingface.co/mattmdjaga/segformer_b2_clothes/resolve/584abc1e1d26/onnx/model.onnx",
       "sha256": "a93a8dac171b5c1fcc53632a8bfc180bfd9759ea69a3e207451bb07f76add54f",
-      "licence": "NVIDIA SegFormer licence, non-commercial use"
+      "licence": "NVIDIA SegFormer licence, non-commercial use (unresolved: GitHub says MIT, HF tag 'other'; not cleared for commercial use)"
     }
   ]
 }

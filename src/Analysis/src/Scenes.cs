@@ -26,10 +26,10 @@ public static class Scenes
 
     public static IReadOnlyList<string> Categories => Names.Value;
 
-    /// <summary>The three likeliest places and the group of the first.</summary>
-    public static (string Group, IReadOnlyList<string> Places) Classify(IReadOnlyList<float> logits)
+    /// <summary>The three likeliest places and the group of the first. Takes the model's per-place scores (probabilities).</summary>
+    public static (string Group, IReadOnlyList<string> Places) Classify(IReadOnlyList<float> scores)
     {
-        var top = Scores.Softmax(logits).Select((p, i) => (p, i)).OrderByDescending(t => t.p).Take(3)
+        var top = scores.Select((p, i) => (p, i)).OrderByDescending(t => t.p).Take(3)
             .Select(t => Names.Value[t.i]).ToList();
         return (Groups.GetValueOrDefault(top[0], "general"), [.. top.Select(n => n.Replace('_', '-').Replace('/', '-'))]);
     }

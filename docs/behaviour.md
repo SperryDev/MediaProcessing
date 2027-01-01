@@ -26,13 +26,18 @@ comparison first shows it.
 - The language model never writes placeholder text.
 - Borderline blur is reported as uncertain, not unrecoverable.
 - Existing libraries are rescanned; old batch JSON is not imported.
+- A file with no capture date takes its last-write time and is tagged `pipeline:date-estimated:filetime`. It no
+  longer takes 2003-07-04 12:00, the old placeholder. Where the file is copied, that time is the copy time.
+- A file with no extension is named by its content when the content is a still or video: JPEG, PNG, WebP, GIF,
+  BMP, JPEG XL, HEIC/HEIF, AVIF, MOV, MP4, M4V, 3GP, AVI and MKV. TIFF-based raw files are not sniffed, because an
+  extensionless raw file would be named `.tif`.
 
 ## Capturing
 
 ```powershell
-pwsh -File tools/New-Fixtures.ps1 -OutputRoot F:\scratch\golden\fx
-pwsh -File tools/Invoke-Capture.ps1 -FixturePath F:\scratch\golden\fx\gallery -WorkPath F:\scratch\golden\run -ModulePath <module>\src
-pwsh -File tools/Export-Snapshot.ps1 -Path F:\scratch\golden\run\dest -SnapshotPath dest.json
+pwsh -File tools/New-Fixtures.ps1 -OutputRoot D:\MediaProcessing\scratch\golden\fx
+pwsh -File tools/Invoke-Capture.ps1 -FixturePath D:\MediaProcessing\scratch\golden\fx\gallery -WorkPath D:\MediaProcessing\scratch\golden\run -ModulePath <module>\src
+pwsh -File tools/Export-Snapshot.ps1 -Path D:\MediaProcessing\scratch\golden\run\dest -SnapshotPath dest.json
 ```
 
 The committed module stops at its first step (`Copy-ToTemp.ps1` flattens its summary rows), so the capture
@@ -75,7 +80,8 @@ screenshots, burst names, corrupt video. Real exports are used only if supplied.
 
 - NSFW uses NudeNet 320n. Each label group has its own threshold (explicit and topless 0.5, suggestive 0.65).
 - Videos are judged on three frames (10, 50 and 90 percent), not the first one.
-- Art, scene and outfit inputs are normalised with the ImageNet mean and deviation.
+- Dedup: an exception from duplicate detection is logged in the run's errors and the run continues with no duplicates removed. PowerShell rethrows and stops the run.
+- Scene input is raw RGB 0-255; the scene model normalises inside. Art input uses the CLIP mean and deviation. Outfit input is plain /255 scaling, with no mean or deviation (rule a30).
 - Outfit: a file name or shape cannot lift a picture with no visible clothing over the threshold.
 - Outfit: a picture without a detected face is scored too; the module skipped it.
 - Blur between the two limits is `pipeline:quality:uncertain-blur`, not unrecoverable.

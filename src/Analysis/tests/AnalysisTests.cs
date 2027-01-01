@@ -63,7 +63,30 @@ public sealed class AnalysisTests : IDisposable
         return [new Tensor(data, [1, 22, 2])];
     });
 
-    private static Fake Binary(float notArt, float art) => new((_, _) => [new Tensor([notArt, art], [1, 2])]);
+    private static Fake Embedding(float[] embedding) => new((_, _) => [new Tensor(embedding, [1, 512])]);
+
+    // An embedding on the line from a "not art" prompt to an "art" prompt whose art score is the target.
+    private static float[] EmbeddingWithArtScore(double target)
+    {
+        var prompts = ArtPrompts.Load();
+        float[] Mix(double w) =>
+            [.. Enumerable.Range(0, 512).Select(i => (float)((w * prompts.Art[0][i]) + ((1 - w) * prompts.NotArt[0][i])))];
+        var (low, high) = (0.0, 1.0);
+        for (var step = 0; step < 60; step++)
+        {
+            var middle = (low + high) / 2;
+            if (prompts.ArtProbability(Mix(middle)) < target)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+
+        return Mix((low + high) / 2);
+    }
 
     [Theory]
     [InlineData("""{"explicit":0.9}""", "safe")]
@@ -221,7 +244,7 @@ public sealed class AnalysisTests : IDisposable
     {
         var logits = new float[365];
         logits[Scenes.Categories.ToList().IndexOf(place)] = 10;
-        var art = Binary(0, 5);
+        var art = Embedding(ArtPrompts.Load().Art[0]);
 
         var pending = await Analyze(Picture("a.jpg"), new()
         {
@@ -235,11 +258,12 @@ public sealed class AnalysisTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0f, 0f, "art:borderline")]
-    [InlineData(1f, 0f, null)]
-    public async Task An_unsure_art_score_is_marked_borderline(float notArt, float art, string? keyword)
+    [InlineData(0.5, "art:borderline")]
+    [InlineData(0.0001, null)]
+    [InlineData(0.99, "art")]
+    public async Task An_unsure_art_score_is_marked_borderline(double target, string? keyword)
     {
-        var pending = await Analyze(Picture("a.jpg"), new() { ["art"] = Binary(notArt, art) });
+        var pending = await Analyze(Picture("a.jpg"), new() { ["art"] = Embedding(EmbeddingWithArtScore(target)) });
 
         Assert.Equal(keyword is null ? [] : [keyword], pending.Keywords);
     }
@@ -314,14 +338,11 @@ public sealed class AnalysisTests : IDisposable
 
     // MEDIAPROCESSING_TEST_OUTFITS names a folder of pictures that each show an outfit; they are never committed.
     [Fact]
-    [Trait("Category", "Integration")]
     public async Task Real_outfit_pictures_are_tagged()
     {
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
-            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_OUTFITS") is not { } outfits)
-        {
-            return;
-        }
+        var folder = IntegrationFiles.RequireFolder(
+            "MEDIAPROCESSING_TEST_MODELS", "face_detection_yunet_2023mar.onnx", "segformer_b2_clothes.onnx");
+        var outfits = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_OUTFITS");
 
         var files = new Dictionary<string, string>
         {
@@ -348,14 +369,10 @@ public sealed class AnalysisTests : IDisposable
 
     // MEDIAPROCESSING_TEST_NSFW names a folder of pictures and videos that should each be flagged; never committed.
     [Fact]
-    [Trait("Category", "Integration")]
     public async Task Real_nsfw_media_is_flagged()
     {
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder
-            || Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_NSFW") is not { } samples)
-        {
-            return;
-        }
+        var folder = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_MODELS", "320n.onnx");
+        var samples = IntegrationFiles.RequireFolder("MEDIAPROCESSING_TEST_NSFW");
 
         using var analyzer = new ImageAnalyzer(
             _runner, ["nsfw"],
@@ -418,18 +435,16 @@ public sealed class AnalysisTests : IDisposable
 
     // Runs the real models when MEDIAPROCESSING_TEST_MODELS names a folder holding them; CI has none.
     [Fact]
-    [Trait("Category", "Integration")]
     public async Task Real_models_accept_the_inputs_and_give_readable_outputs()
     {
-        if (Environment.GetEnvironmentVariable("MEDIAPROCESSING_TEST_MODELS") is not { } folder)
-        {
-            return;
-        }
+        var folder = IntegrationFiles.RequireFolder(
+            "MEDIAPROCESSING_TEST_MODELS", "320n.onnx", "face_detection_yunet_2023mar.onnx", "segformer_b2_clothes.onnx",
+            "places365-resnet18.onnx", "art-encoder.onnx");
 
         var files = new Dictionary<string, string>
         {
             ["nsfw"] = "320n.onnx", ["face"] = "face_detection_yunet_2023mar.onnx", ["outfit"] = "segformer_b2_clothes.onnx",
-            ["scene"] = "places365-resnet50.onnx", ["art"] = "art-classifier.onnx",
+            ["scene"] = "places365-resnet18.onnx", ["art"] = "art-encoder.onnx",
         };
         using var analyzer = new ImageAnalyzer(
             _runner, [.. files.Keys, "blur"],

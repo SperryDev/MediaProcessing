@@ -5,7 +5,7 @@ Paths are repo-relative. Line numbers refer to the files as they stand in this w
 
 ## Models
 
-- [change] Art classifier is an ONNX file at `src/requirements/models/art-classifier.onnx`, default path resolved in `src/helpers/system/ArtClassificationModel.ps1:39`; a configured `ai.models.artClassification.modelPath` overrides it (`ArtClassificationModel.ps1:27-36`). C#: model delivery and runtime changed.
+- [change] Art classifier is an ONNX file at `src/requirements/models/art-classifier.onnx`, default path resolved in `src/helpers/system/ArtClassificationModel.ps1:39`; a configured `ai.models.artClassification.modelPath` overrides it (`ArtClassificationModel.ps1:27-36`). C#: the art model is the CLIP ViT-B/32 image encoder (Xenova ONNX, MIT), downloaded at install from `models.json` and SHA-256 checked. Its 512-d embedding is scored in `ArtPrompts.cs` against committed prompt embeddings (`art-prompts.json`, from `tools/build-art-prompts.py`). Nothing is built at install for art.
 - [bug] Art model manifest entry points at the Microsoft ResNet-50 ImageNet export (1000 classes), not an art/not-art classifier (`src/requirements/models/model-manifest.json`, `artClassifier.downloadUrl`). `Invoke-OnnxInference` scores any output that is not 1- or 2-wide as 0.0 (`src/helpers/system/OnnxInference.ps1:413`), so such a model yields score 0 for every image.
 - [change] Scene classifier is Places365 ResNet-50 at `src/requirements/models/places365-resnet50.onnx` (`src/helpers/system/SceneClassificationModel.ps1:17`). C#: model delivery and runtime changed.
 - [bug] `Classify-SceneMedia` does not read `sceneClassifier.enabled`; it runs whenever the model file is present (`src/steps/Classify-SceneMedia.ps1:47`). Defaults say disabled (`src/helpers/system/GlobalSettings.ps1:371`).
@@ -24,7 +24,7 @@ Paths are repo-relative. Line numbers refer to the files as they stand in this w
 ## Preprocessing
 
 - [keep] Generic ONNX path: decode, RGB order, scale to [0,1] by /255, no mean/std normalisation, stretch to model H x W, dynamic axis falls back to 224 (`src/helpers/system/OnnxInference.ps1:238-240`, `351-353`, `503-505`).
-- [bug] ImageNet-trained art model and Places365 expect mean/std normalisation; none is applied (`OnnxInference.ps1:503-505`; `SceneClassificationModel.ps1:586-588`, `805-807`).
+- [bug] ImageNet-trained art model and Places365 expect mean/std normalisation; none is applied (`OnnxInference.ps1:503-505`; `SceneClassificationModel.ps1:586-588`, `805-807`). C#: scene uses ImageNet mean/std; art uses CLIP mean/std (the CLIP image encoder); outfit uses plain /255 (rule a30).
 - [change] Stretch to square input without aspect preservation or crop (`SceneClassificationModel.ps1:569-570`, `787-788`; `OnnxInference.ps1` bitmap draw).
 - [change] Parallel inference is capped by `ThrottleLimit`; batch size forced to 1 per run call (`OnnxInference.ps1:244`, `258-261`). C#: model delivery and runtime changed.
 - [keep] Outfit preprocessing: 512x512 bitmap, /255 scale, same channel order (`Detect-OutfitMedia.ps1:301-335`).
@@ -45,7 +45,7 @@ Paths are repo-relative. Line numbers refer to the files as they stand in this w
 - [keep] Outfit threshold 0.45 (`Detect-OutfitMedia.ps1:1`, `195`); base score = min(1, clothing fraction x 4) (`Detect-OutfitMedia.ps1:459`).
 - [keep] Outfit boosts: portrait +0.05, entropy < 5.5 +0.05, face y < 0.40 +0.05, mirror/selfie filename +0.08, fashion filename token +0.08, fitting-room software +0.08; capped at 1.0 (`Detect-OutfitMedia.ps1:155-156`, `171-174`, `178-179`, `189-194`).
 - [bug] Outfit filename boosts can push a non-outfit image over threshold on filename alone (`Detect-OutfitMedia.ps1:178-179`).
-- [keep] Outfit gate: no face region, NSFW flagged/positive, or art status = art, skips inference (`Detect-OutfitMedia.ps1:86-106`).
+- [change] Outfit gate: NSFW flagged/positive or art status = art skips inference (`Detect-OutfitMedia.ps1:86-106`). Outfit runs without a face region or face model; the C# port keeps it on (decided 2026-12-30).
 - [change] Blur: variance >= 60 usable; 15 <= variance < 60 borderline sent to LLM; < 15 unrecoverable (`Detect-BlurImages.ps1:6-7`, `141-153`). C#: model delivery and runtime changed.
 - [bug] Borderline LLM result without an explicit `intentional-blur` flag is treated as unrecoverable; placeholder LLM output never contains that flag, so every borderline image is rejected (`Detect-BlurImages.ps1:185-199`, `LocalLlmWrapper.ps1:215`).
 - [keep] NSFW default confidence 0.5 (`src/helpers/system/ContentModeration.ps1:19`; `GlobalSettings.ps1:359`).
@@ -91,8 +91,8 @@ Paths are repo-relative. Line numbers refer to the files as they stand in this w
 
 ## Encoder arguments
 
-- [keep] Vendor preference: NVIDIA h264_nvenc, hevc_nvenc, h264_qsv, hevc_qsv, libx264; AMD h264_amf, hevc_amf, qsv, libx264; Intel qsv then libx264 (`src/helpers/system/GpuDetection.ps1:164-169`).
-- [keep] Ada (compute capability >= 8.9) prepends av1_nvenc; Turing >= 7.0, Pascal > 0 are labels only (`GpuDetection.ps1:178-186`).
+- [change] Vendor preference: NVIDIA h264_nvenc, hevc_nvenc, h264_qsv, hevc_qsv, libx264; AMD h264_amf, hevc_amf, libx264; Intel qsv then libx264 (`src/helpers/system/GpuDetection.ps1:164-169`). C#: the AMD list drops `qsv`, which is not an ffmpeg encoder name; a GPU with no list falls back to libx264.
+- [change] Ada (compute capability >= 8.9) prepends av1_nvenc; Turing >= 7.0, Pascal > 0 are labels only (`GpuDetection.ps1:178-186`). C#: av1_nvenc is tried only on NVIDIA Ada or newer, and never on an unknown GPU.
 - [keep] av1_nvenc: `-c:v av1_nvenc -preset p7 -cq 28 -b:v 0` (`GpuDetection.ps1:77`).
 - [keep] h264_nvenc / hevc_nvenc: `-preset p7 -cq 19 -b:v 0` (`GpuDetection.ps1:78-79`).
 - [keep] h264_amf: `-quality quality -rc cqp -qp_i 18 -qp_p 20`; hevc_amf: `-qp_i 20 -qp_p 22` (`GpuDetection.ps1:80-81`).

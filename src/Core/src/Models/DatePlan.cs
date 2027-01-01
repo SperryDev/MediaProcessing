@@ -25,11 +25,20 @@ public sealed partial record DatePlan(CaptureDate Date, DateOrigin Origin)
         return CaptureDate.Parse(text)?.Local;
     }
 
-    public static DatePlan For(MediaTags tags, string fileName)
+    /// <summary>The file's last write time, or null when the file is not on disk.</summary>
+    public static DateTime? FileTime(string path) =>
+        File.Exists(path) ? DateTime.SpecifyKind(File.GetLastWriteTime(path), DateTimeKind.Unspecified) : null;
+
+    public static DatePlan For(MediaTags tags, string fileName, DateTime? fileTime = null)
     {
         var named = FromName(fileName) is { } local ? new CaptureDate(local, null) : null;
-        return CaptureDate.Best(tags, Path.GetExtension(fileName), named) is { } date
-            ? new DatePlan(date, ReferenceEquals(date, named) ? DateOrigin.FileName : DateOrigin.Tags)
+        if (CaptureDate.Best(tags, Path.GetExtension(fileName), named) is { } date)
+        {
+            return new DatePlan(date, ReferenceEquals(date, named) ? DateOrigin.FileName : DateOrigin.Tags);
+        }
+
+        return fileTime is { } when
+            ? new DatePlan(new CaptureDate(when, null), DateOrigin.FileTime)
             : new DatePlan(new CaptureDate(Sentinel, null), DateOrigin.Unknown);
     }
 }

@@ -26,6 +26,9 @@ public sealed class ImageAnalyzer(
         ["pipeline:quality:filter-effects", "pipeline:quality:intentional-blur"];
     private static readonly float[] Mean = [0.485f, 0.456f, 0.406f];
     private static readonly float[] Deviation = [0.229f, 0.224f, 0.225f];
+    private static readonly float[] ClipMean = [0.48145466f, 0.4578275f, 0.40821073f];
+    private static readonly float[] ClipDeviation = [0.26862954f, 0.26130258f, 0.27577711f];
+    private static readonly Lazy<ArtPrompts> Prompts = new(ArtPrompts.Load);
     private readonly Dictionary<string, IModel?> _models = [];
 
     public async Task AnalyzeAsync(
@@ -90,7 +93,7 @@ public sealed class ImageAnalyzer(
             && await ModelAsync("outfit", cancellation).ConfigureAwait(false) is { } clothes)
         {
             var input = await PixelsAsync(picture, 512, letterbox: false, workFolder, cancellation).ConfigureAwait(false);
-            var output = clothes.Run(Normalized(input), [1, 3, 512, 512])[0];
+            var output = clothes.Run(Unit(input), [1, 3, 512, 512])[0];
             var (score, flags) = Outfits.Classify(
                 output, height > width, faces is { Count: > 0 } ? faces[0].Y : null, System.IO.Path.GetFileName(path));
             if (score >= _needed.Outfit)
@@ -174,7 +177,7 @@ public sealed class ImageAnalyzer(
         }
 
         var input = await PixelsAsync(path, 224, letterbox: false, work, cancellation).ConfigureAwait(false);
-        var (group, places) = Scenes.Classify(model.Run(Normalized(input), [1, 3, 224, 224])[0].Data);
+        var (group, places) = Scenes.Classify(model.Run(Planes(input, v => v, swap: false), [1, 3, 224, 224])[0].Data);
         pending.AddKeyword("pipeline:place:" + group);
         foreach (var place in places)
         {
@@ -195,7 +198,7 @@ public sealed class ImageAnalyzer(
         }
 
         var input = await PixelsAsync(path, 224, letterbox: false, work, cancellation).ConfigureAwait(false);
-        var score = Scores.Softmax(model.Run(Normalized(input), [1, 3, 224, 224])[0].Data)[1];
+        var score = Prompts.Value.ArtProbability(model.Run(ClipNormalized(input), [1, 3, 224, 224])[0].Data);
         if (score < (float)_needed.ArtBorderline)
         {
             return false;
@@ -331,13 +334,20 @@ public sealed class ImageAnalyzer(
         return data;
     }
 
-    private static float[] Normalized(byte[] rgb)
+    private static float[] Normalized(byte[] rgb) => Normalized(rgb, Mean, Deviation);
+
+    /// <summary>Plain 0-1 scaling, no mean or deviation (the outfit model, rule a30).</summary>
+    private static float[] Unit(byte[] rgb) => Planes(rgb, v => v / 255f, swap: false);
+
+    private static float[] ClipNormalized(byte[] rgb) => Normalized(rgb, ClipMean, ClipDeviation);
+
+    private static float[] Normalized(byte[] rgb, float[] mean, float[] deviation)
     {
         var data = Planes(rgb, v => v / 255f, swap: false);
         var count = rgb.Length / 3;
         for (var i = 0; i < data.Length; i++)
         {
-            data[i] = (data[i] - Mean[i / count]) / Deviation[i / count];
+            data[i] = (data[i] - mean[i / count]) / deviation[i / count];
         }
 
         return data;

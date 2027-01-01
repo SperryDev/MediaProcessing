@@ -31,10 +31,18 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
-    public void Art_without_a_model_path_is_asked_for_only_when_built_in()
+    public void Art_is_asked_for_without_a_model_file_because_it_is_downloaded()
     {
         using var ai = Compose(Settings.Default with { Ai = ["art"] });
 
-        Assert.Equal(BundledModels.Has("art"), ai.Analyzer is not null);
+        Assert.NotNull(ai.Analyzer);
+    }
+
+    [Fact]
+    public void Scene_is_asked_for_without_a_model_file_because_it_is_downloaded()
+    {
+        using var ai = Compose(Settings.Default with { Ai = ["scene"] });
+
+        Assert.NotNull(ai.Analyzer);
     }
 }

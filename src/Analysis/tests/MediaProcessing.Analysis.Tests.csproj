@@ -23,6 +23,8 @@
     <Using Include="Xunit" />
     <Using Include="MediaProcessing.Core.Tests" />
     <Compile Include="..\..\Core\tests\TempFolder.cs" Link="TempFolder.cs" />
+    <Compile Include="..\..\Cli\tests\IntegrationData.cs" Link="IntegrationData.cs" />
+    <Compile Include="..\..\Cli\tests\IntegrationFiles.cs" Link="IntegrationFiles.cs" />
   </ItemGroup>
 
   <ItemGroup>

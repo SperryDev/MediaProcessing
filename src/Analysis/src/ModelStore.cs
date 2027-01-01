@@ -5,16 +5,23 @@ using MediaProcessing.Core.Models;
 namespace MediaProcessing.Analysis;
 
 /// <summary>
-/// Finds a model: a path the user set, else one built into the assembly, else a verified copy in the model folder,
-/// else a download. A downloaded file gets its final name only after its hash matches; an interrupted download
-/// continues where it stopped.
+/// Finds a model: a path the user set, else a model built into the model folder by the install, else a verified copy
+/// in the model folder, else a download. A downloaded file gets its final name only after its hash matches; an
+/// interrupted download continues where it stopped.
 /// </summary>
 public sealed class ModelStore(
     IReadOnlyList<ModelEntry> manifest, string folder, IReadOnlyDictionary<string, string> customPaths,
-    HttpClient? http, TimeSpan? timeout = null, Func<string, Stream?>? bundled = null)
+    HttpClient? http, TimeSpan? timeout = null)
 {
-    // The language model is several gigabytes; the others are small.
-    private TimeSpan Limit(string name) => timeout ?? TimeSpan.FromMinutes(name == "llm" ? 30 : 5);
+    // The language model is several gigabytes; the ONNX Runtime package is large; the others are small.
+    public static TimeSpan TimeLimitFor(string name) => name switch
+    {
+        "llm" => TimeSpan.FromMinutes(30),
+        "onnxRuntime" => TimeSpan.FromMinutes(10),
+        _ => TimeSpan.FromMinutes(5),
+    };
+
+    private TimeSpan Limit(string name) => timeout ?? TimeLimitFor(name);
 
     public async Task<string> ResolveAsync(string name, CancellationToken cancellation)
     {
@@ -23,15 +30,6 @@ public sealed class ModelStore(
             return File.Exists(custom)
                 ? custom
                 : throw new ModelUnavailableException($"The path set for model '{name}' does not exist: {custom}");
-        }
-
-        var built = (bundled ?? BundledModels.Open)(name);
-        if (built is not null)
-        {
-            await using (built.ConfigureAwait(false))
-            {
-                return await UnpackAsync(name, built, cancellation).ConfigureAwait(false);
-            }
         }
 
         var entry = manifest.FirstOrDefault(e => e.Name == name)
@@ -70,27 +68,6 @@ public sealed class ModelStore(
         {
             File.Delete(part);
             throw new ModelUnavailableException($"The download of model '{name}' does not match its hash.");
-        }
-
-        File.Move(part, target, overwrite: true);
-        return target;
-    }
-
-    // ONNX Runtime loads from a file. The size tells whether an earlier copy is still the built-in one.
-    private async Task<string> UnpackAsync(string name, Stream model, CancellationToken cancellation)
-    {
-        var target = Path.Combine(folder, name + "-bundled.onnx");
-        if (File.Exists(target) && new FileInfo(target).Length == model.Length)
-        {
-            return target;
-        }
-
-        Directory.CreateDirectory(folder);
-        var part = target + ".part";
-        var output = File.Create(part);
-        await using (output.ConfigureAwait(false))
-        {
-            await model.CopyToAsync(output, cancellation).ConfigureAwait(false);
         }
 
         File.Move(part, target, overwrite: true);

@@ -8,9 +8,9 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   RawTherapee and cjxl are not installed on the development machine.
 - `rescan` is not wired to the CLI (unit 13).
 - Peak memory of the 100,000-record store test is not recorded (unit 3).
-- `ExifCheck` findings are repaired in the pipeline only for a GPS value whose sign contradicts its reference. Every
-  other finding is written as a `pipeline:exif-check:<Field>` keyword and not fixed. Date findings are reported only,
-  since choosing the right date needs a decision. Its date rule ignores ModifyDate, unlike the module's consistency check.
+- `ExifCheck` reports date, offset and GPS tag problems, but nothing calls it yet: the repair pass and output do not
+  use it. Its date rule ignores ModifyDate, unlike the module's consistency check. Wiring it in needs a decision on
+  what a finding does (repair, skip or report).
 - The Quick Sync arguments carry over the module's `-preset p1`, which is an NVENC preset name, so the Quick Sync
   test encode probably fails and libx264 is used. No Intel hardware was available to check.
 - `pipeline:tz-uncertain` marks an offset that came only from the home time zone. The module wrote it on a low
@@ -20,7 +20,7 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - After the split into component projects, output matched the earlier layout with AI off. No run with real models
   has been compared with old output yet.
 - Old-output comparison: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip` in the
-  test archive) is extracted to `F:/scratch/golden/in`. The .NET run (AI off, no place lookups) delivered 369 and set aside
+  test archive) is extracted to `D:/MediaProcessing/scratch/golden/in`. The .NET run (AI off, no place lookups) delivered 369 and set aside
   6 duplicates, with no errors. Dates, layout and metadata compared by counts only (no file matches the old output by
   content, because metadata writes change the bytes):
   - Layout: the old output keeps original names in one flat `library` folder with 128 sidecars; the new run renames
@@ -35,10 +35,15 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
     survives conversion (checked on one file with ffmpeg and exiftool; the app's own encoder is not checked).
   - DNG: all 15 kept as `.dng` because `.dng` is not in the RAW extension list, so conversion returns unchanged and
     RawTherapee is never called for them.
-  - 4 extensionless files (`1686263397939`, `1686263883376`, each with a ` (2)` copy) are in neither the output nor the
-    database, so the scan dropped them without an error.
-- Model builds need Python 3.13 and about 1.5 GB of downloads on the first build. The scene weights come over plain HTTP
-  and are checked by hash (`docs/models.md`).
+  - 4 extensionless files (`1686263397939`, `1686263883376`, each with a ` (2)` copy) were dropped silently. Fixed:
+    extensionless stills now enter the scan (`adcf5ca`). On the rerun one came out as `IMG_2026-01-04_001.JXL` and
+    three went to `Duplicates`. The `1686263397939` pair was judged a duplicate of another library file; which one
+    is not checked.
+- Undated files take their file time (not 2003-07-04 12:00). File times are extraction dates in the test folder.
+- Extensionless TIFF and raw files are not identified by content, so they stay unprocessed.
+- Cli and Analysis test projects are not run for the format change. Analysis is tied to the integration tests.
+- The scene model is a downloaded ResNet-18 from a community conversion (`TurdiyevIslombek/koz-models`). Its accuracy
+  was checked on 23 sample pictures only, and its licence is CC BY with the conversion repo under MIT (`docs/models.md`).
 - Tests for most units were written together with the code, without a recorded failing run.
 - Golden comparison of enrichment (unit 9) also runs in unit 13. Lens fields EXIF:FocalLength and
   EXIF:FocalLengthIn35mmFormat are not approved fields and are not written.
@@ -97,3 +102,37 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   likeness and have not been checked by eye.
 - A raw file judged by its layout is not checked for damage inside a tile. Its face regions are measured on the
   preview.
+## Parity gaps (2026-12-30)
+
+- c106: done. JPEG and PNG stills (not Display P3) are encoded with cjxl `--quality 90 --effort 7` (JPEG with `--lossless_jpeg=0`) and named `.JXL`. Base tests stub cjxl (`CjxlStub`); integration tests use the installed cjxl.
+- c135: closed as no gap. Thumbnailer uses no hardware decode, so the software decode step is not needed; no change made.
+- c101: when ImageMagick is missing, the run fails. Decided: the installer will supply it, so no skip path.
+- a48: outfit scoring runs without a face model (decided; the test asserts this).
+- c179: rotation pairs share a group and role in the output, but the `related-*.md` report line does not show them.
+- a108: the NSFW settings record is nested in `Settings.cs`, not in its own file.
+- m9: the existing test `Videos_prefer_the_media_date_and_stills_the_original_date` was renamed and its still expectation changed to the new order. Confirm.
+- a31, a46: the C# outfit scorer has no entropy input, so the entropy boost (< 5.5, +0.05) is not applied. The
+  fashion filename token (+0.08) and the fitting-room software boost (+0.08) are not implemented either. Gap; not fixed.
+- m147: metadata.md describes the PowerShell order (format, then resolution). The C# order is true resolution, then
+  megapixels (core-steps.md:155, [change]). Documented difference; the test asserts the C# order.
+- m100: the PowerShell AllDates bug (ISO with Z) does not occur in C#; the test checks EXIF form.
+- c14: edit naming (`-edit-N`, core-steps.md:14) is not covered by a C# test. Two edit-signalled records give one edit
+  and one ambiguous (core-steps.md:183), which the dedup test asserts.
+- c197, c198: tested in `ParityDedupRuleTests`. The dedup exception is logged and the run continues; PowerShell rethrows and stops (documented difference in `docs/behaviour.md`).
+- D7: outfit scoring passed on 14 real pictures. Preprocessing a30 has a unit test; a26 has one.
+- The 47 untested rules: 31 candidates are covered by the rule tests; the remaining 16 are unknown (see the plan).
+
+## Open decisions (2026-12-31)
+
+- DNG: 15 files kept as `.dng` because `.dng` is not in the RAW list, so they are never converted. Decide whether they should be converted.
+- Rights tags: the pipeline writes `DataMining`, `Marked` and `UsageTerms` (`Enricher.cs`). The input has none of them. Decide whether to keep this default.
+- Duplicate match: the `1686263397939` pair was judged a duplicate of another library file. Check which file.
+- Cleanup: remove the merged worktrees and branches (`outfit-check`, `open-items-docs`, `parity-verify`, `undated-date-fix`) once confirmed.
+- Accuracy: scene and art models are unmeasured beyond small sets. Needs a labelled test set.
+
+## Release and CI (2026-12-31)
+
+- CI does not run on pushes to `wip`: the workflow triggers on pushes to `main` and on PRs only. Decide whether `wip` needs a trigger.
+- Licences: NudeNet 320n (deepghs card says Apache-2.0; base YOLOv8 is AGPL-3.0) and SegFormer-B2 clothes (GitHub says MIT; Hugging Face tag `other`; NVIDIA terms may apply) are unresolved. Both are marked in `models.json` and `docs/models.md`. Needs a legal decision before commercial use.
+- Package size: about 450 MB with the embedded models, over the 250 MB nuget.org limit.
+- Worktree `D:\MediaProcessing\MediaProcessing-wt\exif-repair-merge` is an empty folder that is locked by a running process. Restart the app, then delete it.

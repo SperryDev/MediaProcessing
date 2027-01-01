@@ -53,6 +53,7 @@ public sealed class ConversionTests : IDisposable
     [Fact]
     public async Task A_video_becomes_mp4_with_its_date()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var source = Video();
         _exiftool.Execute(["-overwrite_original", "-CreateDate=2021:06:15 10:20:30", source]);
 
@@ -89,7 +90,8 @@ public sealed class ConversionTests : IDisposable
     [Fact]
     public async Task A_larger_re_encode_delivers_the_source()
     {
-        var source = Make("a.jpg", "-size", "64x64", "plasma:", "-quality", "20");
+        // JPEG and PNG stills change format to JPEG XL, which is kept even when larger; WebP stays WebP.
+        var source = Make("a.webp", "-size", "64x64", "plasma:", "-quality", "20");
 
         var result = await Convert(Converter(), source);
 
@@ -147,6 +149,7 @@ public sealed class ConversionTests : IDisposable
     [Fact]
     public async Task An_existing_output_name_is_not_overwritten()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var source = Video();
         _temp.File("clip.mp4", "someone else");
 
@@ -199,6 +202,7 @@ public sealed class ConversionTests : IDisposable
     [InlineData("a.mov", "CoverArt")]
     public async Task A_thumbnail_is_embedded(string name, string tag)
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var source = name.EndsWith(".mov", StringComparison.Ordinal) ? Video("a.mov") : Make(name, "-size", "800x600", "xc:blue");
         if (name.EndsWith(".mov", StringComparison.Ordinal))
         {
@@ -236,8 +240,17 @@ public sealed class ConversionTests : IDisposable
         await new MediaConverter(runner, _exiftool, new ConversionOptions { SrgbProfile = "srgb.icc" })
             .ConvertAsync(_temp.File("a.jpg", "x"), tags, CancellationToken.None);
 
-        var arguments = runner.Calls.Single(c => c.Tool == "magick").Arguments;
-        Assert.Equal(transformed, arguments.Contains("srgb.icc"));
+        if (transformed)
+        {
+            var arguments = runner.Calls.Single(c => c.Tool == "magick").Arguments;
+            Assert.Contains("srgb.icc", arguments);
+        }
+        else
+        {
+            // An sRGB JPEG needs no profile change, so it goes to cjxl rather than magick.
+            Assert.DoesNotContain(runner.Calls, c => c.Tool == "magick");
+            Assert.Single(runner.Calls, c => c.Tool == "cjxl");
+        }
     }
 
     [Fact]
@@ -263,6 +276,25 @@ public sealed class ConversionTests : IDisposable
         Assert.Equal(Path.Combine(folder, "_generic.pp3"), used["4.nef"]);
         Assert.Contains("[RAW Bayer]", File.ReadAllText(used["1.nef"]), StringComparison.Ordinal);
         Assert.Equal("mine", File.ReadAllText(used["4.nef"]));
+    }
+
+    [Fact]
+    public async Task Cameras_whose_names_normalise_alike_share_one_profile()
+    {
+        var folder = Path.Combine(_temp.Path, "profiles");
+        var runner = new Refusing();
+        var raw = new MediaTags(new Dictionary<string, string> { ["Make"] = "NIKON CORPORATION", ["Model"] = "NIKON CORPORATION Z6" });
+        var tidy = new MediaTags(new Dictionary<string, string> { ["Make"] = "Nikon", ["Model"] = "Z6" });
+
+        using var converter = new MediaConverter(
+            runner, _exiftool, new ConversionOptions { ProfileFolder = folder, RawTherapee = "rt" });
+        await converter.ConvertAllAsync(
+            [(_temp.File("1.nef", "x"), raw), (_temp.File("2.nef", "x"), tidy), (_temp.File("3.nef", "x"), tidy)],
+            CancellationToken.None);
+
+        var used = runner.Calls.Where(c => c.Tool == "rt")
+            .Select(c => c.Arguments[c.Arguments.IndexOf("-p") + 1]).Distinct().ToList();
+        Assert.Equal([Path.Combine(folder, "Nikon-Z6.pp3")], used);
     }
 
     [Theory]
@@ -298,6 +330,34 @@ public sealed class ConversionTests : IDisposable
 
         Assert.Equal(ConversionOutcome.Unchanged, result.Outcome);
         Assert.Empty(runner.Calls);
+    }
+
+    [Theory]
+    [InlineData("a.jpg")]
+    [InlineData("a.png")]
+    public async Task Cjxl_encodes_jpeg_and_png_stills_at_quality_90_effort_7(string name)
+    {
+        var runner = new Refusing();
+
+        await new MediaConverter(runner, _exiftool, new ConversionOptions())
+            .ConvertAsync(_temp.File(name, "x"), MediaTagsOf.Empty, CancellationToken.None);
+
+        var call = Assert.Single(runner.Calls, c => c.Tool == "cjxl");
+        Assert.Contains("--quality 90 --effort 7", string.Join(' ', call.Arguments), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("a.heic")]
+    [InlineData("a.bmp")]
+    public async Task Cjxl_is_not_used_for_other_formats(string name)
+    {
+        var runner = new Refusing();
+
+        await new MediaConverter(runner, _exiftool, new ConversionOptions())
+            .ConvertAsync(_temp.File(name, "x"), MediaTagsOf.Empty, CancellationToken.None);
+
+        Assert.DoesNotContain(runner.Calls, c => c.Tool == "cjxl");
+        Assert.Contains(runner.Calls, c => c.Tool == "magick");
     }
 
     [Theory]
@@ -347,6 +407,7 @@ public sealed class ConversionTests : IDisposable
     [Fact]
     public async Task A_frame_is_used_even_when_ffmpeg_reports_failure()
     {
+        if (Environment.GetEnvironmentVariable("CI") == "true") Assert.Skip("Needs ffmpeg and ImageMagick from an install; skipped on CI.");
         var runner = new FailsAfterWriting(Make("frame.jpg", "-size", "64x64", "xc:green"));
         var source = (await Convert(Converter(), Video("a.mov"))).Delivered;
 
@@ -396,6 +457,21 @@ public sealed class ConversionTests : IDisposable
         Assert.Contains(runner.Grabs, g => g.IndexOf("-ss", StringComparison.Ordinal) < g.IndexOf("-i ", StringComparison.Ordinal));
         Assert.Contains(runner.Grabs, g => g.IndexOf("-ss", StringComparison.Ordinal) > g.IndexOf("-i ", StringComparison.Ordinal));
         Assert.Contains(runner.Grabs, g => g.Contains("+genpts", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_frame_retry_order_is_fast_seek_then_post_input_seek_then_genpts()
+    {
+        var runner = new NoFrames();
+
+        await new Thumbnailer(runner, _exiftool).EmbedAsync(_temp.File("a.mp4", "x"), CancellationToken.None);
+
+        var first = runner.Grabs.Take(3).ToList();
+        Assert.Equal(3, first.Count);
+        Assert.True(first[0].IndexOf("-ss", StringComparison.Ordinal) < first[0].IndexOf("-i ", StringComparison.Ordinal));
+        Assert.True(first[1].IndexOf("-i ", StringComparison.Ordinal) < first[1].IndexOf("-ss", StringComparison.Ordinal));
+        Assert.DoesNotContain("+genpts", first[1], StringComparison.Ordinal);
+        Assert.Contains("+genpts", first[2], StringComparison.Ordinal);
     }
 
     [Fact]

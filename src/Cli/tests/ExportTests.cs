@@ -57,7 +57,7 @@ public sealed class ExportTests : IDisposable
             new PipelineServices(_runner, _exiftool, new Geocoder(new HttpClient(), enabled: false), (_, _) => Task.FromResult(true))
             {
                 Importers = ExportImporters.All(),
-                CreateConverter = () => new MediaConverter(_runner, _exiftool, new ConversionOptions()),
+                CreateConverter = () => new MediaConverter(new CjxlStub(_runner), _exiftool, new ConversionOptions()),
                 CreateThumbnailer = () => new Thumbnailer(_runner, _exiftool),
                 Downloads = downloads,
                 Wait = (_, _) => Task.CompletedTask,
@@ -186,6 +186,23 @@ public sealed class ExportTests : IDisposable
 
         Assert.Empty(summary.Errors);
         Assert.Equal("first", Read(Assert.Single(Delivered())).Find("Description"));
+    }
+
+    [Fact]
+    public async Task Instagram_a_file_under_other_is_imported_not_skipped()
+    {
+        var picture = Picture(Path.Combine(_temp.Path, "in", "b.jpg"));
+        var profile = Text("p.json", """{"profile_user":[{"string_map_data":{"Username":{"value":"sam"}}}]}""");
+        var other = Text("other.json", """
+            [{"title":"kept","media":[{"uri":"media/other/b.jpg","creation_timestamp":1623751200}]}]
+            """);
+        Zip("instagram-sam-2021-07-01-d.zip", ("personal_information/personal_information.json", profile),
+            ("your_instagram_activity/other/other_1.json", other), ("media/other/b.jpg", picture));
+
+        var summary = await Run(PipelineKind.Instagram);
+
+        Assert.Empty(summary.Errors);
+        Assert.Equal("kept", Read(Assert.Single(Delivered())).Find("Description"));
     }
 
     [Fact]
