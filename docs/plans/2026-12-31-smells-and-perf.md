@@ -31,7 +31,8 @@ Problem: oversubscription from multithreaded magick and ffmpeg was observed duri
 - [ ] Done when the cap test passes and print order is deterministic.
 
 ### Unit 3: Fingerprinter: cancellation through the call chain
-Status: pending
+Status: done
+Commit: d3c8a99
 
 Problem: MediaFingerprinter.Run blocks with GetAwaiter().GetResult() and CancellationToken.None, so Ctrl+C cannot stop a running tool.
 
