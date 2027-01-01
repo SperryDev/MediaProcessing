@@ -8,6 +8,8 @@ namespace MediaProcessing.Core.Services.Tools;
 /// <summary>Runs one external program. Arguments are passed as a list, so paths need no quoting.</summary>
 public sealed class ProcessRunner : IProcessRunner
 {
+    private const string MagickThreadLimit = "1";
+
     public async Task<ToolResult> RunAsync(
         string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
     {
@@ -25,6 +27,9 @@ public sealed class ProcessRunner : IProcessRunner
         {
             start.ArgumentList.Add(argument);
         }
+
+        // Several of these run at once; each multithreaded magick would otherwise take every core.
+        start.Environment["MAGICK_THREAD_LIMIT"] = MagickThreadLimit;
 
         using var process = Process.Start(start) ?? throw new ToolFailedException($"Could not start '{fileName}'.");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
