@@ -45,7 +45,7 @@ public sealed class PipelineHost : IDisposable
         };
         var parts = components(settings, runner, exiftool);
         var services = new PipelineServices(
-            runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner, paths.ScannerPath))
+            runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner, paths))
         {
             Importers = parts.Importers,
             CreateConverter = parts.CreateConverter,
@@ -66,8 +66,9 @@ public sealed class PipelineHost : IDisposable
     }
 
     // Without a scanner nothing may be processed.
-    private static Func<string, CancellationToken, Task<bool>> Scanner(IProcessRunner runner, string path) =>
-        File.Exists(path)
-            ? new DefenderScanner(runner, path).IsCleanAsync
-            : (_, _) => throw new FatalRunException("Microsoft Defender was not found, so files cannot be scanned.");
+    private static Func<string, CancellationToken, Task<bool>> Scanner(IProcessRunner runner, HostPaths paths) =>
+        paths.Scan
+            ?? (File.Exists(paths.ScannerPath)
+                ? new DefenderScanner(runner, paths.ScannerPath).IsCleanAsync
+                : (_, _) => throw new FatalRunException("Microsoft Defender was not found, so files cannot be scanned."));
 }
