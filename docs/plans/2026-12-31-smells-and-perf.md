@@ -127,7 +127,7 @@ Problem: PipelineHandler.cs calls .GetAwaiter().GetResult() at about lines 39, 7
 - [ ] Done when no GetResult remains in src/Cli/src and tests are green.
 
 ### Unit 11: Core: move the composition root out of Cli
-Status: pending
+Status: done (HostTools in 5015b87; fixture test in 3f9c812). Lite gate: Core 341 passed, Cli 188 passed.
 
 Problem: PipelineHandler.Run builds ProcessRunner, ExifToolSession, HttpClient, AiServices and PipelineServices itself. A service, GUI or MCP host would have to copy this wiring.
 
