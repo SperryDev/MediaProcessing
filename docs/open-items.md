@@ -15,8 +15,8 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   test encode probably fails and libx264 is used. No Intel hardware was available to check.
 - `pipeline:tz-uncertain` marks an offset that came only from the home time zone. The module wrote it on a low
   timezone confidence that none of its own code ever set, so this trigger is a new choice.
-- CI has never run and the package has never been published: nothing is pushed to GitHub yet. Branch protection
-  for `main` and `dev` is set after the first CI run.
+- The package has not been published. CI runs on pull requests and passed on PR 8. Branch protection for `main`
+  and `dev` is not checked here.
 - After the split into component projects, output matched the earlier layout with AI off. No run with real models
   has been compared with old output yet.
 - Old-output comparison: the old run's output is `test/dest`; its input (379 files, `main_gallery_test/sample.zip` in the
@@ -44,6 +44,12 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - Cli and Analysis test projects are not run for the format change. Analysis is tied to the integration tests.
 - The scene model is a downloaded ResNet-18 from a community conversion (`TurdiyevIslombek/koz-models`). Its accuracy
   was checked on 23 sample pictures only, and its licence is CC BY with the conversion repo under MIT (`docs/models.md`).
+- Seven tests skip when `CI=true`, because they run real ffmpeg and ImageMagick conversions that fail on the
+  windows-latest runner: `ConversionTests` (A_video_becomes_mp4_with_its_date, An_existing_output_name_is_not_overwritten,
+  A_thumbnail_is_embedded, A_frame_is_used_even_when_ffmpeg_reports_failure), `PipelineTests`
+  (A_gallery_run_delivers_renames_dates_and_removes_originals, A_live_photo_video_is_converted_and_keeps_its_still_name)
+  and `ThumbnailPipelineTests` (A_run_converts_the_video_and_embeds_previews). They run locally. The runner cause is
+  not diagnosed.
 - Tests for most units were written together with the code, without a recorded failing run.
 - Golden comparison of enrichment (unit 9) also runs in unit 13. Lens fields EXIF:FocalLength and
   EXIF:FocalLengthIn35mmFormat are not approved fields and are not written.
