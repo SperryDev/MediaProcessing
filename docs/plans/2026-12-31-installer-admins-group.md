@@ -22,6 +22,7 @@ Blocked until smells-and-perf unit 13 and hardening unit 2 are done (see Unit 2)
 - [ ] Resolve the name to a SID; reject Administrators, Users, Everyone, Authenticated Users and their localized equivalents, in the installer and in the service.
 - [ ] If a group of the chosen name already exists, show its current members and require confirmation before granting access.
 - [ ] Run the group step first in ssPostInstall; a failure there aborts, and the model download does not run.
+- [ ] Silent install uses the default group name with no prompt (user decision).
 - [ ] Done when the VM tests pass.
 
 OPEN: an existing or domain group as the custom name (see questions).
@@ -31,7 +32,7 @@ Status: pending
 
 Storage: the chosen name is written to ProgramData, admin-write only, so the dedicated service account can read it and a standard user cannot change it to point the ACL at Users.
 
-Blocked on smells-and-perf unit 13 (host-supplied settings), which is not built. Order: smells-and-perf 13, then this unit, then Unit 1's ACL step.
+Depends on smells-and-perf unit 13 (host-supplied settings), which is done (a91604a). Order: this unit, then Unit 1's ACL step.
 
 - [ ] Test: the ACL builder uses the stored name; a nonexistent group fails closed with a clear error. The round-trip alone is not enough.
 - [ ] Test: a reinstall keeps a custom name (preload the stored value) rather than resetting it to the default.
