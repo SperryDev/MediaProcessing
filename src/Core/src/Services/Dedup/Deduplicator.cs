@@ -18,6 +18,9 @@ public sealed class Deduplicator(
     ExifToolSession exiftool)
 {
     public const string FolderName = "Duplicates";
+
+    // Each fingerprint runs a multithreaded magick or ffmpeg, so more than a few at once oversubscribes the CPU.
+    public const int FingerprintParallelism = 4;
     private const string GalleryRoot = "galleries/";
     private const int NearDistance = 10;
     private const double HistogramMinimum = 0.85;
@@ -84,6 +87,7 @@ public sealed class Deduplicator(
         }
 
         var prints = incoming.AsParallel().AsOrdered().WithCancellation(cancellation)
+            .WithDegreeOfParallelism(FingerprintParallelism)
             .Select(p => fingerprinter.Fingerprint(p, cancellation)).ToList();
         var candidates = incoming.Select((p, i) => new Candidate(p, prints[i], reader.Read(p), InLibrary: false))
             .ToList();
