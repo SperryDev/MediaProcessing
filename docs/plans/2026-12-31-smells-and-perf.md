@@ -4,11 +4,31 @@ Change: Subagent review (Sonnet, read-only) disproved or narrowed several units:
 Change: User answered the open questions: public signature changes allowed (bump the package version); tests use fakes only; oversubscription was observed, so Unit 2 is reinstated with a cap.
 Change: User asked to add the host-separation units (composition root, typed progress, host-supplied settings, abstractions project, stable result shapes) so the core can be hosted as a service, GUI or MCP server.
 Change: User decided: the service owns the destination lock; the CLI works through the service. Unattended removal of originals becomes a config item. User asked for resume and watcher units.
-Change: Re-sent the units that are not done, from the plan file. Only unit 2 changed: its steps now note the completed cap and ordering tests (836c48f, ac2407d, 68c4ca5). Done units are not re-sent: revise keeps them, and the tool rejects a body whose steps are all ticked.
 Branch: feature/smells-unit-13-host-settings
 Worktree: D:/MediaProcessing/MediaProcessing-wt/smells-unit-13
 
 ## Units
+
+### Unit 1: Dedup: cache library tags for comparisons
+Status: pending
+
+Problem: Deduplicator reads library tags with reader.Read inside SamePhoto and Relate (edit, crop and turned-copy paths). One library file is read again per comparison.
+
+- [ ] Test with a counting fake reader: each library file is read at most once per comparison, and a library file never compared is read 0 times.
+- [ ] Test invalidation: a library winner that gains a date or GPS from Transfer is re-read before a later comparison.
+- [ ] Exclude Transfer's re-read of the target from the cache, or invalidate it after Execute.
+- [ ] Assert Kept, Moved, Failed and Related explicitly for the edit, crop and turned-copy paths.
+- [ ] Done when the counting, invalidation and result tests pass and DedupTests stay green.
+
+### Unit 2: Dedup: cap fingerprint concurrency
+Status: pending
+
+Problem: oversubscription from multithreaded magick and ffmpeg was observed during dedup (user confirmed). PLINQ defaults to ProcessorCount, too many when each process is multithreaded.
+
+- [ ] Test with a fake IProcessRunner that records peak concurrent processes; assert peak stays within the cap. It fails today.
+- [ ] Set MAGICK_THREAD_LIMIT for child processes and cap fingerprint degree of parallelism with a named constant.
+- [ ] Assert prints[i] matches incoming[i] when the fake finishes out of order.
+- [ ] Done when the cap test passes and print order is deterministic.
 
 ### Unit 3: Fingerprinter: cancellation through the call chain
 Status: done
@@ -24,6 +44,47 @@ Problem: MediaFingerprinter.Run blocks with GetAwaiter().GetResult() and Cancell
 - [ ] Done when all fake-based tests pass.
 
 Do this before Units 8, 10 and 11.
+
+### Unit 4: OffsetPlan: lookup cost and donor selection
+Status: pending
+
+Problem: Neighbours does donors.MinBy per missing file, O(files x donors) per folder. GeoTimeZone is synchronous; there is no sync-over-async to remove.
+
+- [ ] Add tests: equidistant donors (lower index wins, as MinBy does today), donor only before, only after, single donor, no donors, two folders.
+- [ ] Add a benchmark against a baseline for a large folder; no fixed timing bound (flaky in CI).
+- [ ] Replace the linear scan with a sorted-donor search that keeps the same tie rule.
+- [ ] Done when new tests pass and existing repair tests give identical output.
+
+### Unit 5: LivePhotoPairing: pairing lookups
+Status: pending
+
+Problem: Group scans the full stills list per video and calls Folder() and Conflicting() repeatedly.
+
+- [ ] Add a worst-case timing test (distinct content ids on both sides; unmatched videos with StillImageTime; times spread over many folders). Confirm it fails today.
+- [ ] Add characterisation tests: same id in two folders; conflicting ids blocking name and time matches; two stills within 5 s; a taken still not reused by time; full output order including singles.
+- [ ] Keep current comparers: ContentId ordinal and case-sensitive; folder and name OrdinalIgnoreCase. Test case-differing ids.
+- [ ] Filter taken at query time, not at index-build time.
+- [ ] Done when all tests pass with order and precedence unchanged.
+
+### Unit 6: GalleryPipeline.Name: remove quadratic lookups
+Status: pending
+
+Problem: GalleryPipeline.Name (about lines 711-717) calls folders.Values.Distinct per isTaken call and files.Find per move.
+
+- [ ] Add a characterisation test pinning name assignment for a folder with sidecars and collisions.
+- [ ] Precompute the distinct folder set once; index files by path.
+- [ ] Done when the characterisation test passes unchanged.
+
+### Unit 7: ExifToolSession: cancellable reads and writes
+Status: pending
+
+Problem: Execute blocks on Task.WhenAll(...).Wait(_timeout) with no token. Stop waits 3 s before killing a busy exiftool.
+
+- [ ] Test with a fake slow exiftool that cancelling returns within a stated bound (kill on cancel, not after ShutdownWait).
+- [ ] Thread a token from ExifToolMetadataReader, MetadataWriter, SidecarWriter, Thumbnailer, MediaConverter, Deduplicator and GalleryPipeline, or a session-level token with a pipeline-level test.
+- [ ] Do not cancel writes mid -overwrite_original, or clean up the _exiftool_tmp file; test it.
+- [ ] Tests: session works again after a cancel; cancelled token sends nothing; timeout still throws TimeoutException; faulted read tasks observed.
+- [ ] Done when all fake-based tests pass.
 
 ### Unit 8: GalleryPipeline: characterise, then split (after Unit 9)
 Status: done
@@ -65,6 +126,28 @@ Problem: PipelineHandler.cs calls .GetAwaiter().GetResult() at about lines 39, 7
 - [ ] Extend CommandLineExitTests with faulted tasks: OperationCanceledException and FatalRunException keep exit codes through InvokeAsync.
 - [ ] Done when no GetResult remains in src/Cli/src and tests are green.
 
+### Unit 11: Core: move the composition root out of Cli
+Status: done (HostTools in 5015b87; fixture test in 3f9c812). Lite gate: Core 341 passed, Cli 188 passed.
+
+Problem: PipelineHandler.Run builds ProcessRunner, ExifToolSession, HttpClient, AiServices and PipelineServices itself. A service, GUI or MCP host would have to copy this wiring.
+
+- [ ] Write a fake-based test that PipelineHost.Create(settings, options) returns services that run GalleryPipeline end to end on a small fixture folder. It fails today (no such type).
+- [ ] Add PipelineHost.Create in Core: takes settings and a host-supplied tool and model folder; returns PipelineServices plus an IAsyncDisposable.
+- [ ] Cli PipelineHandler calls PipelineHost.Create; it keeps only parsing and printing.
+- [ ] Done when Cli and the new test both pass and Cli holds no ProcessRunner or ExifToolSession construction.
+
+Depends on Unit 3 (cancellation) and Unit 10 (async handlers).
+
+### Unit 12: Core: typed progress events; move ConsoleProgress to Cli
+Status: pending
+
+Problem: progress is a single Action<string> (OnStep). Hosts get no structured step, item, warning or done events. ConsoleProgress, a console renderer, sits in Core.
+
+- [ ] Write a test that a run emits PipelineEvent records for step start, item done, warning, error and finish, in order. It fails today.
+- [ ] Add PipelineEvent records and IProgress<PipelineEvent> in Core; keep OnStep as an adapter until Cli moves.
+- [ ] Move ConsoleProgress to src/Cli/src and render events there.
+- [ ] Done when no Console or TextWriter rendering remains in src/Core/src and the event-order test passes.
+
 ### Unit 13: Core: host-supplied settings and folders
 Status: done
 Commit: a91604a
@@ -98,95 +181,19 @@ Problem: RunSummary, DedupResult and the events are records with no serialised c
 - [ ] Add explicit property names and a schema version field; keep the existing record shapes unchanged for Cli output.
 - [ ] Done when the golden test passes and Cli output is unchanged.
 
-### Unit 16: Dedup: cache library tags for comparisons
-Status: pending
+### Unit 16: Run record: resume identity and options check
+Status: done. Resume test starts from a pre-cancelled run on an empty source folder, not a cancel after step N (no files to step through). Added `--force` (RunOptions.Force, default false). Lite gate: Core 343, Cli 188, Package 27 passed.
 
-Status: pending
+Problem: no run record. A restart cannot tell an interrupted run from a finished one, or that options changed.
 
-Problem: Deduplicator reads library tags with reader.Read inside SamePhoto and Relate (edit, crop and turned-copy paths). One library file is read again per comparison.
+- [ ] Write a test: start a run, cancel it after step N, restart with the same options; assert it resumes the same run id and finishes. It fails today.
+- [ ] Write a test: restart with changed options is refused unless the user forces it. It fails today.
+- [ ] Add a runs table in LibraryStore (run id, options hash, status, started, finished, current stage).
+- [ ] Done when both tests pass and existing PipelineTests stay green.
 
-- [ ] Test with a counting fake reader: each library file is read at most once per comparison, and a library file never compared is read 0 times.
-- [ ] Test invalidation: a library winner that gains a date or GPS from Transfer is re-read before a later comparison.
-- [ ] Exclude Transfer's re-read of the target from the cache, or invalidate it after Execute.
-- [ ] Assert Kept, Moved, Failed and Related explicitly for the edit, crop and turned-copy paths.
-- [ ] Done when the counting, invalidation and result tests pass and DedupTests stay green.
+Depends on Unit 11 (host creates the run).
 
-### Unit 17: Dedup: cap fingerprint concurrency
-Status: pending
-
-Status: pending
-
-Problem: oversubscription from multithreaded magick and ffmpeg was observed during dedup (user confirmed). PLINQ defaults to ProcessorCount, too many when each process is multithreaded. Sonnet review found PLINQ already caps at ProcessorCount; the fixed cap and MAGICK_THREAD_LIMIT below are the change.
-
-- [ ] Test with a fake IProcessRunner that records peak concurrent processes; assert peak stays within the cap. Done in 836c48f (FingerprintConcurrencyTests); checkbox left for the reviewer.
-- [ ] Set MAGICK_THREAD_LIMIT for child processes and cap fingerprint degree of parallelism with a named constant. Done in 836c48f and ac2407d (ProcessRunnerEnvironmentTests).
-- [ ] Assert prints[i] matches incoming[i] when the fake finishes out of order. Done in 68c4ca5 (FingerprintOrderTests).
-- [ ] Done when the cap test passes and print order is deterministic.
-
-### Unit 18: OffsetPlan: lookup cost and donor selection
-Status: pending
-
-Status: pending
-
-Problem: Neighbours does donors.MinBy per missing file, O(files x donors) per folder. GeoTimeZone is synchronous; there is no sync-over-async to remove.
-
-- [ ] Add tests: equidistant donors (lower index wins, as MinBy does today), donor only before, only after, single donor, no donors, two folders.
-- [ ] Add a benchmark against a baseline for a large folder; no fixed timing bound (flaky in CI).
-- [ ] Replace the linear scan with a sorted-donor search that keeps the same tie rule.
-- [ ] Done when new tests pass and existing repair tests give identical output.
-
-### Unit 19: LivePhotoPairing: pairing lookups
-Status: pending
-
-Status: pending
-
-Problem: Group scans the full stills list per video and calls Folder() and Conflicting() repeatedly.
-
-- [ ] Add a worst-case timing test (distinct content ids on both sides; unmatched videos with StillImageTime; times spread over many folders). Confirm it fails today.
-- [ ] Add characterisation tests: same id in two folders; conflicting ids blocking name and time matches; two stills within 5 s; a taken still not reused by time; full output order including singles.
-- [ ] Keep current comparers: ContentId ordinal and case-sensitive; folder and name OrdinalIgnoreCase. Test case-differing ids.
-- [ ] Filter taken at query time, not at index-build time.
-- [ ] Done when all tests pass with order and precedence unchanged.
-
-### Unit 20: GalleryPipeline.Name: remove quadratic lookups
-Status: pending
-
-Status: pending
-
-Problem: GalleryPipeline.Name (about lines 711-717) calls folders.Values.Distinct per isTaken call and files.Find per move.
-
-- [ ] Add a characterisation test pinning name assignment for a folder with sidecars and collisions.
-- [ ] Precompute the distinct folder set once; index files by path.
-- [ ] Done when the characterisation test passes unchanged.
-
-### Unit 21: ExifToolSession: cancellable reads and writes
-Status: pending
-
-Status: pending
-
-Problem: Execute blocks on Task.WhenAll(...).Wait(_timeout) with no token. Stop waits 3 s before killing a busy exiftool.
-
-- [ ] Test with a fake slow exiftool that cancelling returns within a stated bound (kill on cancel, not after ShutdownWait).
-- [ ] Thread a token from ExifToolMetadataReader, MetadataWriter, SidecarWriter, Thumbnailer, MediaConverter, Deduplicator and GalleryPipeline, or a session-level token with a pipeline-level test.
-- [ ] Do not cancel writes mid -overwrite_original, or clean up the _exiftool_tmp file; test it.
-- [ ] Tests: session works again after a cancel; cancelled token sends nothing; timeout still throws TimeoutException; faulted read tasks observed.
-- [ ] Done when all fake-based tests pass.
-
-### Unit 22: Core: typed progress events; move ConsoleProgress to Cli
-Status: pending
-
-Status: pending
-
-Problem: progress is a single Action<string> (OnStep). Hosts get no structured step, item, warning or done events. ConsoleProgress, a console renderer, sits in Core.
-
-- [ ] Write a test that a run emits PipelineEvent records for step start, item done, warning, error and finish, in order. It fails today.
-- [ ] Add PipelineEvent records and IProgress<PipelineEvent> in Core; keep OnStep as an adapter until Cli moves.
-- [ ] Move ConsoleProgress to src/Cli/src and render events there.
-- [ ] Done when no Console or TextWriter rendering remains in src/Core/src and the event-order test passes.
-
-### Unit 23: Crash safety: idempotent delivery
-Status: pending
-
+### Unit 17: Crash safety: idempotent delivery
 Status: pending
 
 Problem: a crash between a move and CompleteStep can redo or double-deliver a file.
@@ -197,9 +204,30 @@ Problem: a crash between a move and CompleteStep can redo or double-deliver a fi
 
 Depends on Unit 16.
 
-### Unit 24: Watcher host: settle, group, overflow, pause
-Status: pending
+### Unit 18: Service owns the destination lock
+Status: done (9030200). Service library over the named pipe; run, status, undo-rename and restore-duplicates go to a running service; CLI forwards them; Controller split. Not verified: integration tests (not run on request). The in-process path is covered by the existing Cli tests.
 
+Decision (user): the service owns the destination; the CLI works through it. Problem: LibraryStore.Open takes an exclusive lock, so the CLI and a running service block each other.
+
+- [ ] Write a test: while a service holds the destination, a CLI run is refused with a clear message, or forwarded to the service. It fails today.
+- [ ] Add a local IPC endpoint on the service (named pipe on Windows) for run, status and undo requests.
+- [ ] CLI sends requests to the service when it is running; otherwise it runs in-process as now.
+- [ ] Done when both paths pass the tests and the lock is never taken twice.
+
+Depends on Units 11 and 16.
+
+### Unit 19: Persistent job queue in the service
+Status: done. Jobs persist in library.db (jobs table); JobBacklog (Controller) runs them one at a time and recovers running jobs on start. Not yet wired: the service's pipe has no enqueue command and does not start the backlog on its own. Lite gate: Core 343, Service 5, Cli 173 (integration not run), repo rules 29.
+
+Problem: a service loses queued runs on restart.
+
+- [ ] Write a test: enqueue two jobs, restart the host, both run once in order. It fails today.
+- [ ] Store jobs in library.db with state (queued, running, done, failed); one run at a time per destination.
+- [ ] Done when the restart test passes.
+
+Depends on Units 16 and 18.
+
+### Unit 20: Watcher host: settle, group, overflow, pause
 Status: partly done. WatchTracker (Controller) covers settle, group by name stem, zip completeness and overflow rescan (4 tests, red first). Not done: the FileSystemWatcher host in the service and pause. Lite gate: Service 9, repo rules 29.
 
 Problem: no watcher exists. Files can be half-written when seen; Live Photo halves and zip exports can arrive minutes apart; buffer overflows drop events.
@@ -211,9 +239,7 @@ Problem: no watcher exists. Files can be half-written when seen; Live Photo halv
 
 Depends on Unit 19.
 
-### Unit 25: Reconciliation against the files table
-Status: pending
-
+### Unit 21: Reconciliation against the files table
 Status: pending
 
 Problem: missed watcher events leave files unprocessed.
@@ -224,9 +250,7 @@ Problem: missed watcher events leave files unprocessed.
 
 Depends on Unit 20.
 
-### Unit 26: Config: unattended removal of originals (default off)
-Status: pending
-
+### Unit 22: Config: unattended removal of originals (default off)
 Status: pending
 
 Decision (user): removing originals with the watcher is a config item.
@@ -237,9 +261,7 @@ Decision (user): removing originals with the watcher is a config item.
 
 Depends on Unit 13.
 
-### Unit 27: GalleryPipeline dedup lookups (from the unit 9 review)
-Status: pending
-
+### Unit 23: GalleryPipeline dedup lookups (from the unit 9 review)
 Status: pending
 
 Problem: the dedup sub-gallery callback scans files per incoming file (files.Exists), and the move, failure and Relate paths call files.Find per item.
