@@ -206,7 +206,8 @@ Problem: no run record. A restart cannot tell an interrupted run from a finished
 Depends on Unit 11 (host creates the run).
 
 ### Unit 17: Crash safety: idempotent delivery
-Status: pending
+Status: done
+Commit: ab95dcb
 
 Problem: a crash between a move and CompleteStep can redo or double-deliver a file. Deliver moves the file before it records the move, so a crash in that window leaves a file in the library with no row, and a rerun delivers it again. Startup recovery also finishes interrupted moves on its own.
 
