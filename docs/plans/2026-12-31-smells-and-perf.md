@@ -32,6 +32,9 @@ Problem: oversubscription from multithreaded magick and ffmpeg was observed duri
 - [ ] Assert the keeper follows incoming order when the fake finishes out of order. Done in 68c4ca5 (FingerprintOrderTests). prints[i] is paired with incoming[i] by AsOrdered(), which the test does not observe directly.
 - [ ] Done when the cap test passes and print order is deterministic.
 
+Decisions (user, after review): the cap is Math.Min(4, ProcessorCount); the integrity check is capped at the same limit (IntegrityChecker.BrokenAsync, tested in IntegrityConcurrencyTests); MAGICK_THREAD_LIMIT=1 is set only on the parallel runner (PipelineServices.ParallelRunner, built by PipelineHost) and only when the user has not set it. Single-image magick work keeps every thread.
+Open: MediaConverter's parallel conversions still use the unlimited runner (ConversionServices). Wire it, or record it as a follow-up.
+
 ### Unit 3: Fingerprinter: cancellation through the call chain
 Status: done
 Commit: d3c8a99

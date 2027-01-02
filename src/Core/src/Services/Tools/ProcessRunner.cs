@@ -9,6 +9,13 @@ namespace MediaProcessing.Core.Services.Tools;
 public sealed class ProcessRunner : IProcessRunner
 {
     private const string MagickThreadLimit = "1";
+    private readonly bool _limitMagickThreads;
+
+    /// <param name="limitMagickThreads">
+    /// For runners whose processes run side by side. Each magick gets one thread, unless the user already set
+    /// MAGICK_THREAD_LIMIT for this process.
+    /// </param>
+    public ProcessRunner(bool limitMagickThreads = false) => _limitMagickThreads = limitMagickThreads;
 
     public async Task<ToolResult> RunAsync(
         string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellation)
@@ -29,7 +36,10 @@ public sealed class ProcessRunner : IProcessRunner
         }
 
         // Several of these run at once; each multithreaded magick would otherwise take every core.
-        start.Environment["MAGICK_THREAD_LIMIT"] = MagickThreadLimit;
+        if (_limitMagickThreads && Environment.GetEnvironmentVariable("MAGICK_THREAD_LIMIT") is null)
+        {
+            start.Environment["MAGICK_THREAD_LIMIT"] = MagickThreadLimit;
+        }
 
         using var process = Process.Start(start) ?? throw new ToolFailedException($"Could not start '{fileName}'.");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);

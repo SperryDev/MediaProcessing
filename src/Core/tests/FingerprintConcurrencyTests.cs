@@ -39,21 +39,29 @@ public sealed class FingerprintConcurrencyTests : IDisposable
             .Run(files, source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
 
         // 40 files at 20 ms each keep the cap full, so the peak must equal it: a lower peak would not show the cap.
-        Assert.Equal(Deduplicator.FingerprintParallelism, fingerprinter.Peak);
+        Assert.Equal(Deduplicator.ParallelLimit, fingerprinter.Peak);
     }
 
     private sealed class OverlapMeter : IFileFingerprinter
     {
         private int _running;
         private int _peak;
+        private readonly TaskCompletionSource _full = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public int Peak => _peak;
 
+        // The first calls wait until the cap is full, so the peak reaches the cap unless the cap is not honoured.
         public Fingerprint Fingerprint(string path, CancellationToken cancellation)
         {
             var now = Interlocked.Increment(ref _running);
             InterlockedMax(ref _peak, now);
-            Thread.Sleep(20);
+            if (now >= Deduplicator.ParallelLimit)
+            {
+                _full.TrySetResult();
+            }
+
+            _full.Task.Wait(TimeSpan.FromSeconds(10), cancellation);
+            Thread.Sleep(5);
             Interlocked.Decrement(ref _running);
             return new Fingerprint(Path.GetFileName(path));
         }

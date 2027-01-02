@@ -19,8 +19,9 @@ public sealed class Deduplicator(
 {
     public const string FolderName = "Duplicates";
 
-    // Each fingerprint runs a multithreaded magick or ffmpeg, so more than a few at once oversubscribes the CPU.
-    public const int FingerprintParallelism = 4;
+    // Fingerprints run side by side; each magick is limited to one thread, so a few at once fill the CPU.
+    // Never more than the processor count, so small machines are not oversubscribed.
+    public static int ParallelLimit { get; } = Math.Min(4, Environment.ProcessorCount);
     private const string GalleryRoot = "galleries/";
     private const int NearDistance = 10;
     private const double HistogramMinimum = 0.85;
@@ -87,7 +88,7 @@ public sealed class Deduplicator(
         }
 
         var prints = incoming.AsParallel().AsOrdered().WithCancellation(cancellation)
-            .WithDegreeOfParallelism(FingerprintParallelism)
+            .WithDegreeOfParallelism(ParallelLimit)
             .Select(p => fingerprinter.Fingerprint(p, cancellation)).ToList();
         var candidates = incoming.Select((p, i) => new Candidate(p, prints[i], reader.Read(p), InLibrary: false))
             .ToList();

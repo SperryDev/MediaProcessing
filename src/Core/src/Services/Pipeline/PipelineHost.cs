@@ -47,6 +47,7 @@ public sealed class PipelineHost : IDisposable
         var services = new PipelineServices(
             runner, exiftool, new Geocoder(http, settings.NetworkLookups), Scanner(runner, paths))
         {
+            ParallelRunner = new ProcessRunner(limitMagickThreads: true),
             Importers = parts.Importers,
             CreateConverter = parts.CreateConverter,
             CreateThumbnailer = parts.CreateThumbnailer,

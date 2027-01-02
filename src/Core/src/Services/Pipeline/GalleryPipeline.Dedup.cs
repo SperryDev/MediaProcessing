@@ -41,22 +41,13 @@ public sealed partial class GalleryPipeline
     private async Task QuarantineAsync(Run run, List<Staged> files, string work, CancellationToken cancellation)
     {
         services.OnStep("integrity");
-        var checker = new IntegrityChecker(services.Runner);
-        // Each check starts its own process, so they run side by side; files are set aside one at a time after.
-        var broken = new System.Collections.Concurrent.ConcurrentDictionary<string, bool>();
-        await Parallel.ForEachAsync(
-            files.Select(f => f.Path).ToList(), cancellation,
-            async (path, token) =>
-            {
-                if (!await checker.IsIntactAsync(path, token).ConfigureAwait(false))
-                {
-                    broken[path] = true;
-                }
-            }).ConfigureAwait(false);
+        var checker = new IntegrityChecker(services.ConcurrentRunner);
+        // Checks run side by side; files are set aside one at a time after.
+        var broken = await checker.BrokenAsync(files.Select(f => f.Path).ToList(), cancellation).ConfigureAwait(false);
         foreach (var file in files.Where(f => !f.IsPairedVideo).ToList())
         {
             List<Staged> group = file.Video is null ? [file] : [file, file.Video];
-            if (!group.Any(member => broken.ContainsKey(member.Path)))
+            if (!group.Any(member => broken.Contains(member.Path)))
             {
                 continue;
             }
@@ -80,7 +71,7 @@ public sealed partial class GalleryPipeline
         {
             result = new Deduplicator(
                 run.Store, run.Options.Destination,
-                services.CreateFingerprinter?.Invoke(services.Runner) ?? new MediaFingerprinter(services.Runner),
+                services.CreateFingerprinter?.Invoke(services.ConcurrentRunner) ?? new MediaFingerprinter(services.ConcurrentRunner),
                 new ExifToolMetadataReader(services.ExifTool), services.ExifTool)
                 .Run(
                     [.. files.Where(f => !f.IsPairedVideo).Select(f => f.Path)], work, subGallery,

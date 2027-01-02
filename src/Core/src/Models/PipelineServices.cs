@@ -12,6 +12,11 @@ public sealed record PipelineServices(
 {
     public long ChunkBytes { get; init; } = 2L * 1024 * 1024 * 1024;
 
+    /// <summary>The runner for checks that run side by side (fingerprints, integrity). Null uses <see cref="Runner"/>.</summary>
+    public IProcessRunner? ParallelRunner { get; init; }
+
+    public IProcessRunner ConcurrentRunner => ParallelRunner ?? Runner;
+
     public required IReadOnlyList<IExportImporter> Importers { get; init; }
 
     public required Func<IMediaConverter> CreateConverter { get; init; }
