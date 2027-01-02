@@ -87,6 +87,20 @@ public sealed class RenameTests : IDisposable
     [Fact]
     public void Nothing_to_name_gives_no_moves() => Assert.Empty(RenamePlanner.Plan([]));
 
+    // Characterises the name given to a folder's files when another file already holds the first number.
+    [Fact]
+    public void Files_in_one_folder_skip_a_name_held_elsewhere_and_never_share_one()
+    {
+        var moves = RenamePlanner.Plan(
+            [Item("a.jpg", Taken), Item("b.jpg", Taken)],
+            path => string.Equals(Path.GetFileName(path), "IMG_2021-06-15_001.JXL", StringComparison.OrdinalIgnoreCase));
+
+        var names = moves.Select(m => Path.GetFileName(m.To)).ToList();
+        Assert.Equal(2, names.Count);
+        Assert.Equal(2, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.DoesNotContain("IMG_2021-06-15_001.JXL", names);
+    }
+
     [Fact]
     public void A_snapchat_photo_is_named_as_one() =>
         Assert.Equal(["SNAP_IMG_2021-06-15_001.JXL"], Targets([Item("a.jpg", Taken, ("Software", "Snapchat"))]));
