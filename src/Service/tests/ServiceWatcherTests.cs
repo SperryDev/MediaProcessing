@@ -34,9 +34,27 @@ public sealed class ServiceWatcherTests : IDisposable
         Assert.Equal(Source, options.Source);
     }
 
-    private async Task<IReadOnlyList<JobRecord>> WaitForJobs(CancellationToken cancellation)
+    // Paused while a run is active: the file settles, but nothing is queued until the watcher is resumed.
+    [Fact]
+    public async Task A_paused_watcher_queues_nothing_until_it_is_resumed()
     {
-        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(15);
+        await using var watcher = ServiceWatcher.Start(Destination, Source, TimeSpan.FromMilliseconds(200));
+        watcher.Paused = true;
+        await File.WriteAllBytesAsync(Path.Combine(Source, "IMG_2.jpg"), [4, 5, 6], TestContext.Current.CancellationToken);
+
+        await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+        Assert.Empty(await WaitForJobs(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken));
+
+        watcher.Paused = false;
+        Assert.Single(await WaitForJobs(TestContext.Current.CancellationToken));
+    }
+
+    private Task<IReadOnlyList<JobRecord>> WaitForJobs(CancellationToken cancellation) =>
+        WaitForJobs(TimeSpan.FromSeconds(15), cancellation);
+
+    private async Task<IReadOnlyList<JobRecord>> WaitForJobs(TimeSpan limit, CancellationToken cancellation)
+    {
+        var deadline = DateTimeOffset.UtcNow + limit;
         while (DateTimeOffset.UtcNow < deadline)
         {
             try
