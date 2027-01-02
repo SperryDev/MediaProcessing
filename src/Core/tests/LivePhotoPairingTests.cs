@@ -21,6 +21,28 @@ public sealed class LivePhotoPairingTests
             groups.Select(Summary));
     }
 
+    // Worst case for the lookups: every id is distinct, many videos have no still, and the times spread over many
+    // folders. The bound is generous so it does not flake; it catches a return to the quadratic scan.
+    [Fact]
+    public void Many_unmatched_videos_and_stills_pair_in_bounded_time()
+    {
+        const int count = 4000;
+        var items = new List<MediaItem>(count * 2);
+        for (var i = 0; i < count; i++)
+        {
+            var folder = $"f{i % 400}";
+            items.Add(Still($@"{folder}\S{i}.HEIC", $"S{i}", Moment.AddMinutes(i)));
+            items.Add(Video($@"{folder}\V{i}.MOV", $"V{i}", Moment.AddMinutes(i + 1000), stillTime: true));
+        }
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var groups = LivePhotoPairing.Group(items);
+        clock.Stop();
+
+        Assert.Equal(count * 2, groups.Count);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"took {clock.Elapsed}");
+    }
+
     [Fact]
     public void Conflicting_content_ids_block_a_name_match()
     {
