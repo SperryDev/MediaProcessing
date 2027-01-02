@@ -26,6 +26,9 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
     /// <summary>Whether delivered zips are removed when there is nobody to ask.</summary>
     public bool RemoveZipsUnattended { get; init; }
 
+    /// <summary>Whether the service removes originals after delivery when it runs unattended. Off by default.</summary>
+    public bool UnattendedRemoveOriginals { get; init; }
+
     /// <summary>Quality of converted pictures, 1 to 100.</summary>
     public int JpegQuality { get; init; } = 90;
 
@@ -48,6 +51,7 @@ public sealed record Settings(OriginalsPolicy Originals, string? TempRoot, bool 
             settings = property.Name switch
             {
                 "originals" => settings with { Originals = ReadPolicy(property) },
+                "unattendedRemoveOriginals" => settings with { UnattendedRemoveOriginals = ReadBool(property) },
                 "tempRoot" => settings with { TempRoot = ReadString(property) },
                 "networkLookups" => settings with { NetworkLookups = ReadBool(property) },
                 "homeTimeZone" => settings with { HomeTimeZone = ReadString(property) },

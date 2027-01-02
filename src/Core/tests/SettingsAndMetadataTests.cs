@@ -16,6 +16,13 @@ public sealed class SettingsAndMetadataTests
     }
 
     [Fact]
+    public void Unattended_runs_keep_their_originals_by_default()
+    {
+        Assert.False(Settings.Parse("{}").UnattendedRemoveOriginals);
+        Assert.True(Settings.Parse("""{"unattendedRemoveOriginals":true}""").UnattendedRemoveOriginals);
+    }
+
+    [Fact]
     public void Values_are_read()
     {
         var settings = Settings.Parse("""{"originals":"move-aside","tempRoot":"F:\\t","networkLookups":false}""");

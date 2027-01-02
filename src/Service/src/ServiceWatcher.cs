@@ -17,12 +17,15 @@ public sealed class ServiceWatcher : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _loop;
     private volatile bool _paused;
+    private readonly OriginalsPolicy? _originals;
     private bool _pending;
 
-    private ServiceWatcher(string destination, string source, TimeSpan settle)
+    private ServiceWatcher(string destination, string source, TimeSpan settle, bool removeOriginals)
     {
         _destination = destination;
         _source = source;
+        // Unattended runs keep the originals unless the config says otherwise (UnattendedRemoveOriginals, default off).
+        _originals = removeOriginals ? null : OriginalsPolicy.Keep;
         _tracker = new WatchTracker(settle, () => DateTimeOffset.UtcNow, IsComplete);
         _watch = new FileSystemWatcher(source)
         {
@@ -44,8 +47,8 @@ public sealed class ServiceWatcher : IAsyncDisposable
         set => _paused = value;
     }
 
-    public static ServiceWatcher Start(string destination, string source, TimeSpan settle) =>
-        new(destination, source, settle);
+    public static ServiceWatcher Start(string destination, string source, TimeSpan settle, bool removeOriginals = false) =>
+        new(destination, source, settle, removeOriginals);
 
     public async ValueTask DisposeAsync()
     {
@@ -104,7 +107,7 @@ public sealed class ServiceWatcher : IAsyncDisposable
         try
         {
             new JobBacklog(_destination, CancellationToken.None).Enqueue(
-                new RunOptions(_source, _destination, PipelineKind.Gallery, null, null, null, null, false, false));
+                new RunOptions(_source, _destination, PipelineKind.Gallery, null, null, null, _originals, false, false));
             return true;
         }
         catch (DestinationLockedException)

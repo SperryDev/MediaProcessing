@@ -32,6 +32,7 @@ public sealed class ServiceWatcherTests : IDisposable
         Assert.Equal("queued", job.State);
         var options = System.Text.Json.JsonSerializer.Deserialize<RunOptions>(job.Payload)!;
         Assert.Equal(Source, options.Source);
+        Assert.Equal(OriginalsPolicy.Keep, options.Originals);
     }
 
     // Paused while a run is active: the file settles, but nothing is queued until the watcher is resumed.
