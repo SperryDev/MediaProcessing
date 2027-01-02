@@ -65,7 +65,8 @@ Problem: Neighbours does donors.MinBy per missing file, O(files x donors) per fo
 - [ ] Done when new tests pass and existing repair tests give identical output.
 
 ### Unit 5: LivePhotoPairing: pairing lookups
-Status: pending
+Status: done
+Commit: af86e3a
 
 Problem: Group scans the full stills list per video and calls Folder() and Conflicting() repeatedly.
 
