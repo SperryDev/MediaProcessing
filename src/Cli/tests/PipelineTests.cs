@@ -43,6 +43,28 @@ public sealed class PipelineTests : IDisposable
         Assert.True(!Directory.Exists(folder) || Directory.GetFiles(folder, "errors-*.json").Length == 0);
     }
 
+    // A fault after a file is moved into the library and before its step is marked done must not deliver it twice.
+    [Fact]
+    public async Task A_fault_after_a_move_does_not_deliver_the_file_twice_on_rerun()
+    {
+        Picture("IMG_2.jpg", "2021:06:16 10:00:00");
+        var faulted = false;
+        var crashing = Pipeline(onStep: step =>
+        {
+            if (step == "layout" && !faulted)
+            {
+                faulted = true;
+                throw new IOException("simulated crash after the move");
+            }
+        });
+        await crashing.RunAsync(Options(), CancellationToken.None);
+        Assert.True(faulted);
+
+        await Pipeline().RunAsync(Options(), CancellationToken.None);
+
+        Assert.Single(Delivered());
+    }
+
     private GalleryPipeline Pipeline(
         Func<string, CancellationToken, Task<bool>>? scan = null, Action<string>? onStep = null,
         OutputLayout layout = OutputLayout.None, MediaProcessing.Core.Contracts.IImageAnalyzer? analyzer = null,

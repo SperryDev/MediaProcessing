@@ -30,6 +30,17 @@ public sealed partial class GalleryPipeline
             var size = new FileInfo(file.Path).Length;
             var hash = hasher.Fingerprint(file.Path).ContentHash;
             var fingerprint = fingerprinter.Fingerprint(file.Path);
+            // A library entry with these bytes is this file from a run that stopped after the move, before its step was
+            // marked done. Dedup has already removed any other copy of the bytes, so it is not delivered a second time.
+            if (run.Store.FindByContentHash(hash) is { } delivered0)
+            {
+                var earlier = System.IO.Path.Combine(run.Options.Destination, delivered0);
+                run.Store.CompleteStep(file.Source, run.Marker);
+                run.Outcomes.Add(new SourceOutcome(file.Source, earlier, size, hash, AllStepsSucceeded: true, Committed: true));
+                run.Delivered++;
+                return;
+            }
+
             var folder = FolderFor(file, target);
             if (file.Rejected)
             {
@@ -44,6 +55,9 @@ public sealed partial class GalleryPipeline
                 journal.Apply([new PlannedMove(delivered, renamed)]);
                 delivered = renamed;
             }
+
+            // Recorded as soon as the media is in place, so a later fault (in the steps below) leaves the row for a rerun.
+            run.Store.Add(System.IO.Path.GetRelativePath(run.Options.Destination, delivered).Replace('\\', '/'), fingerprint);
 
             if (run.Does(StepKind.Sync) && file.Date is { } date)
             {
@@ -69,7 +83,6 @@ public sealed partial class GalleryPipeline
                 sidecars.Write(delivered, settings.OutputLayout);
             }
 
-            run.Store.Add(System.IO.Path.GetRelativePath(run.Options.Destination, delivered).Replace('\\', '/'), fingerprint);
             run.Store.CompleteStep(file.Source, run.Marker);
             run.Outcomes.Add(new SourceOutcome(file.Source, delivered, size, hash, AllStepsSucceeded: true, Committed: true));
             run.Delivered++;

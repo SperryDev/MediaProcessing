@@ -161,3 +161,8 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   too, or filter to media extensions.
 - Smells 20 (pause): `ServiceWatcher.Paused` skips queuing, but nothing sets it: the service host does not exist yet,
   so no run tells the watcher it is active.
+- Smells 17 (crash safety): a run that stops after a file is moved into the library, before its step is marked done,
+  no longer delivers the file twice on rerun. The library row is written right after the move, and delivery skips a
+  file whose bytes are already in the library. Not done: the start-up reconcile of `renames.jsonl` and
+  `duplicates.jsonl` against disk (a move with the target present and the source gone). A fault between the media move
+  and the library row is not covered.
