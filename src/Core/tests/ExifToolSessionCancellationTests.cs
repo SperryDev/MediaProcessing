@@ -48,6 +48,50 @@ public sealed class ExifToolSessionCancellationTests
     }
 
     [Fact]
+    public void A_write_with_overwrite_is_not_cancelled_part_way()
+    {
+        using var session = Hanging(TimeSpan.FromMilliseconds(600));
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+        // The write runs to its own timeout: cancelling it would risk a damaged file or temporary copy.
+        Assert.Throws<TimeoutException>(() =>
+            session.ExecuteCancellable(["-overwrite_original", "-ver"], cancel.Token));
+    }
+
+    [Fact]
+    public async Task A_cancelled_read_leaves_no_unobserved_fault()
+    {
+        var unobserved = false;
+        void Watch(object? sender, UnobservedTaskExceptionEventArgs args)
+        {
+            unobserved = true;
+            args.SetObserved();
+        }
+
+        TaskScheduler.UnobservedTaskException += Watch;
+        try
+        {
+            using var session = Hanging(TimeSpan.FromMinutes(1));
+            using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                Task.Run(() => session.ExecuteCancellable(["-ver"], cancel.Token), TestContext.Current.CancellationToken));
+
+            for (var i = 0; i < 3; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= Watch;
+        }
+
+        Assert.False(unobserved);
+    }
+
+    [Fact]
     public void A_timeout_still_throws_a_timeout()
     {
         using var session = Hanging(TimeSpan.FromMilliseconds(300));
