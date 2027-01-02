@@ -55,7 +55,7 @@ Problem: MediaFingerprinter.Run blocks with GetAwaiter().GetResult() and Cancell
 Do this before Units 8, 10 and 11.
 
 ### Unit 4: OffsetPlan: lookup cost and donor selection
-Status: pending
+Status: held
 
 Problem: Neighbours does donors.MinBy per missing file, O(files x donors) per folder. GeoTimeZone is synchronous; there is no sync-over-async to remove.
 
