@@ -45,9 +45,7 @@ public static partial class RenamePlanner
                     $"{prefix}_{day}_{number.ToString("D" + digits, CultureInfo.InvariantCulture)}{item.Suffix}");
             }
             // A pair needs one stem that is free for both files; singles take a " (n)" instead.
-            while (item.PairedVideo is not null
-                && (File.Exists(Target(folder, stem, StillExtension(item)))
-                    || File.Exists(Target(folder, stem, System.IO.Path.GetExtension(item.PairedVideo)))));
+            while (item.PairedVideo is not null && PairTaken(folder, stem, item, isTaken));
 
             numbers[key] = number;
             stem = FreeStem(folder, stem, StillExtension(item), names);
@@ -102,6 +100,24 @@ public static partial class RenamePlanner
 
     private static string Target(string folder, string stem, string extension) =>
         System.IO.Path.Combine(folder, stem + extension.ToUpperInvariant());
+
+    // A stem is unusable for a pair when either of its two names exists on disk or is promised elsewhere.
+    private static bool PairTaken(string folder, string stem, RenameItem item, Func<string, bool>? isTaken)
+    {
+        foreach (var target in new[]
+                 {
+                     Target(folder, stem, StillExtension(item)),
+                     Target(folder, stem, System.IO.Path.GetExtension(item.PairedVideo!)),
+                 })
+        {
+            if (File.Exists(target) || isTaken?.Invoke(target) == true)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>The extension a still is delivered with: JPEG and PNG become JPEG XL, except Display P3 pictures.</summary>
     private static string StillExtension(RenameItem item)

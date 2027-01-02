@@ -47,6 +47,36 @@ public sealed class RenameTests : IDisposable
         Assert.Equal(["IMG_2022-03-09_001.JXL"], Targets([item]));
     }
 
+    // A pair keeps one stem even when only its video name is taken in the folder: both files move to the next free number.
+    [Fact]
+    public void A_pair_whose_video_name_is_taken_moves_both_files_to_one_free_stem()
+    {
+        var pair = Item("p.heic", Taken) with { PairedVideo = _temp.File("p.mov") };
+        var promised = Path.Combine(_temp.Path, "LIVE_2021-06-15_01.MOV");
+
+        // The library promises the video name, not the still name: the store answers for it through isTaken.
+        var moves = RenamePlanner.Plan([pair], path => path.Equals(promised, StringComparison.OrdinalIgnoreCase));
+
+        var still = Path.GetFileNameWithoutExtension(moves[0].To);
+        var video = Path.GetFileNameWithoutExtension(moves[1].To);
+        Assert.Equal(still, video);
+        Assert.NotEqual("LIVE_2021-06-15_01", still);
+    }
+
+    // A sidecar follows its media file to the new stem, even when the media name had to skip a taken number.
+    [Fact]
+    public void A_sidecar_moves_with_its_media_file_to_the_number_it_got()
+    {
+        var item = Item("s.jpg", Taken);
+        File.WriteAllBytes(item.Path + ".xmp", [2]);
+        var promised = Path.Combine(_temp.Path, "IMG_2021-06-15_001.JXL");
+
+        var moves = RenamePlanner.Plan([item], path => path.Equals(promised, StringComparison.OrdinalIgnoreCase));
+
+        var expected = new List<string> { "IMG_2021-06-15_001_001.JXL", "IMG_2021-06-15_001_001.JXL.xmp" };
+        Assert.Equal(expected.Order(), moves.Select(m => Path.GetFileName(m.To)).Order());
+    }
+
     [Fact]
     public void Numbers_run_per_prefix_for_stills_and_per_date_for_videos_and_pairs_share_a_name()
     {

@@ -174,3 +174,7 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 ## Unattended removal (unit 22) follow-up
 
 - Service host: read UnattendedRemoveOriginals from the shared machine settings file under ProgramData, and pass it to ServiceWatcher.Start. Then add a settings round-trip test and a README row.
+
+## Unit 6 follow-up
+
+- Cli test for a name taken in any target folder (ByMode): two source folders, one pre-existing target name; both deliver with _001_001.

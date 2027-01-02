@@ -77,7 +77,7 @@ Problem: Group scans the full stills list per video and calls Folder() and Confl
 - [ ] Done when all tests pass with order and precedence unchanged.
 
 ### Unit 6: GalleryPipeline.Name: remove quadratic lookups
-Status: pending
+Status: done. The index and the folder set were already in ab0084a. Added: a pair whose video name is promised elsewhere keeps one stem (decision: fix here; the pair loop now checks isTaken for both names), and a sidecar follows its media file's number (RenameTests). Review: the Cli ByMode collision test is not written; recorded in docs/open-items.md. Lite gate: Core 362, Cli 202, Service 16, Package 29 pass.
 
 Problem: GalleryPipeline.Name (about lines 711-717) calls folders.Values.Distinct per isTaken call and files.Find per move.
 
