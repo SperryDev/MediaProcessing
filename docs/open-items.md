@@ -142,3 +142,12 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - Licences: NudeNet 320n (deepghs card says Apache-2.0; base YOLOv8 is AGPL-3.0) and SegFormer-B2 clothes (GitHub says MIT; Hugging Face tag `other`; NVIDIA terms may apply) are unresolved. Both are marked in `models.json` and `docs/models.md`. Needs a legal decision before commercial use.
 - Package size: about 450 MB with the embedded models, over the 250 MB nuget.org limit.
 - Worktree `D:\MediaProcessing\MediaProcessing-wt\exif-repair-merge` is an empty folder that is locked by a running process. Restart the app, then delete it.
+- Smells 18 and 19 (service owns the lock; persistent job queue): integration tests were not run on request. The service
+  pipe has an enqueue command, but nothing starts `JobBacklog`, so queued runs wait until something calls it.
+- Smells 20 (watcher): `ServiceWatcher` watches a folder and queues settled files, with a real-folder test and a pause
+  test. Still missing: no service host starts it (the repo has no service executable yet), the host must set
+  `Paused` while a run is active, zip completeness is not checked, and a queued file is not dropped once it is gone.
+- Smells 6 and 7: the sidecar and collision characterisation test for `GalleryPipeline.Name` is not written; the
+  existing rename tests cover it indirectly. The worst-case timing test for live photo pairing is not written, since
+  the plan rules out fixed timing bounds; it belongs with the benchmarks in hardening 4.
+- Smells 2: the out-of-order print-order test (`prints[i]` matches `incoming[i]`) is not written.
