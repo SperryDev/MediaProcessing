@@ -34,7 +34,11 @@ public sealed class Deduplicator(
 
     private static readonly string[] Editors = ["Photoshop", "Lightroom", "Snapseed", "Picsart", "GIMP"];
 
-    private sealed record Candidate(string Path, Fingerprint Print, MediaTags Tags, bool InLibrary);
+    private sealed record Candidate(string Path, Fingerprint Print, MediaTags InitialTags, bool InLibrary)
+    {
+        // Replaced when an incoming keeper gains the date or position of a duplicate it absorbed.
+        public MediaTags Tags { get; set; } = InitialTags;
+    }
 
     // Library tags are read once per run; a keeper whose tags change is forgotten so it is read again.
     private sealed class LibraryTags(IMetadataReader reader)
@@ -133,6 +137,11 @@ public sealed class Deduplicator(
                     new ToolFailedException($"The date or position did not reach '{winner.Path}'.")));
                 kept.Add(candidate.Path);
                 continue;
+            }
+
+            if (!winner.InLibrary)
+            {
+                winner.Tags = reader.Read(winner.Path);
             }
 
             var root = loser.InLibrary ? destination : sourceRoot;
