@@ -77,6 +77,38 @@ public sealed class DedupTagCacheTests : IDisposable
         Assert.Equal(3, reader.ReadsOf(library));
     }
 
+    // The undated keeper takes the 2020 date from the first duplicate. A later look-alike dated 2021 must then be kept,
+    // because the keeper's new date conflicts with it; with the stale undated tags it would have been moved.
+    [Fact]
+    public void An_incoming_keeper_that_gains_a_date_keeps_a_later_look_alike_of_another_date()
+    {
+        var dest = Path.Combine(_temp.Path, "dest");
+        var source = Path.Combine(_temp.Path, "work");
+        Directory.CreateDirectory(dest);
+        Directory.CreateDirectory(source);
+        var runner = new ProcessRunner();
+        var keeper = Path.Combine(source, "k.jpg");
+        var dated2020 = Path.Combine(source, "d1.jpg");
+        var dated2021 = Path.Combine(source, "d2.jpg");
+        Magick(runner, "-size", "512x512", "plasma:fractal", "-quality", "92", keeper);
+        Magick(runner, "-size", "256x256", "plasma:fractal", "-quality", "92", dated2020);
+        Magick(runner, "-size", "128x128", "plasma:fractal", "-quality", "92", dated2021);
+        _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=2020:01:02 03:04:05", dated2020]);
+        _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=2021:01:02 03:04:05", dated2021]);
+
+        var fingerprinter = new SameFingerprinter();
+        using var store = LibraryStore.Open(dest);
+        var reader = new ExifToolMetadataReader(_exiftool);
+
+        var result = new Deduplicator(store, dest, fingerprinter, reader, _exiftool)
+            .Run([keeper, dated2020, dated2021], source, isSubGallery: false,
+                cancellation: TestContext.Current.CancellationToken);
+
+        Assert.Equal(dated2020, Assert.Single(result.Moved).From);
+        Assert.Contains(dated2021, result.Kept);
+        Assert.DoesNotContain(result.Moved, m => m.From == dated2021);
+    }
+
     // The library original is the only file compared with the incoming copy, so its read count is the cache's work.
     [Theory]
     [InlineData("edit", new[] { "-modulate", "103" }, "-Software=Adobe Photoshop")]
