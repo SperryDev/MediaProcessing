@@ -21,7 +21,10 @@ public sealed class Deduplicator(
 
     // Fingerprints run side by side; each magick is limited to one thread, so a few at once fill the CPU.
     // Never more than the processor count, so small machines are not oversubscribed.
-    public static int ParallelLimit { get; } = Math.Min(4, Environment.ProcessorCount);
+    public static int DefaultParallelLimit { get; } = Math.Min(4, Environment.ProcessorCount);
+
+    /// <summary>How many fingerprints run at once. Tests lower it to show the cap on any machine.</summary>
+    public int ParallelLimit { get; init; } = DefaultParallelLimit;
     private const string GalleryRoot = "galleries/";
     private const int NearDistance = 10;
     private const double HistogramMinimum = 0.85;

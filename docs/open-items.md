@@ -166,3 +166,7 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   file whose bytes are already in the library. Not done: the start-up reconcile of `renames.jsonl` and
   `duplicates.jsonl` against disk (a move with the target present and the source gone). A fault between the media move
   and the library row is not covered.
+
+## Smells unit 2 follow-up
+
+- Wiring tests missing: PipelineHost ConcurrentRunner carries MAGICK_THREAD_LIMIT=1 while Runner does not; GalleryPipeline dedup and integrity stages use ConcurrentRunner; CliComponents converter runner is limited. Add each as a test.

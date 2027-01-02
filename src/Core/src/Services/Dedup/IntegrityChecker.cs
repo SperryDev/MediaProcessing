@@ -108,12 +108,12 @@ public sealed class IntegrityChecker(IProcessRunner runner)
     }
 
     /// <summary>Checks the files side by side, up to the dedup parallel limit, and returns the broken ones.</summary>
-    public async Task<HashSet<string>> BrokenAsync(IEnumerable<string> paths, CancellationToken cancellation)
+    public async Task<HashSet<string>> BrokenAsync(IEnumerable<string> paths, int parallelLimit, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(paths);
         var broken = new System.Collections.Concurrent.ConcurrentBag<string>();
         await Parallel.ForEachAsync(
-            paths, new ParallelOptions { MaxDegreeOfParallelism = Deduplicator.ParallelLimit, CancellationToken = cancellation },
+            paths, new ParallelOptions { MaxDegreeOfParallelism = parallelLimit, CancellationToken = cancellation },
             async (path, token) =>
             {
                 if (!await IsIntactAsync(path, token).ConfigureAwait(false))

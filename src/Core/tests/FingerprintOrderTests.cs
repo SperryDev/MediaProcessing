@@ -18,16 +18,16 @@ public sealed class FingerprintOrderTests : IDisposable
         _temp.Dispose();
     }
 
-    // Fingerprints finish in reverse order, so the last file is ready first. The kept file must still be the first
-    // one in the incoming order, because that is the order the duplicates are decided in.
+    // a0 finishes last: it waits until the other three are done. Hashes pair a0 with a2 and a1 with a3, so a pairing
+    // that follows completion order instead of incoming order decides different keepers and moves.
     [Fact]
-    public void Out_of_order_fingerprints_keep_the_first_incoming_file_as_the_keeper()
+    public void Out_of_order_fingerprints_keep_each_file_paired_with_its_own_print()
     {
         var dest = Path.Combine(_temp.Path, "dest");
         var source = Path.Combine(_temp.Path, "work");
         Directory.CreateDirectory(dest);
         Directory.CreateDirectory(source);
-        var files = Enumerable.Range(0, 5).Select(i =>
+        var files = Enumerable.Range(0, 4).Select(i =>
         {
             var path = Path.Combine(source, $"a{i}.jpg");
             File.WriteAllBytes(path, [(byte)i]);
@@ -35,21 +35,36 @@ public sealed class FingerprintOrderTests : IDisposable
         }).ToList();
 
         using var store = LibraryStore.Open(dest);
-        var result = new Deduplicator(store, dest, new ReverseDelay(), new NoTags(), _exiftool)
-            .Run(files, source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
+        var result = new Deduplicator(store, dest, new LastFirst(), new NoTags(), _exiftool)
+        {
+            ParallelLimit = 4,
+        }.Run(files, source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
 
-        var kept = Assert.Single(result.Kept);
-        Assert.EndsWith("a0.jpg", kept, StringComparison.Ordinal);
-        Assert.Equal(4, result.Moved.Count);
+        Assert.Equal(["a0.jpg", "a1.jpg"], result.Kept.Select(Path.GetFileName).Order());
+        Assert.Equal(
+            [("a2.jpg", "a0.jpg"), ("a3.jpg", "a1.jpg")],
+            result.Moved.Select(m => (Path.GetFileName(m.From), Path.GetFileName(m.DuplicateOf))).Order());
     }
 
-    private sealed class ReverseDelay : IFileFingerprinter
+    private sealed class LastFirst : IFileFingerprinter
     {
+        private static readonly string[] Hashes = ["x", "y", "x", "y"];
+        private readonly TaskCompletionSource _others = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _finished;
+
         public Fingerprint Fingerprint(string path, CancellationToken cancellation)
         {
             var index = path[^5] - '0';
-            Thread.Sleep(10 * (5 - index));
-            return new Fingerprint("same");
+            if (index == 0)
+            {
+                _others.Task.Wait(TimeSpan.FromSeconds(10), cancellation);
+            }
+            else if (Interlocked.Increment(ref _finished) == 3)
+            {
+                _others.TrySetResult();
+            }
+
+            return new Fingerprint(Hashes[index]);
         }
     }
 

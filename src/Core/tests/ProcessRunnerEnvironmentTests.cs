@@ -34,7 +34,7 @@ public sealed class ProcessRunnerEnvironmentTests
             var result = await new ProcessRunner().RunAsync(
                 "cmd", ["/d", "/c", "echo %MAGICK_THREAD_LIMIT%"], TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            Assert.NotEqual("1", result.Output.Trim());
+            Assert.Equal("%MAGICK_THREAD_LIMIT%", result.Output.Trim());
         }
         finally
         {

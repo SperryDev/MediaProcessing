@@ -35,11 +35,19 @@ public sealed class FingerprintConcurrencyTests : IDisposable
         var fingerprinter = new OverlapMeter();
         using var store = LibraryStore.Open(dest);
 
-        new Deduplicator(store, dest, fingerprinter, new NoTags(), _exiftool)
+        // A lower limit than the processor count, so the cap shows on any machine.
+        const int limit = 2;
+        new Deduplicator(store, dest, fingerprinter, new NoTags(), _exiftool) { ParallelLimit = limit }
             .Run(files, source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
 
-        // 40 files at 20 ms each keep the cap full, so the peak must equal it: a lower peak would not show the cap.
-        Assert.Equal(Deduplicator.ParallelLimit, fingerprinter.Peak);
+        // The meter waits until the limit is full, so the peak equals the limit only if the cap is honoured.
+        Assert.Equal(limit, fingerprinter.Peak);
+    }
+
+    [Fact]
+    public void Default_limit_is_the_smaller_of_four_and_the_processor_count()
+    {
+        Assert.Equal(Math.Min(4, Environment.ProcessorCount), Deduplicator.DefaultParallelLimit);
     }
 
     private sealed class OverlapMeter : IFileFingerprinter
@@ -55,7 +63,7 @@ public sealed class FingerprintConcurrencyTests : IDisposable
         {
             var now = Interlocked.Increment(ref _running);
             InterlockedMax(ref _peak, now);
-            if (now >= Deduplicator.ParallelLimit)
+            if (now >= 2)
             {
                 _full.TrySetResult();
             }

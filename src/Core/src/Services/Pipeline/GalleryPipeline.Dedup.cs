@@ -43,7 +43,8 @@ public sealed partial class GalleryPipeline
         services.OnStep("integrity");
         var checker = new IntegrityChecker(services.ConcurrentRunner);
         // Checks run side by side; files are set aside one at a time after.
-        var broken = await checker.BrokenAsync(files.Select(f => f.Path).ToList(), cancellation).ConfigureAwait(false);
+        var broken = await checker.BrokenAsync(
+            files.Select(f => f.Path).ToList(), Deduplicator.DefaultParallelLimit, cancellation).ConfigureAwait(false);
         foreach (var file in files.Where(f => !f.IsPairedVideo).ToList())
         {
             List<Staged> group = file.Video is null ? [file] : [file, file.Video];

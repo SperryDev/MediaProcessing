@@ -22,10 +22,10 @@ public sealed class IntegrityConcurrencyTests : IDisposable
         }).ToList();
         var runner = new OverlapMeter();
 
-        var broken = await new IntegrityChecker(runner).BrokenAsync(files, TestContext.Current.CancellationToken);
+        var broken = await new IntegrityChecker(runner).BrokenAsync(files, 2, TestContext.Current.CancellationToken);
 
         Assert.Empty(broken);
-        Assert.Equal(Deduplicator.ParallelLimit, runner.Peak);
+        Assert.Equal(2, runner.Peak);
     }
 
     private sealed class OverlapMeter : IProcessRunner
@@ -41,7 +41,7 @@ public sealed class IntegrityConcurrencyTests : IDisposable
         {
             var now = Interlocked.Increment(ref _running);
             InterlockedMax(ref _peak, now);
-            if (now >= Deduplicator.ParallelLimit)
+            if (now >= 2)
             {
                 _full.TrySetResult();
             }
