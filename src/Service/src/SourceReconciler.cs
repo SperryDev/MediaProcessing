@@ -11,7 +11,7 @@ namespace MediaProcessing.Service;
 public static class SourceReconciler
 {
     /// <returns>The number of files that were not tracked; zero means nothing was queued.</returns>
-    public static int Enqueue(string destination, string source)
+    public static int Enqueue(string destination, string source, OriginalsPolicy? originals)
     {
         int missing;
         bool queued;
@@ -27,7 +27,7 @@ public static class SourceReconciler
         if (missing > 0 && !queued)
         {
             new JobBacklog(destination, CancellationToken.None).Enqueue(
-                new RunOptions(source, destination, PipelineKind.Gallery, null, null, null, null, false, false));
+                new RunOptions(source, destination, PipelineKind.Gallery, null, null, null, originals, false, false));
         }
 
         return missing;

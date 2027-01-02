@@ -1,3 +1,4 @@
+using MediaProcessing.Core.Models;
 using MediaProcessing.Core.Services.Storage;
 
 namespace MediaProcessing.Service.Tests;
@@ -25,7 +26,7 @@ public sealed class SourceReconcilerTests : IDisposable
         var file = Path.Combine(Source, "IMG_9.jpg");
         File.WriteAllBytes(file, [7]);
 
-        var queued = SourceReconciler.Enqueue(Destination, Source);
+        var queued = SourceReconciler.Enqueue(Destination, Source, OriginalsPolicy.Keep);
 
         Assert.Equal(1, queued);
         using var store = LibraryStore.Open(Destination);
@@ -43,7 +44,7 @@ public sealed class SourceReconcilerTests : IDisposable
             store.Track(file, 1, DateTime.UtcNow);
         }
 
-        Assert.Equal(0, SourceReconciler.Enqueue(Destination, Source));
+        Assert.Equal(0, SourceReconciler.Enqueue(Destination, Source, OriginalsPolicy.Keep));
         using var after = LibraryStore.Open(Destination);
         Assert.Empty(after.Jobs());
     }

@@ -118,7 +118,7 @@ public sealed class ServiceWatcher : IAsyncDisposable
     {
         try
         {
-            SourceReconciler.Enqueue(_destination, _source);
+            SourceReconciler.Enqueue(_destination, _source, _originals);
         }
         catch (DestinationLockedException)
         {
