@@ -87,7 +87,8 @@ Problem: GalleryPipeline.Name (about lines 711-717) calls folders.Values.Distinc
 - [ ] Done when the characterisation test passes unchanged.
 
 ### Unit 7: ExifToolSession: cancellable reads and writes
-Status: pending
+Status: done
+Commit: f13eb40
 
 Problem: Execute blocks on Task.WhenAll(...).Wait(_timeout) with no token. Stop waits 3 s before killing a busy exiftool.
 
