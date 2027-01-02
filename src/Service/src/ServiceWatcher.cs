@@ -1,0 +1,134 @@
+using MediaProcessing.Controller;
+using MediaProcessing.Core.Models;
+
+namespace MediaProcessing.Service;
+
+/// <summary>
+/// Watches one source folder and queues a run of it once the new files have settled. While <see cref="Paused"/> is
+/// set nothing is queued; the files stay tracked and are queued after the pause. An overflow queues a run at once.
+/// </summary>
+public sealed class ServiceWatcher : IAsyncDisposable
+{
+    private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(250);
+    private readonly string _destination;
+    private readonly string _source;
+    private readonly WatchTracker _tracker;
+    private readonly FileSystemWatcher _watch;
+    private readonly CancellationTokenSource _stop = new();
+    private readonly Task _loop;
+    private volatile bool _paused;
+    private bool _pending;
+
+    private ServiceWatcher(string destination, string source, TimeSpan settle)
+    {
+        _destination = destination;
+        _source = source;
+        _tracker = new WatchTracker(settle, () => DateTimeOffset.UtcNow, IsComplete);
+        _watch = new FileSystemWatcher(source)
+        {
+            IncludeSubdirectories = true,
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.LastWrite,
+        };
+        _watch.Created += (_, e) => Observe(e.FullPath);
+        _watch.Changed += (_, e) => Observe(e.FullPath);
+        _watch.Renamed += (_, e) => Observe(e.FullPath);
+        _watch.Error += (_, _) => _tracker.Overflow();
+        _watch.EnableRaisingEvents = true;
+        _loop = Run(_stop.Token);
+    }
+
+    /// <summary>True while queueing is paused, for example during a run.</summary>
+    public bool Paused
+    {
+        get => _paused;
+        set => _paused = value;
+    }
+
+    public static ServiceWatcher Start(string destination, string source, TimeSpan settle) =>
+        new(destination, source, settle);
+
+    public async ValueTask DisposeAsync()
+    {
+        _watch.Dispose();
+        await _stop.CancelAsync();
+        await _loop;
+        _stop.Dispose();
+    }
+
+    private void Observe(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                _tracker.Observe(path, new FileInfo(path).Length);
+            }
+        }
+        catch (IOException)
+        {
+            // The file went away while it was being seen; the next event or the reconcile picks it up.
+        }
+    }
+
+    private async Task Run(CancellationToken stop)
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(Tick, stop);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (_paused)
+            {
+                continue;
+            }
+
+            var rescan = _tracker.TakeRescanRequest();
+            var settled = _tracker.TakeSettledGroups();
+            _pending |= rescan || settled.Count > 0;
+            if (_pending)
+            {
+                _pending = !TryEnqueue();
+            }
+        }
+    }
+
+    // The library is busy for a moment during a run or another write; the queue is tried again on the next tick.
+    private bool TryEnqueue()
+    {
+        try
+        {
+            new JobBacklog(_destination, CancellationToken.None).Enqueue(
+                new RunOptions(_source, _destination, PipelineKind.Gallery, null, null, null, null, false, false));
+            return true;
+        }
+        catch (DestinationLockedException)
+        {
+            return false;
+        }
+    }
+
+    // A file still open for writing is not complete; a file that has gone is complete, so its group can settle.
+    private static bool IsComplete(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return true;
+        }
+
+        try
+        {
+            using var _ = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+}
