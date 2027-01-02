@@ -29,7 +29,6 @@ Problem: oversubscription from multithreaded magick and ffmpeg was observed duri
 - [ ] Set MAGICK_THREAD_LIMIT for child processes and cap fingerprint degree of parallelism with a named constant. Done in 836c48f and ac2407d (ProcessRunnerEnvironmentTests).
 - [ ] Assert prints[i] matches incoming[i] when the fake finishes out of order. Done in 68c4ca5 (FingerprintOrderTests).
 - [ ] Done when the cap test passes and print order is deterministic.
-- [ ] Done when the cap test passes and print order is deterministic.
 
 ### Unit 3: Fingerprinter: cancellation through the call chain
 Status: done
