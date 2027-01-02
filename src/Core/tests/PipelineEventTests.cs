@@ -30,6 +30,40 @@ public sealed class PipelineEventTests : IDisposable
         Assert.Equal(PipelineEventKind.Finished, events[^1].Kind);
     }
 
+    [Fact]
+    public async Task A_failed_run_reports_the_error_then_finishes()
+    {
+        var events = new List<PipelineEvent>();
+        using var host = PipelineHost.Create(Settings.Default, new HostPaths(ScannerPath: "unused"), (_, _, _) => new EmptyComponents());
+        var services = host.Services.WithEvents(new Sink(events));
+        var options = new RunOptions(
+            Path.Combine(_temp.Path, "missing"), Path.Combine(_temp.Path, "out"), PipelineKind.Gallery, null, null, null, null, false, false);
+
+        await Assert.ThrowsAsync<FatalRunException>(() =>
+            new GalleryPipeline(services, Settings.Default).RunAsync(options, TestContext.Current.CancellationToken));
+
+        Assert.Equal(PipelineEventKind.Error, events[^2].Kind);
+        Assert.Equal(PipelineEventKind.Finished, events[^1].Kind);
+    }
+
+    [Fact]
+    public void Delivered_items_report_done_and_problems_report_a_warning_or_an_error()
+    {
+        var outcomes = new[] { new SourceOutcome("a.jpg", "out/a.jpg", 1, "h", AllStepsSucceeded: true, Committed: true) };
+        var errors = new[] { new ErrorEntry("a.jpg", "rename", "late"), new ErrorEntry("b.jpg", "unzip", "broken") };
+
+        var events = PipelineEvents.ForRun(outcomes, errors).ToList();
+
+        Assert.Equal(
+            new[]
+            {
+                new PipelineEvent(PipelineEventKind.ItemDone, "deliver", "a.jpg"),
+                new PipelineEvent(PipelineEventKind.Warning, "rename", "a.jpg: late"),
+                new PipelineEvent(PipelineEventKind.Error, "unzip", "b.jpg: broken"),
+            },
+            events);
+    }
+
     private sealed class Sink(List<PipelineEvent> events) : IProgress<PipelineEvent>
     {
         public void Report(PipelineEvent value) => events.Add(value);

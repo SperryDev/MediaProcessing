@@ -21,11 +21,22 @@ namespace MediaProcessing.Core.Services.Pipeline;
 /// </summary>
 public sealed partial class GalleryPipeline(PipelineServices services, Settings settings)
 {
+    /// <summary>Runs the pipeline. Finished is always the last event, whether the run succeeds or throws.</summary>
     public async Task<RunSummary> RunAsync(RunOptions options, CancellationToken cancellation)
     {
-        var summary = await RunCore(options, cancellation).ConfigureAwait(false);
-        services.Events?.Report(new PipelineEvent(PipelineEventKind.Finished, "run"));
-        return summary;
+        try
+        {
+            return await RunCore(options, cancellation).ConfigureAwait(false);
+        }
+        catch (FatalRunException ex)
+        {
+            services.Events?.Report(new PipelineEvent(PipelineEventKind.Error, "run", ex.Message));
+            throw;
+        }
+        finally
+        {
+            services.Events?.Report(new PipelineEvent(PipelineEventKind.Finished, "run"));
+        }
     }
 
     private async Task<RunSummary> RunCore(RunOptions options, CancellationToken cancellation)
@@ -144,6 +155,11 @@ public sealed partial class GalleryPipeline(PipelineServices services, Settings 
 
                 removed.Add(zip);
             }
+        }
+
+        foreach (var evt in PipelineEvents.ForRun(run.Outcomes, run.Errors.Entries))
+        {
+            services.Events?.Report(evt);
         }
 
         WriteErrors(run);
