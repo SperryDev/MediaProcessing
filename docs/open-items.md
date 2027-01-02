@@ -151,3 +151,6 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
   existing rename tests cover it indirectly. The worst-case timing test for live photo pairing is not written, since
   the plan rules out fixed timing bounds; it belongs with the benchmarks in hardening 4.
 - Smells 2: the out-of-order print-order test (`prints[i]` matches `incoming[i]`) is not written.
+- Integration tests run on request (`dotnet test src/Cli/tests --filter Integration`): 17 passed, 10 skipped because
+  the test-data variables (`MEDIAPROCESSING_TEST_DATA`, `MEDIAPROCESSING_TEST_DATA_ZIP`) are not set. The service-pipe
+  path (smells 18 and 19) has no integration test yet; its unit tests pass.
