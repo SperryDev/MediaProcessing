@@ -150,7 +150,8 @@ Problem: PipelineHandler.Run builds ProcessRunner, ExifToolSession, HttpClient, 
 Depends on Unit 3 (cancellation) and Unit 10 (async handlers).
 
 ### Unit 12: Core: typed progress events; move ConsoleProgress to Cli
-Status: pending
+Status: done
+Commit: 4014e80
 
 Problem: progress is a single Action<string> (OnStep). Hosts get no structured step, item, warning or done events. ConsoleProgress, a console renderer, sits in Core.
 
