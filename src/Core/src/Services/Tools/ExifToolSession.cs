@@ -18,6 +18,7 @@ public sealed class ExifToolSession : IDisposable
     private readonly TimeSpan _timeout;
     private Process? _process;
     private int _sequence;
+    private CancellationToken _scope;
 
     public ExifToolSession() : this("exiftool", StayOpen, TimeSpan.FromMinutes(2)) { }
 
@@ -30,7 +31,28 @@ public sealed class ExifToolSession : IDisposable
 
     public int ProcessId => _process?.Id ?? throw new InvalidOperationException("exiftool is not running.");
 
-    public ExifToolReply Execute(IReadOnlyList<string> arguments) => ExecuteCancellable(arguments, CancellationToken.None);
+    /// <summary>
+    /// Makes every <see cref="Execute"/> until the returned scope is disposed observe this token, so a pipeline's
+    /// cancellation reaches the readers and writers it calls without passing the token through each of them.
+    /// </summary>
+    public IDisposable CancelWith(CancellationToken cancellation) => new Scope(this, cancellation);
+
+    public ExifToolReply Execute(IReadOnlyList<string> arguments) => ExecuteCancellable(arguments, _scope);
+
+    private sealed class Scope : IDisposable
+    {
+        private readonly ExifToolSession _session;
+        private readonly CancellationToken _previous;
+
+        public Scope(ExifToolSession session, CancellationToken cancellation)
+        {
+            _session = session;
+            _previous = session._scope;
+            session._scope = cancellation;
+        }
+
+        public void Dispose() => _session._scope = _previous;
+    }
 
     /// <summary>
     /// Runs one command. Cancelling a read kills exiftool at once. A write with -overwrite_original is not

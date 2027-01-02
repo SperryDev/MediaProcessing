@@ -23,6 +23,37 @@ public sealed class ExifToolSessionCancellationTests
     }
 
     [Fact]
+    public async Task A_scope_cancels_the_reads_made_inside_it()
+    {
+        using var session = Hanging(TimeSpan.FromMinutes(1));
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+        var clock = Stopwatch.StartNew();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Task.Run(() =>
+            {
+                using var scope = session.CancelWith(cancel.Token);
+                session.Execute(["-ver"]);
+            }, TestContext.Current.CancellationToken));
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), $"took {clock.Elapsed}");
+    }
+
+    [Fact]
+    public void A_read_made_after_the_scope_ends_is_not_cancelled()
+    {
+        using var session = Hanging(TimeSpan.FromSeconds(3));
+        using var cancel = new CancellationTokenSource();
+        using (session.CancelWith(cancel.Token))
+        {
+        }
+
+        cancel.Cancel();
+
+        Assert.Throws<TimeoutException>(() => session.Execute(["-ver"]));
+    }
+
+    [Fact]
     public void A_cancelled_token_sends_nothing_and_starts_nothing()
     {
         using var session = Hanging(TimeSpan.FromMinutes(1));

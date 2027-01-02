@@ -26,6 +26,7 @@ public sealed partial class GalleryPipeline(PipelineServices services, Settings 
     {
         try
         {
+            using var scope = services.ExifTool.CancelWith(cancellation);
             return await RunCore(options, cancellation).ConfigureAwait(false);
         }
         catch (FatalRunException ex)
