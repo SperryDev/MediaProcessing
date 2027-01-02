@@ -55,14 +55,14 @@ public sealed class DedupTagCacheTests : IDisposable
         var dated = Path.Combine(source, "a.jpg");
         var undated = Path.Combine(source, "b.jpg");
         var runner = new ProcessRunner();
-        foreach (var path in new[] { library, dated, undated })
-        {
-            var result = await runner.RunAsync("magick",
-                ["-size", "64x64", "plasma:fractal", "-quality", "92", path],
-                TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
-            Assert.Equal(0, result.ExitCode);
-        }
+        var result = await runner.RunAsync("magick",
+            ["-size", "64x64", "plasma:fractal", "-quality", "92", library],
+            TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        Assert.Equal(0, result.ExitCode);
+        File.Copy(library, undated);
+        File.Copy(library, dated);
 
+        // Tagging adds bytes, so the dated copy is the larger one and is compared first, as the test needs.
         _exiftool.Execute(["-overwrite_original", "-DateTimeOriginal=2020:01:02 03:04:05", dated]);
 
         var fingerprinter = new SameFingerprinter();
@@ -75,6 +75,75 @@ public sealed class DedupTagCacheTests : IDisposable
 
         // Compared once with the undated keeper, transferred (and read to check), then compared again.
         Assert.Equal(3, reader.ReadsOf(library));
+    }
+
+    // The library original is the only file compared with the incoming copy, so its read count is the cache's work.
+    [Theory]
+    [InlineData("edit", new[] { "-modulate", "103" }, "-Software=Adobe Photoshop")]
+    [InlineData("crop", new[] { "-gravity", "center", "-crop", "100%x92%+0+0", "+repage" }, null)]
+    [InlineData("rotation", new[] { "-rotate", "90" }, null)]
+    public void A_library_original_is_read_once_when_an_incoming_edit_crop_or_turned_copy_is_related(
+        string role, string[] change, string? tag)
+    {
+        var dest = Path.Combine(_temp.Path, "dest");
+        var source = Path.Combine(_temp.Path, "work");
+        Directory.CreateDirectory(dest);
+        Directory.CreateDirectory(source);
+        var runner = new ProcessRunner();
+        var library = Path.Combine(dest, "lib.jpg");
+        Magick(runner, "-size", "512x512", "plasma:fractal", "-quality", "92", library);
+        _exiftool.Execute(["-overwrite_original", "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00", library]);
+        var incoming = Path.Combine(source, "b.jpg");
+        Magick(runner, [library, .. change, incoming]);
+        _exiftool.Execute(["-overwrite_original", "-Make=Acme", "-Model=One", "-DateTimeOriginal=2021:06:15 10:00:00", incoming]);
+        if (tag is not null)
+        {
+            _exiftool.Execute(["-overwrite_original", tag, incoming]);
+        }
+
+        var fingerprinter = new MediaFingerprinter(runner);
+        using var store = LibraryStore.Open(dest);
+        store.Add("lib.jpg", fingerprinter.Fingerprint(library, TestContext.Current.CancellationToken));
+        var reader = new CountingReader(new ExifToolMetadataReader(_exiftool));
+
+        var result = new Deduplicator(store, dest, fingerprinter, reader, _exiftool)
+            .Run([incoming], source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
+
+        Assert.Empty(result.Moved);
+        Assert.Equal(role, Assert.Single(result.Related).Role);
+        Assert.Equal(1, reader.ReadsOf(library));
+    }
+
+    // A library file whose picture is not alike is never compared, so it is never read.
+    [Fact]
+    public void A_library_file_that_is_not_compared_is_never_read()
+    {
+        var dest = Path.Combine(_temp.Path, "dest");
+        var source = Path.Combine(_temp.Path, "work");
+        Directory.CreateDirectory(dest);
+        Directory.CreateDirectory(source);
+        var runner = new ProcessRunner();
+        var unrelated = Path.Combine(dest, "other.jpg");
+        Magick(runner, "-size", "256x256", "gradient:red-blue", unrelated);
+        var incoming = Path.Combine(source, "a.jpg");
+        Magick(runner, "-size", "256x256", "plasma:fractal", incoming);
+
+        var fingerprinter = new MediaFingerprinter(runner);
+        using var store = LibraryStore.Open(dest);
+        store.Add("other.jpg", fingerprinter.Fingerprint(unrelated, TestContext.Current.CancellationToken));
+        var reader = new CountingReader(new ExifToolMetadataReader(_exiftool));
+
+        new Deduplicator(store, dest, fingerprinter, reader, _exiftool)
+            .Run([incoming], source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, reader.ReadsOf(unrelated));
+    }
+
+    private static void Magick(ProcessRunner runner, params string[] arguments)
+    {
+        var result = runner.RunAsync("magick", arguments, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken)
+            .GetAwaiter().GetResult();
+        Assert.Equal(0, result.ExitCode);
     }
 
     private sealed class SameFingerprinter : IFileFingerprinter
