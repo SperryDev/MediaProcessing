@@ -19,11 +19,16 @@ public sealed class ServiceWatcher : IAsyncDisposable
     private volatile bool _paused;
     private readonly OriginalsPolicy? _originals;
     private bool _pending;
+    private readonly TimeSpan _reconcileEvery;
+    private DateTimeOffset _nextReconcile;
 
-    private ServiceWatcher(string destination, string source, TimeSpan settle, bool removeOriginals)
+    private ServiceWatcher(string destination, string source, TimeSpan settle, bool removeOriginals, TimeSpan reconcileEvery)
     {
         _destination = destination;
         _source = source;
+        _reconcileEvery = reconcileEvery;
+        // The first reconcile comes one interval after start, so it cannot race with a pause set right after start.
+        _nextReconcile = DateTimeOffset.UtcNow + reconcileEvery;
         // Unattended runs keep the originals unless the config says otherwise (UnattendedRemoveOriginals, default off).
         _originals = removeOriginals ? null : OriginalsPolicy.Keep;
         _tracker = new WatchTracker(settle, () => DateTimeOffset.UtcNow, IsComplete);
@@ -47,8 +52,9 @@ public sealed class ServiceWatcher : IAsyncDisposable
         set => _paused = value;
     }
 
-    public static ServiceWatcher Start(string destination, string source, TimeSpan settle, bool removeOriginals = false) =>
-        new(destination, source, settle, removeOriginals);
+    public static ServiceWatcher Start(string destination, string source, TimeSpan settle, bool removeOriginals = false,
+        TimeSpan? reconcileEvery = null) =>
+        new(destination, source, settle, removeOriginals, reconcileEvery ?? TimeSpan.FromMinutes(10));
 
     public async ValueTask DisposeAsync()
     {
@@ -91,6 +97,12 @@ public sealed class ServiceWatcher : IAsyncDisposable
                 continue;
             }
 
+            if (DateTimeOffset.UtcNow >= _nextReconcile)
+            {
+                _nextReconcile = DateTimeOffset.UtcNow + _reconcileEvery;
+                ReconcileQuietly();
+            }
+
             var rescan = _tracker.TakeRescanRequest();
             var settled = _tracker.TakeSettledGroups();
             _pending |= rescan || settled.Count > 0;
@@ -98,6 +110,18 @@ public sealed class ServiceWatcher : IAsyncDisposable
             {
                 _pending = !TryEnqueue();
             }
+        }
+    }
+
+    // A busy library skips this pass; the next timer tick tries again.
+    private void ReconcileQuietly()
+    {
+        try
+        {
+            SourceReconciler.Enqueue(_destination, _source);
+        }
+        catch (DestinationLockedException)
+        {
         }
     }
 

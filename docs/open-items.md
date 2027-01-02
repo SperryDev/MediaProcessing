@@ -154,3 +154,10 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 - Integration tests run on request (`dotnet test src/Cli/tests --filter Integration`): 17 passed, 10 skipped because
   the test-data variables (`MEDIAPROCESSING_TEST_DATA`, `MEDIAPROCESSING_TEST_DATA_ZIP`) are not set. The service-pipe
   path (smells 18 and 19) has no integration test yet; its unit tests pass.
+- Smells 21 (reconcile): `SourceReconciler` queues one run when a source file is not in the `files` table, and the
+  watcher runs it every 10 minutes (not at start-up, so it cannot race a pause). It skips while a job is queued or
+  running. Open: a source file the pipeline never tracks (for example a skipped non-media file) is found untracked
+  on every pass, so a run is queued each interval that has nothing to process. Needs a decision: track skipped files
+  too, or filter to media extensions.
+- Smells 20 (pause): `ServiceWatcher.Paused` skips queuing, but nothing sets it: the service host does not exist yet,
+  so no run tells the watcher it is active.

@@ -145,6 +145,20 @@ public sealed class LibraryStore : IDisposable
     /// <summary>A job left running by a stopped host goes back to queued, so it runs again once.</summary>
     public void ResetRunningJobs() => Execute("UPDATE jobs SET state = 'queued' WHERE state = 'running'");
 
+    /// <summary>The source paths the library has tracked, for comparing with what is in a source folder.</summary>
+    public IReadOnlySet<string> TrackedSources()
+    {
+        var sources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var command = Command("SELECT source FROM files");
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            sources.Add(reader.GetString(0));
+        }
+
+        return sources;
+    }
+
     public IReadOnlyList<JobRecord> Jobs()
     {
         var jobs = new List<JobRecord>();

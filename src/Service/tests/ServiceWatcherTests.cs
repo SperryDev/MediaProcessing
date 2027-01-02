@@ -19,6 +19,19 @@ public sealed class ServiceWatcherTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
+    // A file that was already in the folder before the watcher started, and that no event reported, is queued by the
+    // periodic reconcile.
+    [Fact]
+    public async Task A_file_the_watcher_never_saw_is_queued_by_the_periodic_reconcile()
+    {
+        File.WriteAllBytes(Path.Combine(Source, "IMG_0.jpg"), [9]);
+
+        await using var watcher = ServiceWatcher.Start(Destination, Source, TimeSpan.FromMilliseconds(200),
+            reconcileEvery: TimeSpan.FromMilliseconds(300));
+
+        Assert.NotEmpty(await WaitForJobs(TestContext.Current.CancellationToken));
+    }
+
     // Real folder: a picture dropped in is queued once it has settled, and the queued run names the watched folder.
     [Fact]
     public async Task A_file_dropped_into_a_watched_folder_is_queued_once_it_settles()
