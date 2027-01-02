@@ -27,7 +27,7 @@ Problem: oversubscription from multithreaded magick and ffmpeg was observed duri
 
 - [ ] Test with a fake IProcessRunner that records peak concurrent processes; assert peak stays within the cap. Done in 836c48f (FingerprintConcurrencyTests); checkbox left for the reviewer.
 - [ ] Set MAGICK_THREAD_LIMIT for child processes and cap fingerprint degree of parallelism with a named constant. Done in 836c48f and ac2407d (ProcessRunnerEnvironmentTests).
-- [ ] Assert prints[i] matches incoming[i] when the fake finishes out of order. Done in 68c4ca5 (FingerprintOrderTests).
+- [ ] Assert the keeper follows incoming order when the fake finishes out of order. Done in 68c4ca5 (FingerprintOrderTests). prints[i] is paired with incoming[i] by AsOrdered(), which the test does not observe directly.
 - [ ] Done when the cap test passes and print order is deterministic.
 
 ### Unit 3: Fingerprinter: cancellation through the call chain

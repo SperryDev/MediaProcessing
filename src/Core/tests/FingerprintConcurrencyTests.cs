@@ -38,7 +38,8 @@ public sealed class FingerprintConcurrencyTests : IDisposable
         new Deduplicator(store, dest, fingerprinter, new NoTags(), _exiftool)
             .Run(files, source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
 
-        Assert.InRange(fingerprinter.Peak, 1, Deduplicator.FingerprintParallelism);
+        // 40 files at 20 ms each keep the cap full, so the peak must equal it: a lower peak would not show the cap.
+        Assert.Equal(Deduplicator.FingerprintParallelism, fingerprinter.Peak);
     }
 
     private sealed class OverlapMeter : IFileFingerprinter
