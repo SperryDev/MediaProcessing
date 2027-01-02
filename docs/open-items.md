@@ -170,3 +170,7 @@ Checks or parts of a unit that are not done yet, and where they are picked up.
 ## Smells unit 2 follow-up
 
 - Wiring tests missing: PipelineHost ConcurrentRunner carries MAGICK_THREAD_LIMIT=1 while Runner does not; GalleryPipeline dedup and integrity stages use ConcurrentRunner; CliComponents converter runner is limited. Add each as a test.
+
+## Unattended removal (unit 22) follow-up
+
+- Service host: read UnattendedRemoveOriginals from the shared machine settings file under ProgramData, and pass it to ServiceWatcher.Start. Then add a settings round-trip test and a README row.

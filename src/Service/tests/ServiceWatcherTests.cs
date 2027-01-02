@@ -29,7 +29,22 @@ public sealed class ServiceWatcherTests : IDisposable
         await using var watcher = ServiceWatcher.Start(Destination, Source, TimeSpan.FromMilliseconds(200),
             reconcileEvery: TimeSpan.FromMilliseconds(300));
 
-        Assert.NotEmpty(await WaitForJobs(TestContext.Current.CancellationToken));
+        var jobs = await WaitForJobs(TestContext.Current.CancellationToken);
+
+        var options = System.Text.Json.JsonSerializer.Deserialize<RunOptions>(Assert.Single(jobs).Payload)!;
+        Assert.Equal(OriginalsPolicy.Keep, options.Originals);
+    }
+
+    // With unattended removal switched on, the queued run takes the configured policy (null: the run's own setting).
+    [Fact]
+    public async Task A_watcher_with_unattended_removal_on_queues_the_configured_policy()
+    {
+        await using var watcher = ServiceWatcher.Start(Destination, Source, TimeSpan.FromMilliseconds(200),
+            removeOriginals: true);
+        await File.WriteAllBytesAsync(Path.Combine(Source, "IMG_2.jpg"), [4, 5, 6], TestContext.Current.CancellationToken);
+
+        var job = Assert.Single(await WaitForJobs(TestContext.Current.CancellationToken));
+        Assert.Null(System.Text.Json.JsonSerializer.Deserialize<RunOptions>(job.Payload)!.Originals);
     }
 
     // Real folder: a picture dropped in is queued once it has settled, and the queued run names the watched folder.
