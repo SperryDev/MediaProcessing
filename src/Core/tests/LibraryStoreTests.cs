@@ -60,7 +60,7 @@ public sealed class LibraryStoreTests : IDisposable
     [InlineData(true, false)]   // killed before the move
     [InlineData(false, true)]   // killed after the move, before the commit
     [InlineData(true, true)]    // killed after a cross volume copy, before the source was removed
-    public void Recovery_finishes_an_interrupted_move(bool sourceExists, bool targetExists)
+    public void Recovery_reports_an_interrupted_move_and_changes_no_file(bool sourceExists, bool targetExists)
     {
         var from = Path.Combine(_temp.Path, "in", "a.jpg");
         var to = Path.Combine(_temp.Path, "out", "b", "a.jpg");
@@ -72,25 +72,41 @@ public sealed class LibraryStoreTests : IDisposable
         }
 
         using var reopened = Open();
-        var conflicts = reopened.RecoverMoves();
+        var reported = reopened.InterruptedMoves();
 
-        Assert.Empty(conflicts);
-        Assert.False(File.Exists(from));
-        Assert.Equal("data", File.ReadAllText(to));
+        Assert.Equal(new PlannedMove(from, to), Assert.Single(reported));
+        Assert.Equal(sourceExists, File.Exists(from));
+        Assert.Equal(targetExists, File.Exists(to));
     }
 
     [Fact]
-    public void Recovery_keeps_both_files_when_they_differ()
+    public void Recovery_reports_a_move_whose_two_files_differ_and_keeps_both()
     {
         var from = _temp.File("in/a.jpg", "mine");
         var to = _temp.File("out/a.jpg", "other");
         using var store = Open();
         store.PlanMove(from, to);
 
-        var conflict = Assert.Single(store.RecoverMoves());
+        var reported = Assert.Single(store.InterruptedMoves());
 
-        Assert.Equal(from, conflict.From);
+        Assert.Equal(from, reported.From);
         Assert.Equal(("mine", "other"), (File.ReadAllText(from), File.ReadAllText(to)));
+    }
+
+    [Fact]
+    public void A_pending_move_whose_target_holds_the_bytes_is_adopted_not_delivered_again()
+    {
+        var dead = Path.Combine(_temp.Path, "staged", "gone.jpg");
+        var to = _temp.File("out/b/a.jpg", "data");
+        var hash = new FileHashFingerprinter().Fingerprint(to, TestContext.Current.CancellationToken).ContentHash;
+        using var store = Open();
+        store.PlanMove(dead, to);
+
+        Assert.True(store.PendingByContent().TryGetValue(hash, out var pending));
+        store.AdoptPendingMove(pending, "b/a.jpg", new Fingerprint(hash));
+
+        Assert.Empty(store.InterruptedMoves());
+        Assert.NotNull(store.FindByContentHash(hash));
     }
 
     [Fact]

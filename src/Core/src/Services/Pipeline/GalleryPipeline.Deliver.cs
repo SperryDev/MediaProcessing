@@ -25,6 +25,7 @@ public sealed partial class GalleryPipeline
         var journal = new RenameJournal(System.IO.Path.Combine(run.Options.Destination, ".mediaprocessing", "renames.jsonl"));
         var sidecars = new SidecarWriter(services.ExifTool);
         var rejects = new List<string>();
+        var pendingByHash = run.Store.PendingByContent();
         ForEach(run, files, "deliver", file =>
         {
             var size = new FileInfo(file.Path).Length;
@@ -41,6 +42,17 @@ public sealed partial class GalleryPipeline
                 return;
             }
 
+            // A planned move whose target holds these bytes: the file arrived before a crash, and is recorded now.
+            if (pendingByHash.Remove(hash, out var pending))
+            {
+                var adopted = pending.To;
+                run.Store.AdoptPendingMove(pending, System.IO.Path.GetRelativePath(run.Options.Destination, adopted).Replace('\\', '/'), fingerprint);
+                run.Store.CompleteStep(file.Source, run.Marker);
+                run.Outcomes.Add(new SourceOutcome(file.Source, adopted, size, hash, AllStepsSucceeded: true, Committed: true));
+                run.Delivered++;
+                return;
+            }
+
             var folder = FolderFor(file, target);
             if (file.Rejected)
             {
@@ -48,7 +60,10 @@ public sealed partial class GalleryPipeline
             }
 
             var delivered = run.Names.Reserve(folder, System.IO.Path.GetFileName(file.Path));
+            // Planned before the move, so a crash after it leaves a record for the next run.
+            run.Store.PlanMove(file.Path, delivered);
             SafeFile.Move(file.Path, delivered);
+            var planned = delivered;
             if (file.NewName is { } newName)
             {
                 var renamed = run.Names.Reserve(folder, newName);
@@ -58,6 +73,7 @@ public sealed partial class GalleryPipeline
 
             // Recorded as soon as the media is in place, so a later fault (in the steps below) leaves the row for a rerun.
             run.Store.Add(System.IO.Path.GetRelativePath(run.Options.Destination, delivered).Replace('\\', '/'), fingerprint);
+            run.Store.FinishMove(file.Path, planned);
 
             if (run.Does(StepKind.Sync) && file.Date is { } date)
             {

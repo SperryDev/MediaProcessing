@@ -208,44 +208,45 @@ public sealed class LibraryStore : IDisposable
     public void PlanMove(string from, string to) =>
         Execute("INSERT OR IGNORE INTO moves VALUES ($from, $to)", ("$from", from), ("$to", to));
 
-    /// <summary>Finishes interrupted moves. Returns those left alone because both files exist and differ.</summary>
-    public IReadOnlyList<PlannedMove> RecoverMoves()
+    /// <summary>The moves planned but not finished, which a crash left. Reads only: no file or row is changed.</summary>
+    public IReadOnlyList<PlannedMove> InterruptedMoves()
     {
         var planned = new List<PlannedMove>();
-        using (var command = Command("SELECT source, target FROM moves"))
-        using (var reader = command.ExecuteReader())
+        using var command = Command("SELECT source, target FROM moves");
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
         {
-            while (reader.Read())
-            {
-                planned.Add(new PlannedMove(reader.GetString(0), reader.GetString(1)));
-            }
+            planned.Add(new PlannedMove(reader.GetString(0), reader.GetString(1)));
         }
 
-        var conflicts = new List<PlannedMove>();
-        var hasher = new FileHashFingerprinter();
-        foreach (var move in planned)
-        {
-            if (!File.Exists(move.From))
-            {
-                Forget(move.From, move.To);
-            }
-            else if (!File.Exists(move.To))
-            {
-                Complete(move.From, move.To);
-            }
-            else if (hasher.Fingerprint(move.From).ContentHash == hasher.Fingerprint(move.To).ContentHash)
-            {
-                File.Delete(move.From);
-                Forget(move.From, move.To);
-            }
-            else
-            {
-                conflicts.Add(move);
-            }
-        }
-
-        return conflicts;
+        return planned;
     }
+
+    /// <summary>
+    /// The interrupted moves whose target already exists, keyed by the target's content hash. Each target is read once.
+    /// A file that arrived before a crash is adopted by <see cref="AdoptPendingMove"/> instead of being delivered again.
+    /// </summary>
+    public Dictionary<string, PlannedMove> PendingByContent()
+    {
+        var hasher = new FileHashFingerprinter();
+        var byHash = new Dictionary<string, PlannedMove>(StringComparer.Ordinal);
+        foreach (var move in InterruptedMoves().Where(m => File.Exists(m.To)))
+        {
+            byHash.TryAdd(hasher.Fingerprint(move.To).ContentHash, move);
+        }
+
+        return byHash;
+    }
+
+    /// <summary>Records a file that arrived before a crash, and finishes its planned move.</summary>
+    public void AdoptPendingMove(PlannedMove move, string relativePath, Fingerprint fingerprint)
+    {
+        Add(relativePath, fingerprint);
+        Forget(move.From, move.To);
+    }
+
+    /// <summary>Finishes a move planned with <see cref="PlanMove"/>, once the file is in place and recorded.</summary>
+    public void FinishMove(string from, string to) => Forget(from, to);
 
     /// <summary>Records every file already in the destination. Files are only read.</summary>
     public int Rescan(IFileFingerprinter fingerprinter, CancellationToken cancellation = default)

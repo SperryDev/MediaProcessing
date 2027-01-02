@@ -70,8 +70,14 @@ public sealed partial class GalleryPipeline(PipelineServices services, Settings 
         }
 
         using var store = LibraryStore.Open(destination);
-        store.RecoverMoves();
         var run = new Run(options, store);
+        // A crash left these. They are reported, never finished here: the user checks both files.
+        foreach (var move in store.InterruptedMoves())
+        {
+            run.Errors.Add(move.To, "recover", new InvalidOperationException(
+                $"An interrupted move from '{move.From}' was not finished. Check both files."));
+        }
+
         var record = store.BeginRun(RunIdentity.Of(options), options.Force);
         using var temp = TempSpace.Create(settings.TempRoot ?? System.IO.Path.GetTempPath(), source, destination);
 

@@ -208,11 +208,17 @@ Depends on Unit 11 (host creates the run).
 ### Unit 17: Crash safety: idempotent delivery
 Status: pending
 
-Problem: a crash between a move and CompleteStep can redo or double-deliver a file.
+Problem: a crash between a move and CompleteStep can redo or double-deliver a file. Deliver moves the file before it records the move, so a crash in that window leaves a file in the library with no row, and a rerun delivers it again. Startup recovery also finishes interrupted moves on its own.
 
-- [ ] Write a test: a fake fault after the move and before CompleteStep; rerun must not deliver the file twice. It fails today.
-- [ ] On startup, reconcile renames.jsonl and duplicates.jsonl against disk: a move with the target present and the source gone is marked done; the reverse is retried or reported.
-- [ ] Done when the fault test and reconciliation tests pass.
+Decision (user): startup reports interrupted moves and never finishes them.
+
+- [ ] Write a test: a move planned before a crash whose target holds the file's bytes is adopted on rerun, not delivered again. It fails today.
+- [ ] Write a test: startup reports an interrupted move and changes no file or row, in all three crash states. It fails today (recovery moves files).
+- [ ] Implement: Deliver plans the move before it makes it, and finishes the move after the library row is written.
+- [ ] Implement: recovery at startup is report-only; the report goes to the run's errors.
+- [ ] Done when both tests pass, the existing fault test passes, and the lite gate is green.
+
+Follow-ups, not in this unit: a rename in Deliver is planned to the pre-rename name, so a crash between the move and the rename is not adopted; the duplicates.jsonl window; torn journal lines; cross-volume .partial files; the skip branch that marks a step done without finishing the others.
 
 Depends on Unit 16.
 
