@@ -21,9 +21,10 @@ Problem: Deduplicator reads library tags with reader.Read inside SamePhoto and R
 - [ ] Done when the counting, invalidation and result tests pass and DedupTests stay green.
 
 ### Unit 2: Dedup: cap fingerprint concurrency
-Status: pending
+Status: done
 Review: model=sonnet prompt=c85150d8c9eb
 [high] order test cannot detect wrong pairing -- fixed: distinct hashes, exact keepers and moves [high] cap test passes without the cap on 4-core machines -- fixed: injected limit 2 [high] integrity test has the same blind spot -- fixed: injected limit 2 [medium] no test for PipelineHost ConcurrentRunner wiring -- follow-up in docs/open-items.md [medium] no test that dedup and integrity stages use ConcurrentRunner -- follow-up in docs/open-items.md [medium] no test for CliComponents converter runner -- follow-up in docs/open-items.md [low] converter limited for single files too -- decision recorded in unit text [low] unlimited env test too weak -- fixed: literal assertion [low] ffmpeg not limited by MAGICK_THREAD_LIMIT -- accepted; the process cap is the only ffmpeg control [low] fake wording mismatch -- fixed in unit text [low] stale checkboxes and review line -- superseded by this review and the Done notes Concurrency: no
+Commit: 8cbae00
 
 Problem: oversubscription from multithreaded magick and ffmpeg was observed during dedup (user confirmed). PLINQ defaults to ProcessorCount, too many when each process is multithreaded. Sonnet review found PLINQ already caps at ProcessorCount; the fixed cap and MAGICK_THREAD_LIMIT below are the change.
 
