@@ -77,9 +77,16 @@ public sealed partial class GalleryPipeline
         {
             services.OnStep("extensions");
             var moves = ExtensionRepair.Apply(files.Select(f => f.Path).ToList());
+            // Indexed once by the path each file had before the moves, so a large folder is not searched per move.
+            var byPath = new Dictionary<string, Staged>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in files)
+            {
+                byPath.TryAdd(file.Path, file);
+            }
+
             foreach (var move in moves)
             {
-                if (files.Find(f => f.Path.Equals(move.From, StringComparison.OrdinalIgnoreCase)) is { } file)
+                if (byPath.TryGetValue(move.From, out var file))
                 {
                     file.Path = move.To;
                 }

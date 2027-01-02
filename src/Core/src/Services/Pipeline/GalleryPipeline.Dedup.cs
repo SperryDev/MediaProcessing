@@ -126,7 +126,13 @@ public sealed partial class GalleryPipeline
     // Edits and originals say so in their names. Turned and cropped copies have no order, so they are listed.
     private static void Relate(Run run, List<Staged> files, IReadOnlyList<RelatedFile> related)
     {
-        Staged? Find(string path) => files.Find(f => f.Path == path);
+        var byPath = new Dictionary<string, Staged>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            byPath.TryAdd(file.Path, file);
+        }
+
+        Staged? Find(string path) => byPath.GetValueOrDefault(path);
         foreach (var edits in related.Where(r => r.Role == "edit").GroupBy(r => r.Other, StringComparer.OrdinalIgnoreCase))
         {
             if (Find(edits.Key) is { } original)
