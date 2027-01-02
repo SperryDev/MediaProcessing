@@ -34,6 +34,20 @@ public sealed class ExifToolSessionCancellationTests
     }
 
     [Fact]
+    public async Task A_session_starts_a_new_process_after_a_cancelled_read()
+    {
+        using var session = Hanging(TimeSpan.FromMilliseconds(300));
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        var first = Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Task.Run(() => session.ExecuteCancellable(["-ver"], cancel.Token), TestContext.Current.CancellationToken));
+        await first;
+
+        // A cancelled read leaves no process running, and the next command starts a fresh one.
+        Assert.Throws<InvalidOperationException>(() => session.ProcessId);
+        Assert.Throws<TimeoutException>(() => session.Execute(["-ver"]));
+    }
+
+    [Fact]
     public void A_timeout_still_throws_a_timeout()
     {
         using var session = Hanging(TimeSpan.FromMilliseconds(300));
