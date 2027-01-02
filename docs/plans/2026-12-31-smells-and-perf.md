@@ -23,11 +23,12 @@ Problem: Deduplicator reads library tags with reader.Read inside SamePhoto and R
 ### Unit 2: Dedup: cap fingerprint concurrency
 Status: pending
 
-Problem: oversubscription from multithreaded magick and ffmpeg was observed during dedup (user confirmed). PLINQ defaults to ProcessorCount, too many when each process is multithreaded.
+Problem: oversubscription from multithreaded magick and ffmpeg was observed during dedup (user confirmed). PLINQ defaults to ProcessorCount, too many when each process is multithreaded. Sonnet review found PLINQ already caps at ProcessorCount; the fixed cap and MAGICK_THREAD_LIMIT below are the change.
 
-- [ ] Test with a fake IProcessRunner that records peak concurrent processes; assert peak stays within the cap. It fails today.
-- [ ] Set MAGICK_THREAD_LIMIT for child processes and cap fingerprint degree of parallelism with a named constant.
-- [ ] Assert prints[i] matches incoming[i] when the fake finishes out of order.
+- [ ] Test with a fake IProcessRunner that records peak concurrent processes; assert peak stays within the cap. Done in 836c48f (FingerprintConcurrencyTests); checkbox left for the reviewer.
+- [ ] Set MAGICK_THREAD_LIMIT for child processes and cap fingerprint degree of parallelism with a named constant. Done in 836c48f and ac2407d (ProcessRunnerEnvironmentTests).
+- [ ] Assert prints[i] matches incoming[i] when the fake finishes out of order. Done in 68c4ca5 (FingerprintOrderTests).
+- [ ] Done when the cap test passes and print order is deterministic.
 - [ ] Done when the cap test passes and print order is deterministic.
 
 ### Unit 3: Fingerprinter: cancellation through the call chain
