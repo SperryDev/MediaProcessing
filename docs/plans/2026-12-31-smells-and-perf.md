@@ -33,7 +33,7 @@ Problem: oversubscription from multithreaded magick and ffmpeg was observed duri
 - [ ] Done when the cap test passes and print order is deterministic.
 
 Decisions (user, after review): the cap is Math.Min(4, ProcessorCount); the integrity check is capped at the same limit (IntegrityChecker.BrokenAsync, tested in IntegrityConcurrencyTests); MAGICK_THREAD_LIMIT=1 is set only on the parallel runner (PipelineServices.ParallelRunner, built by PipelineHost) and only when the user has not set it. Single-image magick work keeps every thread.
-Open: MediaConverter's parallel conversions still use the unlimited runner (ConversionServices). Wire it, or record it as a follow-up.
+Done: MediaConverter's parallel conversions use a limited runner (CliComponents). The cap test was checked red without the cap (peak 15 against 4).
 
 ### Unit 3: Fingerprinter: cancellation through the call chain
 Status: done

@@ -20,8 +20,9 @@ public sealed class CliComponents : IPipelineComponents
             settings, runner, Path.Combine(appFolder, "models"), settings.NetworkLookups ? _modelClient : null,
             writeError);
         Importers = ExportImporters.All();
+        // Conversions run side by side, so their magick processes get the single-thread limit.
         CreateConverter = ConversionServices.Converters(
-            settings, runner, exiftool,
+            settings, new ProcessRunner(limitMagickThreads: true), exiftool,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MediaProcessing", "camera-profiles"));
         CreateThumbnailer = () => new Thumbnailer(runner, exiftool);
     }
