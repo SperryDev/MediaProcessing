@@ -74,7 +74,7 @@ public sealed class DedupTagCacheTests : IDisposable
             .Run([dated, undated], source, isSubGallery: false, cancellation: TestContext.Current.CancellationToken);
 
         // Compared once with the undated keeper, transferred (and read to check), then compared again.
-        Assert.True(reader.ReadsOf(library) >= 3, $"library read {reader.ReadsOf(library)} times");
+        Assert.Equal(3, reader.ReadsOf(library));
     }
 
     private sealed class SameFingerprinter : IFileFingerprinter
