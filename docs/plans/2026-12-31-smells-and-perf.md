@@ -10,7 +10,8 @@ Worktree: D:/MediaProcessing/MediaProcessing-wt/smells-unit-13
 ## Units
 
 ### Unit 1: Dedup: cache library tags for comparisons
-Status: done. Cache and invalidation in LibraryTags; library-backed tests for edit, crop and rotation read the original once (DedupTagCacheTests). Review: an incoming keeper re-reads its tags after Transfer (decision: refresh), covered by An_incoming_keeper_that_gains_a_date_keeps_a_later_look_alike_of_another_date (red without the refresh). Lite gate: Core 359, Cli 202, Service 15, Package 29 pass.
+Status: done
+Commit: d29bb17
 
 Problem: Deduplicator reads library tags with reader.Read inside SamePhoto and Relate (edit, crop and turned-copy paths). One library file is read again per comparison.
 
