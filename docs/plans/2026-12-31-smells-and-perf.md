@@ -261,7 +261,7 @@ Problem: missed watcher events leave files unprocessed.
 Depends on Unit 20.
 
 ### Unit 22: Config: unattended removal of originals (default off)
-Status: held. Done: the periodic reconcile keeps the watcher's policy (12f18cd); tests that the reconcile job is Keep and that removal-on queues the configured policy (Service 16 pass). Held: the service does not read UnattendedRemoveOriginals yet, because no service host calls ServiceWatcher.Start. Decision (user): the service reads a shared machine settings file under ProgramData. Follow-up: wire it in the host, then add the settings round-trip test and the README row.
+Status: held
 
 Decision (user): removing originals with the watcher is a config item.
 
